@@ -86,12 +86,26 @@ import { Confirm } from '../shared/confirm';
         }
       }
     </div>
-    @if (auth.isAdmin()) { <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" style="width:auto" [(ngModel)]="pastEntry">
+    @if (auth.isAdmin()) { <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" style="width:auto" [ngModel]="pastEntry" (ngModelChange)="pastEntry = $event; pastDone = $event">
       Past visit (enter an earlier appointment from old records)</label>
-      @if (pastEntry && !editId()) { <label style="display:flex;gap:8px;align-items:center;margin:-2px 0 8px 26px"><input type="checkbox" style="width:auto" [(ngModel)]="pastDone"> Save it as Completed</label> } }
+    }
+    @if (!editId()) {
+      <div class="row" style="align-items:flex-end;margin:6px 0">
+        <div style="flex:0 0 200px"><label>Status</label><div class="chips" style="margin:0">
+          <button type="button" [class.on]="!pastDone" (click)="pastDone = false">Booked</button>
+          <button type="button" [class.on]="pastDone" (click)="pastDone = true">✓ Completed</button></div></div>
+        @if (pastDone && !bookPlanId) {
+          <div style="flex:0 0 190px"><label>Collect payment now</label><select [(ngModel)]="payNow">
+            <option value="">Not now (collect later)</option><option value="cash">Cash</option><option value="upi">UPI</option>
+            <option value="card">Card</option><option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select></div>
+          @if (payNow) { <div style="flex:0 0 140px"><label>Amount (₹)</label><input type="number" min="1" [ngModel]="payAmount ?? finalPrice()" (ngModelChange)="payAmount = $event"></div> }
+        }
+        @if (pastDone && bookPlanId) { <small>Paid from the membership.</small> }
+      </div>
+    }
     <app-when-picker [(value)]="f.start_at" [(selectionValid)]="slotValid"
       [therapistId]="f.therapist_id" [durationMin]="duration()" [excludeId]="editId()" [allowPast]="pastEntry" />
-    <button class="p" style="margin-top:10px" [disabled]="!slotValid" (click)="save()">{{ editId() ? "Save changes" : "Book" }}</button>
+    <button class="p" style="margin-top:10px" [disabled]="!slotValid" (click)="save()">{{ editId() ? "Save changes" : pastDone ? (payNow ? "Save, complete & collect" : "Save as completed") : "Book" }}</button>
     @if (editId()) { <button class="s" style="margin-left:8px" (click)="cancelEdit()">Cancel</button> }
     @if (msg()) { <div class="msg" [class.err]="isErr()">{{ msg() }}</div> }
     @if (receipt()) { <a [href]="receipt()" target="_blank" rel="noopener"><button class="s">Send WhatsApp receipt</button></a> }
@@ -294,7 +308,7 @@ export class Appointments implements OnInit {
     this.therapists.set(t.filter((x) => x.is_active)); this.services.set(s.filter((x) => x.is_active));
     this.f.service_id = this.services()[0]?.id;
     const q = new URLSearchParams(location.search);
-    if (q.get('past') === '1') this.pastEntry = true;
+    if (q.get('past') === '1') { this.pastEntry = true; this.pastDone = true; }
     const cid = Number(q.get('customer'));
     if (cid) { const c0 = c.find((x) => x.id === cid); if (c0) { this.customerSearch = c0.name; } this.pickCustomer(cid); }
     await this.load();
@@ -507,9 +521,17 @@ export class Appointments implements OnInit {
         : await this.api.post<{ plan_deduction?: { amount: number; unit: string; plan_name: string; remaining_balance: number } | null }>('/appointments', body);
       const d = (r as { plan_deduction?: { amount: number; unit: string; plan_name: string; remaining_balance: number } | null })?.plan_deduction;
       const newId = (r as { id?: number })?.id;
-      if (!id && newId && this.pastEntry && this.pastDone) await this.api.patch(`/appointments/${newId}/status`, { status: 'completed' });
+      let paidMsg = '';
+      if (!id && newId && this.pastDone) {
+        await this.api.patch(`/appointments/${newId}/status`, { status: 'completed' });
+        const amt = Number(this.payAmount ?? this.finalPrice());
+        if (this.payNow && !this.bookPlanId && amt > 0) {
+          await this.api.post(`/appointments/${newId}/payments`, { amount: amt, method: this.payNow });
+          paidMsg = ` ₹${amt} collected (${this.payNow}).`;
+        }
+      }
       this.bookPlan = null; this.bookHours = null; this.bookPlanId = null;
-      this.say(id ? 'Saved' : (this.pastEntry && this.pastDone ? 'Completed past visit. ' : '') + (d ? `Booked · ${d.amount} ${d.unit} taken from ${d.plan_name} (left ${d.remaining_balance})` : 'Booked')); this.day.set(this.f.start_at.slice(0, 10));
+      this.say(id ? 'Saved' : (this.pastDone ? 'Completed. ' : '') + (d ? `Booked · ${d.amount} ${d.unit} taken from ${d.plan_name} (left ${d.remaining_balance})` : 'Booked') + paidMsg); this.pastDone = false; this.payNow = ''; this.payAmount = null; this.day.set(this.f.start_at.slice(0, 10));
       this.cancelEdit(); await this.load();
     } catch (e) { this.say(errorText(e), true); }
   }
@@ -595,7 +617,7 @@ export class Appointments implements OnInit {
 
   deductHours: number | null = null;
   hoursNeeded(a: Appointment) { return Math.round((Number(a.duration_min) / 60) * 100) / 100; }
-  pastEntry = false; pastDone = true;
+  pastEntry = false; pastDone = false; payNow = ''; payAmount: number | null = null;
   discType: 'none' | 'amount' | 'percent' = 'none'; discValue: number | null = null;
   listPrice() { const v = this.f.price; return v !== null && String(v) !== '' ? Number(v) : Number(this.services().find((x) => x.id === this.f.service_id)?.price ?? 0); }
   finalPrice() {

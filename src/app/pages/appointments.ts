@@ -68,9 +68,8 @@ import { Confirm } from '../shared/confirm';
       @if (!editId() && f.customer_id) {
         @if (activePlans().length) {
           <div><label>Pay from membership (optional) · {{ planSummary() }}</label>
-            <select [(ngModel)]="bookPlan"><option [ngValue]="null">No — decide at completion</option>
-              @if (hasType('hours')) { <option value="hours">Deduct hours now</option> }
-              @if (hasType('rupees')) { <option value="rupees">Deduct rupees now</option> }</select></div>
+            <select [ngModel]="bookPlanId" (ngModelChange)="pickBookPlan($event)"><option [ngValue]="null">No — decide at completion</option>
+              @for (p of activePlans(); track p.id) { <option [ngValue]="p.id">Deduct now from {{ p.name }} · {{ p.plan_type === 'hours' ? (+p.balance) + ' hrs' : '₹' + (+p.balance) }} left{{ p.expires_on ? ' · till ' + (p.expires_on | dt) : '' }}{{ p.paid_at ? '' : ' · payment pending' }}</option> }</select></div>
           @if (bookPlan === 'hours') {
             <div><label>Hours to deduct</label><input type="number" min="0.25" step="0.25" [ngModel]="bookHours ?? autoHours()" (ngModelChange)="bookHours = $event"></div>
           }
@@ -104,6 +103,25 @@ import { Confirm } from '../shared/confirm';
       @if (pendingLoading()) {
         <p>Loading customer plan balances...</p>
       } @else {
+        @if (plansByType('hours').length + plansByType('rupees').length) {
+          <label>Choose the membership to use</label>
+          <div class="mcards">
+            @for (p of plansByType('hours').concat(plansByType('rupees')); track p.id) {
+              <div class="mcard" [class.low]="+p.balance < need(p, pending)">
+                <div class="mtop"><b>{{ p.name }}</b><span class="pill" [class.ok]="!!p.paid_at" [class.gold]="!p.paid_at">{{ p.paid_at ? 'Paid' : 'Payment pending' }}</span></div>
+                <div class="mbal">{{ p.plan_type === 'hours' ? (+p.balance | number: '1.0-2') + ' hrs' : '₹' + (+p.balance | number: '1.0-2') }} <small>left of {{ p.plan_type === 'hours' ? (+p.purchased_amount) + ' hrs' : '₹' + (+p.purchased_amount) }}</small></div>
+                <small>{{ p.expires_on ? 'Valid till ' + (p.expires_on | dt) : 'No expiry' }} · bought {{ $any(p).created_at | dt: 'd' }}</small>
+                <small>This visit: {{ p.plan_type === 'hours' ? need(p, pending) + ' hrs' : '₹' + need(p, pending) }} · after: {{ p.plan_type === 'hours' ? (max0(+p.balance - need(p, pending)) | number: '1.0-2') + ' hrs' : '₹' + (max0(+p.balance - need(p, pending)) | number: '1.0-2') }}</small>
+                @if (+p.balance >= need(p, pending)) {
+                  <button class="p" [disabled]="(pending.paid_amount ?? 0) > 0" (click)="completeWith(p.plan_type, false, p.id)">Use this membership</button>
+                } @else {
+                  <button class="s" [disabled]="(pending.paid_amount ?? 0) > 0" (click)="completeWith(p.plan_type, true, p.id)">Use {{ +p.balance }} left + collect the rest</button>
+                }
+              </div>
+            }
+          </div>
+        }
+        <details class="sec" [open]="!(plansByType('hours').length + plansByType('rupees').length)"><summary>More options (by type, custom hours, no membership)</summary>
         <div class="grid">
           <div>
             <label>Hours wallet balance</label>
@@ -135,6 +153,7 @@ import { Confirm } from '../shared/confirm';
         @if ((pending.paid_amount ?? 0) > 0) { <small class="shift-warn">A payment has already been recorded for this appointment. Refund it before using a membership plan.</small> }
         @for (p of unpaidPlans(); track p.id) { <small class="shift-warn" style="display:block">⚠ {{ p.name }}: membership payment is still pending — collect it first.</small> }
         @for (p of expiredPlans(); track p.id) { <small class="shift-warn" style="display:block">⚠ {{ p.name }} expired on {{ p.expires_on | dt }} ({{ p.balance }} left, can't be used).</small> }
+        </details>
         <small>The oldest eligible plan with enough balance will be used. Balances are not mixed between hours and rupees.</small>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
           @if (!planOnly()) { <button class="s" (click)="completeWith(null)">Complete without plan deduction</button> }
@@ -274,6 +293,10 @@ export class Appointments implements OnInit {
     this.customers.set(c);
     this.therapists.set(t.filter((x) => x.is_active)); this.services.set(s.filter((x) => x.is_active));
     this.f.service_id = this.services()[0]?.id;
+    const q = new URLSearchParams(location.search);
+    if (q.get('past') === '1') this.pastEntry = true;
+    const cid = Number(q.get('customer'));
+    if (cid) { const c0 = c.find((x) => x.id === cid); if (c0) { this.customerSearch = c0.name; } this.pickCustomer(cid); }
     await this.load();
   }
 
@@ -312,7 +335,7 @@ export class Appointments implements OnInit {
   scrollTop() { window.scrollTo({ top: 0, behavior: 'smooth' }); }
   lowPlan() { return this.activePlans().some((p) => (p.plan_type === 'hours' && +p.balance <= 2) || +p.balance / +p.purchased_amount <= 0.2); }
   private async loadCustPlans(id: number) {
-    this.custPlans.set([]); this.lastVisit.set(''); this.bookPlan = null; this.sellPkg = null;
+    this.custPlans.set([]); this.lastVisit.set(''); this.bookPlan = null; this.bookPlanId = null; this.sellPkg = null;
     try {
       const c = await this.api.get<{ plans?: CustomerPlan[]; appointments?: Appointment[] }>('/customers/' + id);
       if (this.f.customer_id === id) {
@@ -451,7 +474,11 @@ export class Appointments implements OnInit {
     }
   }
 
-  bookPlan: 'hours' | 'rupees' | null = null; bookHours: number | null = null;
+  bookPlan: 'hours' | 'rupees' | null = null; bookHours: number | null = null; bookPlanId: number | null = null;
+  pickBookPlan(id: number | null) {
+    this.bookPlanId = id;
+    this.bookPlan = id ? (this.activePlans().find((p) => p.id === id)?.plan_type ?? null) : null;
+  }
   async save() {
     if (!(await this.confirm.ask(this.editId() ? 'Save changes to this appointment?' : 'Book this appointment?', '', 'Yes, save', false))) return;
     try {
@@ -473,6 +500,7 @@ export class Appointments implements OnInit {
       }
       if (!id && this.bookPlan) {
         body['plan_type'] = this.bookPlan;
+        if (this.bookPlanId) body['plan_id'] = this.bookPlanId;
         if (this.bookPlan === 'hours') body['deduct_amount'] = Number(this.bookHours || this.autoHours());
       }
       const r = id ? await this.api.put(`/appointments/${id}`, body)
@@ -480,7 +508,7 @@ export class Appointments implements OnInit {
       const d = (r as { plan_deduction?: { amount: number; unit: string; plan_name: string; remaining_balance: number } | null })?.plan_deduction;
       const newId = (r as { id?: number })?.id;
       if (!id && newId && this.pastEntry && this.pastDone) await this.api.patch(`/appointments/${newId}/status`, { status: 'completed' });
-      this.bookPlan = null; this.bookHours = null;
+      this.bookPlan = null; this.bookHours = null; this.bookPlanId = null;
       this.say(id ? 'Saved' : (this.pastEntry && this.pastDone ? 'Completed past visit. ' : '') + (d ? `Booked · ${d.amount} ${d.unit} taken from ${d.plan_name} (left ${d.remaining_balance})` : 'Booked')); this.day.set(this.f.start_at.slice(0, 10));
       this.cancelEdit(); await this.load();
     } catch (e) { this.say(errorText(e), true); }
@@ -588,7 +616,8 @@ export class Appointments implements OnInit {
   receipt = signal('');
   bookPreview() {
     const t = this.bookPlan as 'hours' | 'rupees';
-    const bal = this.activePlans().filter((p) => p.plan_type === t).reduce((s, p) => s + Number(p.balance), 0);
+    const chosen = this.activePlans().find((p) => p.id === this.bookPlanId);
+    const bal = chosen ? Number(chosen.balance) : this.activePlans().filter((p) => p.plan_type === t).reduce((s, p) => s + Number(p.balance), 0);
     if (t !== 'hours') return { text: `₹${bal.toLocaleString('en-IN')} available`, short: false };
     const need = Number(this.bookHours || this.autoHours());
     return bal >= need ? { text: `Will deduct ${need} hrs · ${+(bal - need).toFixed(2)} hrs left after`, short: false }
@@ -601,7 +630,11 @@ export class Appointments implements OnInit {
       left: d ? (d.unit === 'hours' ? d.remaining_balance + ' hrs' : '₹' + d.remaining_balance) : '' });
   }
 
-  async completeWith(type: 'hours' | 'rupees' | null, partial = false) {
+  need(p: CustomerPlan, a: Appointment) {
+    return p.plan_type === 'hours' ? Number(this.deductHours ?? this.hoursNeeded(a)) : this.rupeesNeeded(a);
+  }
+  max0(n: number) { return Math.max(0, n); }
+  async completeWith(type: 'hours' | 'rupees' | null, partial = false, planId?: number) {
     const a = this.pendingCompletion();
     if (!a) return;
     const warn = type && this.unpaidPlans().some((p) => p.plan_type === type) ? 'Note: a membership payment is still pending.' : '';
@@ -610,7 +643,7 @@ export class Appointments implements OnInit {
     if (type && !partial && !this.canDeduct(type, a)) return;
     try {
       type D = { plan_deduction: { plan_name: string; amount: number; unit: 'hours' | 'rupees'; remaining_balance: number; balance_due?: number } | null };
-      const extra = { ...(type === 'hours' && this.deductHours != null && !partial ? { deduct_amount: Number(this.deductHours) } : {}), ...(partial ? { partial: true } : {}) };
+      const extra = { ...(type === 'hours' && this.deductHours != null && !partial ? { deduct_amount: Number(this.deductHours) } : {}), ...(partial ? { partial: true } : {}), ...(planId ? { plan_id: planId } : {}) };
       const result = this.planOnly()
         ? await this.api.post<D>('/appointments/' + a.id + '/plan', { status: 'booked', plan_type: type, ...extra })
         : await this.api.patch<D>('/appointments/' + a.id + '/status', { status: 'completed', ...(type ? { plan_type: type } : {}), ...extra });

@@ -201,7 +201,7 @@ type Hist = { id: number; created_at: string; plan: string; service: string; amo
             <td><button class="s" (click)="receipt(p)">Receipt</button></td></tr>
         } @empty { <tr><td colspan="7">No payment records yet.</td></tr> }
       </table></div>
-      <h3>Appointment history</h3>
+      <h3>Appointment history <a [href]="'/appointments?past=1&customer=' + c.id"><button class="s">+ Add past visit</button></a> <a [href]="'/appointments?customer=' + c.id"><button class="s">+ New booking</button></a></h3>
       <div class="grid">
         <div><label>From</label><input type="date" [(ngModel)]="hf.from"></div>
         <div><label>To</label><input type="date" [(ngModel)]="hf.to"></div>

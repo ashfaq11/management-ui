@@ -75,6 +75,17 @@ const PAY: Record<string, [string, string]> = {
           <div><span>Visits so far</span><b>{{ visits() ?? '…' }}</b></div>
           @if (a.notes) { <div style="grid-column:1/-1"><span>Notes</span><b>{{ a.notes }}</b></div> }
         </div>
+        @if (plans().length) {
+          <div class="mcards" style="margin-top:10px">
+            @for (p of plans(); track p.id) {
+              <div class="mcard" [class.low]="+p.balance <= 0 || (!!p.expires_on && p.expires_on < today)">
+                <div class="mtop"><b>{{ p.name }}</b><span class="pill" [class.ok]="!!p.paid_at" [class.gold]="!p.paid_at">{{ p.paid_at ? 'Paid' : 'Pending' }}</span></div>
+                <div class="mbal">{{ p.plan_type === 'hours' ? (+p.balance) + ' hrs' : '₹' + (+p.balance).toLocaleString('en-IN') }} <small>left of {{ p.plan_type === 'hours' ? (+p.purchased_amount) + ' hrs' : '₹' + (+p.purchased_amount).toLocaleString('en-IN') }}</small></div>
+                <small>{{ p.expires_on ? (p.expires_on < today ? 'Expired ' : 'Valid till ') + (p.expires_on | dt) : 'No expiry' }}</small>
+              </div>
+            }
+          </div>
+        }
         @if (msg()) { <div class="msg" [class.err]="err()">{{ msg() }}</div> }
         <div class="acts">
           @if (a.status === 'booked') { <button class="p" style="margin:0" [disabled]="busy()" (click)="complete(a)">✓ Complete</button> }
@@ -119,7 +130,7 @@ export class TodayBookings implements OnInit {
     if (!live.length) return 'No active membership';
     return live.map((p) => p.plan_type === 'hours' ? `${+p.balance} hrs` : `₹${(+p.balance).toLocaleString('en-IN')}`).join(' + ');
   });
-  private today = new Date().toISOString().slice(0, 10);
+  today = new Date().toLocaleDateString('sv-SE');
   st(a: Appointment) { return STATUS[a.status] ?? [a.status, 'acc']; }
   py(a: Appointment) { return a.status === 'cancelled' || a.status === 'no_show' ? ['—', 'acc'] : PAY[a.payment_status ?? 'pending'] ?? ['—', 'acc']; }
   isNow(a: Appointment) {

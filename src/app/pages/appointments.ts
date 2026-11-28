@@ -258,6 +258,11 @@ import { Confirm } from '../shared/confirm';
               <td style="white-space:nowrap">
                 @if (a.status === 'booked' && a.phone) { <a [href]="wa(a)" target="_blank" rel="noopener" title="Send WhatsApp reminder"
                   style="display:inline-block;padding:4px 10px;border-radius:8px;background:#25d366;color:#fff;font-size:12.5px;font-weight:600;text-decoration:none;margin-right:4px">WhatsApp</a> }
+                @if (a.status === 'completed') {
+                  @if ((a.paid_amount ?? 0) > 0) { <button class="s" title="Download receipt PDF" (click)="receiptPdf(a)">🧾 Receipt</button> }
+                  @if (a.phone) { <a [href]="thanks(a)" target="_blank" rel="noopener" title="Send thank-you on WhatsApp"
+                    style="display:inline-block;padding:4px 10px;border-radius:8px;background:#25d366;color:#fff;font-size:12.5px;font-weight:600;text-decoration:none;margin-right:4px">Thank you</a> }
+                }
                 @if (a.status === 'booked') { <button class="s" (click)="edit(a)">Edit</button>
                   @if (!a.paid_amount && a.payment_status !== 'prepaid') { <button class="s" (click)="usePlan(a)">Use membership</button> }
                   @if (a.payment_status === 'prepaid') { <button class="s" (click)="usePlan(a)">Change membership</button>
@@ -644,6 +649,19 @@ export class Appointments implements OnInit {
     const need = Number(this.bookHours || this.autoHours());
     return bal >= need ? { text: `Will deduct ${need} hrs · ${+(bal - need).toFixed(2)} hrs left after`, short: false }
       : { text: `Only ${bal} hrs left — short by ${+(need - bal).toFixed(2)} hrs. Deduct at completion instead.`, short: true };
+  }
+  thanks(a: Appointment) {
+    const x = a as any;
+    const used = x.plan_name ? ` ${x.plan_unit === 'hours' ? x.plan_deducted + ' hrs' : '₹' + x.plan_deducted} used from your ${x.plan_name} membership.` : '';
+    const due = Number(a.balance_due || 0) > 0 ? ` Balance to pay: ₹${a.balance_due}.` : Number(a.paid_amount || 0) > 0 ? ` Paid: ₹${a.paid_amount}.` : '';
+    return this.waT.link(a.phone, 'receipt', { name: a.customer, service: a.service, spa: this.auth.spaName() ?? 'our spa', used, due, left: '' });
+  }
+  async receiptPdf(a: Appointment) {
+    try {
+      const res = await this.api.download(`/appointments/${a.id}/receipt`);
+      const url = URL.createObjectURL(res.blob); const link = document.createElement('a'); link.href = url;
+      link.download = res.name || `receipt_${a.id}.pdf`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) { this.say(errorText(e), true); }
   }
   private receiptFor(a: Appointment, d: { amount: number; unit: string; remaining_balance: number; balance_due?: number } | null) {
     const used = d ? ` ${d.unit === 'hours' ? d.amount + ' hrs' : '₹' + d.amount} used from your membership, ${d.unit === 'hours' ? d.remaining_balance + ' hrs' : '₹' + d.remaining_balance} left.` : '';

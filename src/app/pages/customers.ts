@@ -202,13 +202,20 @@ type Hist = { id: number; created_at: string; plan: string; service: string; amo
       </details>
 
       <h3>Payment history</h3>
-      <div class="wrap"><table><tr><th>Receipt</th><th>Received</th><th>Appointment</th><th>Method</th><th class="num">Received</th><th class="num">Refunded</th><th></th></tr>
+      <div class="wrap"><table><tr><th>Receipt</th><th>Received</th><th>For</th><th>Method</th><th class="num">Received</th><th class="num">Refunded</th><th></th></tr>
         @for (p of (c.payments ?? []); track p.id) {
           <tr><td>SP-{{ p.id.toString().padStart(6,'0') }}</td><td>{{ when(p.received_at) }}</td>
-            <td>#{{ p.appointment_id }}</td><td>{{ methodName(p.method) }}</td>
+            <td>Visit #{{ p.appointment_id }}</td><td>{{ methodName(p.method) }}</td>
             <td class="num">{{ p.amount | number:'1.2-2' }}</td><td class="num">{{ p.refunded_amount | number:'1.2-2' }}</td>
             <td><button class="s" (click)="receipt(p)">Receipt</button></td></tr>
-        } @empty { <tr><td colspan="7">No payment records yet.</td></tr> }
+        }
+        @for (m of ($any(c).plan_payments ?? []); track m.id) {
+          <tr><td>MEM-{{ m.id.toString().padStart(5,'0') }}</td><td>{{ (m.paid_at || m.created_at) | dt }}</td>
+            <td>Membership: {{ m.name }}{{ m.imported ? ' (old records)' : '' }}</td>
+            <td>{{ m.payment_method ? methodName(m.payment_method) : 'Pending' }}</td>
+            <td class="num">{{ m.paid_at ? (+m.price_paid | number:'1.2-2') : '—' }}@if (!m.paid_at) { <br><small>₹{{ +m.price_paid }} due</small> }</td><td class="num">—</td><td></td></tr>
+        }
+        @if (!(c.payments ?? []).length && !($any(c).plan_payments ?? []).length) { <tr><td colspan="7">No payment records yet.</td></tr> }
       </table></div>
       <h3>Appointment history <a [href]="'/appointments?past=1&customer=' + c.id"><button class="s">+ Add past visit</button></a> <a [href]="'/appointments?customer=' + c.id"><button class="s">+ New booking</button></a></h3>
       <div class="grid">

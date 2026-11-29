@@ -166,7 +166,7 @@ export class Dashboard implements OnInit {
   ngOnInit() { return this.load(); }
 
   todayLabel() {
-    return new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    return new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
   }
   monthName(value: string) {
     return new Date(value + '-01T12:00:00').toLocaleDateString('en-IN', { month: 'short', year: '2-digit' });

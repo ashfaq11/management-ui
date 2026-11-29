@@ -472,7 +472,7 @@ export class Appointments implements OnInit {
   dayNumber(date: string) { return Number(date.slice(8,10)); }
   weekday(date: string) { return new Date(date+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short'}); }
   periodLabel() {
-    if(this.calendarMode()==='month') return new Date(this.day()+'T12:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+    if(this.calendarMode()==='month') return new Date(this.day()+'T12:00:00').toLocaleDateString('en-IN',{month:'short',year:'numeric'});
     const [from,to]=this.viewRange();
     const fmt=(s:string)=>new Date(s+'T12:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
     return from===to ? fmt(from) : fmt(from)+' – '+fmt(to);

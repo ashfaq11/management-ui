@@ -206,7 +206,7 @@ type Hist = { id: number; created_at: string; plan: string; service: string; amo
       <h3>Payment history</h3>
       <div class="wrap"><table><tr><th>Receipt</th><th>Received</th><th>For</th><th>Method</th><th class="num">Received</th><th class="num">Refunded</th><th></th></tr>
         @for (p of (c.payments ?? []); track p.id) {
-          <tr><td>SP-{{ p.id.toString().padStart(6,'0') }}</td><td>{{ when(p.received_at) }}</td>
+          <tr><td>{{ p.invoice_number || ('SP-' + p.id.toString().padStart(6,'0')) }}</td><td>{{ when(p.received_at) }}</td>
             <td>{{ p.invoice_number || ('Visit #' + p.appointment_id) }}</td><td>{{ methodName(p.method) }}</td>
             <td class="num">{{ p.amount | number:'1.2-2' }}</td><td class="num">{{ p.refunded_amount | number:'1.2-2' }}</td>
             <td style="white-space:nowrap"><button class="s" (click)="receipt(p)">Download</button>

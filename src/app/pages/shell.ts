@@ -55,11 +55,20 @@ import { ConfirmHost } from '../shared/confirm';
     .layout{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:calc(100vh - 58px)}
     aside{position:sticky;top:58px;align-self:start;height:calc(100vh - 58px);overflow-y:auto;padding:12px 10px 24px;
       display:flex;flex-direction:column;background:var(--card);border-right:1px solid var(--line)}
-    .side-footer{margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
-    .side-footer button{width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;border:0;border-radius:9px;
-      background:transparent;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
-    .side-footer button i{font-style:normal;width:20px;text-align:center;opacity:.75;font-size:14px}
+    .side-footer{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:grid;gap:3px}
+    .side-identity{display:flex;align-items:center;gap:10px;padding:4px 10px 12px;min-width:0}
+    .side-avatar{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;
+      background:var(--acc-soft);color:var(--acc);font-size:13px;font-weight:800}
+    .side-identity span{display:block;min-width:0}
+    .side-identity strong,.side-identity small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .side-identity strong{font-size:13px;font-weight:700}
+    .side-identity small{font-size:11px;color:var(--mut);margin-top:2px;text-transform:capitalize}
+    .side-footer a,.side-footer button{width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;border:0;border-radius:9px;
+      background:transparent;color:var(--ink);font:inherit;font-size:14px;text-align:left;text-decoration:none;cursor:pointer}
+    .side-footer a i,.side-footer button i{font-style:normal;width:20px;text-align:center;opacity:.75;font-size:14px}
     .side-footer a:hover,.side-footer button:hover{background:var(--bg)}
+    .side-footer button.logout{color:var(--bad)}
+    .side-footer button.logout:hover{background:var(--bad-soft)}
     aside .grp{margin:14px 10px 4px;font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
     aside .grp:first-child{margin-top:4px}
     aside a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;color:var(--ink);text-decoration:none;
@@ -97,9 +106,7 @@ import { ConfirmHost } from '../shared/confirm';
       @if (auth.isAdmin() && auth.hasSpa()) { <button class="tour-launch" type="button" (click)="startTour()">✦ Setup tour</button> }
       <button class="out" title="Theme" (click)="cycleTheme()">{{ theme() === 'dark' ? '☾' : theme() === 'light' ? '☀' : '◐' }}</button>
       <button class="out" title="Text size" (click)="cycleSize()">{{ size() === 'normal' ? 'A' : size() === 'large' ? 'A+' : 'A++' }}</button>
-      <a class="me" routerLink="/account" title="My account"><b>{{ initial() }}</b>
-        <span>{{ auth.me()?.username }}<em>{{ auth.me()?.role }}</em></span></a>
-      <button class="out" (click)="auth.logout()">Logout</button>
+
     </div>
   </header>
   <div class="layout">
@@ -125,8 +132,12 @@ import { ConfirmHost } from '../shared/confirm';
       @if (auth.hasSpa()) { <a routerLink="/audit" routerLinkActive="on" (click)="menu.set(false)"><i>&#128270;</i>Audit log</a> }
     }
     <div class="side-footer">
-      <a routerLink="/account" routerLinkActive="on" (click)="menu.set(false)"><i>&#128100;</i>Account</a>
-      <button type="button" (click)="menu.set(false); auth.logout()"><i>&#10162;</i>Logout</button>
+      <div class="side-identity">
+        <b class="side-avatar">{{ initial() }}</b>
+        <span><strong>{{ auth.me()?.username }}</strong><small>{{ auth.me()?.role }}</small></span>
+      </div>
+      <a routerLink="/account" routerLinkActive="on" (click)="menu.set(false)"><i>&#9881;</i>Account settings</a>
+      <button class="logout" type="button" (click)="menu.set(false); auth.logout()"><i>&#10162;</i>Log out</button>
     </div>
   </aside>
   @if (menu()) { <div class="scrim" (click)="menu.set(false)"></div> }

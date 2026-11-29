@@ -1,4 +1,5 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
+import { DtPipe } from '../shared/dt.pipe';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -9,7 +10,7 @@ import { SpaProfileForm, blankProfile, profileBody, profileMissing } from '../sh
 
 import { Confirm } from '../shared/confirm';
 @Component({
-  selector: 'app-spas', imports: [SpaProfileForm, FormsModule, DecimalPipe, DatePipe],
+  selector: 'app-spas', imports: [SpaProfileForm, FormsModule, DecimalPipe, DtPipe],
   styles: [`
     .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
     .grid-spas{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
@@ -58,12 +59,12 @@ import { Confirm } from '../shared/confirm';
         <header><span class="ava">{{ s.name.charAt(0).toUpperCase() }}</span>
           <div style="flex:1;min-width:0">
             @if (editId() === s.id) { <input [(ngModel)]="editName" (keyup.enter)="rename(s)"> }
-            @else { <h4>{{ s.name }}</h4><small>Since {{ s.created_at | date: 'mediumDate' }}</small> }
+            @else { <h4>{{ s.name }}</h4><small>Since {{ s.created_at | dt: 'd' }}</small> }
           </div>
           <span class="badge" [class.mute]="!s.is_active" [style.background]="s.expired ? 'var(--bad-soft)' : ''" [style.color]="s.expired ? 'var(--bad)' : ''">
             {{ !s.is_active ? 'Off' : s.expired ? 'Expired' : s.is_trial ? 'Trial' : 'Active' }}</span>
         </header>
-        <small>Plan: {{ s.plan_start || '—' }} → {{ s.plan_end || 'no end' }}{{ left(s) }}
+        <small>Plan: {{ (s.plan_start | dt: 'd') || '—' }} → {{ (s.plan_end | dt: 'd') || 'no end' }}{{ left(s) }}
           @if (s.contact_phone || s.contact_email) { · {{ s.contact_phone }} {{ s.contact_email }} }</small>
         @if (planId() === s.id) {
           <div class="row" style="margin:0">

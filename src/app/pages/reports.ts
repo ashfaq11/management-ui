@@ -131,7 +131,11 @@ interface ShiftReport {
           <div class="step minus"><span>&minus; Paid from plans</span><b>{{ inr(-(s.paid_by_plan ?? 0)) }}</b></div>
           <div class="step plus"><span>+ Plan sales</span><b>{{ inr(s.plan_sales ?? 0) }}</b>
             @if (s.plan_dues) { <small style="color:var(--gold)">{{ inr(s.plan_dues) }} pending ({{ s.plan_dues_count }})</small> }</div>
+          @if (s.retail_sales) { <div class="step plus"><span>+ Retail sales</span><b>{{ inr(s.retail_sales) }}</b></div> }
+          @if (s.pos_tax) { <div class="step"><span>Tax collected</span><b>{{ inr(s.pos_tax) }}</b></div> }
+          @if (s.tips) { <div class="step"><span>Tips / gratuity</span><b>{{ inr(s.tips) }}</b></div> }
           <div class="step sum"><span>= Money collected</span><b>{{ inr(s.collected) }}</b></div>
+          @if (s.retail_cost) { <div class="step minus"><span>&minus; Retail product cost</span><b>{{ inr(-(s.retail_cost ?? 0)) }}</b></div> }
           @if (s.profit != null) { <div class="step minus"><span>&minus; Payroll</span><b>{{ inr(-(s.payroll ?? 0)) }}</b></div> }
           <div class="step minus"><span>&minus; Expenses</span><b>{{ inr(-(s.expenses ?? 0)) }}</b></div>
         </div>
@@ -169,7 +173,7 @@ interface ShiftReport {
           <td class="num">{{ x.amount | number: '1.0-2' }} {{ x.plan_type === 'hours' ? 'hrs' : 'Rs' }}</td><td class="num">{{ x.price_paid | number: '1.2-2' }}</td></tr>
       }
       <tr><th colspan="5">Total</th><th class="num">{{ s.plan_sales | number: '1.2-2' }}</th></tr></table></div>
-      <p class="hint">Money collected = service revenue &minus; services paid from plans + plan sales. Net profit = money collected &minus; payroll &minus; expenses.</p>
+      <p class="hint">Money collected includes service balances, membership sales, retail sales, tax and tips. Net profit deducts retail product cost, payroll and expenses; tax is excluded from profit.</p>
     }
     }
 

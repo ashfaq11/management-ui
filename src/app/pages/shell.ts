@@ -29,9 +29,8 @@ import { ConfirmHost } from '../shared/confirm';
     .out:hover{background:rgba(255,255,255,.12)}
     .tour-launch{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.38);border-radius:9px;padding:7px 11px;font-size:12px;font-weight:700;white-space:nowrap}
     .tour-launch:hover{background:rgba(255,255,255,.25)}
-    .tour-scrim{position:fixed;inset:0;z-index:5;background:rgba(8,15,25,.12);pointer-events:none}
-    .tour-target{position:relative!important;z-index:6!important;outline:3px solid #7de2d0!important;outline-offset:3px;box-shadow:0 0 0 7px rgba(125,226,208,.2)!important;border-radius:12px}
-    .tour-card{position:fixed;z-index:1100;pointer-events:auto;left:50%;right:auto;bottom:16px;transform:translateX(-50%);width:min(480px,calc(100vw - 28px));max-height:min(42vh,340px);overflow-y:auto;box-sizing:border-box;padding:16px 18px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 42px rgba(0,0,0,.24)}
+    .tour-target{outline:2px solid #7de2d0!important;outline-offset:3px;border-radius:12px}
+    .tour-card{position:relative;width:min(760px,100%);margin:28px auto 12px;box-sizing:border-box;padding:18px 20px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 26px rgba(0,0,0,.12)}
     .tour-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
     .tour-kicker{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
     .tour-count{font-size:11px;color:var(--mut);font-weight:700}
@@ -45,7 +44,7 @@ import { ConfirmHost } from '../shared/confirm';
     .tour-actions button{border:1px solid var(--line);border-radius:9px;padding:8px 12px;background:var(--card);color:var(--ink);font-size:12px;font-weight:700}
     .tour-actions button.primary{background:var(--acc);color:#fff;border-color:var(--acc)}
     .tour-actions button:disabled{opacity:.4}
-    @media(max-width:620px){.tour-card{left:10px;right:10px;bottom:10px;transform:none;width:auto;max-height:38vh;padding:14px}.tour-launch{padding:6px 8px;font-size:11px}.tour-card h2{font-size:17px}.tour-actions{flex-wrap:wrap}}
+    @media(max-width:620px){.tour-card{width:100%;margin:22px auto 8px;padding:14px}.tour-launch{padding:6px 8px;font-size:11px}.tour-card h2{font-size:17px}.tour-actions{flex-wrap:wrap}}
     nav{display:flex;gap:4px;overflow-x:auto;max-width:1120px;margin:0 auto;padding:6px 12px 10px;scrollbar-width:none}
     nav::-webkit-scrollbar{display:none}
     nav a{color:#fff;opacity:.82;text-decoration:none;padding:8px 14px;border-radius:99px;white-space:nowrap;font-size:14px;
@@ -122,24 +121,25 @@ import { ConfirmHost } from '../shared/confirm';
     }
   </aside>
   @if (menu()) { <div class="scrim" (click)="menu.set(false)"></div> }
-  <main><router-outlet /></main>
-  @if (tourOpen()) {
-    <div class="tour-scrim" aria-hidden="true"></div>
-    <section class="tour-card" role="dialog" aria-modal="false" aria-labelledby="setup-tour-title">
-      <div class="tour-top"><span class="tour-kicker">Your setup guide</span><span class="tour-count">Step {{ tourIndex() + 1 }} of {{ tourSteps.length }}</span></div>
-      <div class="tour-progress"><span [style.width.%]="((tourIndex() + 1) / tourSteps.length) * 100"></span></div>
-      <h2 id="setup-tour-title">{{ tourSteps[tourIndex()].title }}</h2>
-      <p>{{ tourSteps[tourIndex()].description }}</p>
-      <p class="tour-tip">{{ tourSteps[tourIndex()].tip }}</p><p class="tour-do">Do this now: complete the setup on this page. Your changes are saved by the page’s Save button. When you are ready, select Next.</p>
-      <div class="tour-actions">
-        <button type="button" (click)="previousTour()" [disabled]="tourIndex() === 0">Back</button>
-        <button type="button" (click)="skipTour()">Skip step</button>
-        <span class="spacer"></span>
-        @if (tourIndex() < tourSteps.length - 1) { <button class="primary" type="button" (click)="nextTour()">Next</button> }
-        @else { <button class="primary" type="button" (click)="finishTour()">Finish setup</button> }
-      </div>
-    </section>
-  }
+  <main>
+    <router-outlet />
+    @if (tourOpen()) {
+      <section class="tour-card" role="region" aria-labelledby="setup-tour-title">
+        <div class="tour-top"><span class="tour-kicker">Your setup guide</span><span class="tour-count">Step {{ tourIndex() + 1 }} of {{ tourSteps.length }}</span></div>
+        <div class="tour-progress"><span [style.width.%]="((tourIndex() + 1) / tourSteps.length) * 100"></span></div>
+        <h2 id="setup-tour-title">{{ tourSteps[tourIndex()].title }}</h2>
+        <p>{{ tourSteps[tourIndex()].description }}</p>
+        <p class="tour-tip">{{ tourSteps[tourIndex()].tip }}</p><p class="tour-do">Complete this page first. Save your changes, then use Next. You can skip any step.</p>
+        <div class="tour-actions">
+          <button type="button" (click)="previousTour()" [disabled]="tourIndex() === 0">Back</button>
+          <button type="button" (click)="skipTour()">Skip step</button>
+          <span class="spacer"></span>
+          @if (tourIndex() < tourSteps.length - 1) { <button class="primary" type="button" (click)="nextTour()">Next</button> }
+          @else { <button class="primary" type="button" (click)="finishTour()">Finish setup</button> }
+        </div>
+      </section>
+    }
+  </main>
   <app-confirm-host />
   </div>`,
 })

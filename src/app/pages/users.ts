@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DtPipe } from '../shared/dt.pipe';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, errorText } from '../core/api';
@@ -7,7 +7,7 @@ import { Spa, User } from '../core/models';
 
 import { Confirm } from '../shared/confirm';
 @Component({
-  selector: 'app-users', imports: [DatePipe, FormsModule],
+  selector: 'app-users', imports: [DtPipe, FormsModule],
   template: `
   <div class="page-head"><div><h1>Users</h1><p>{{ auth.isSuper() ? 'Every login across all spas.' : 'Logins for ' + auth.spaName() + '.' }}</p></div></div>
   <div class="card"><h2>Accounts</h2>
@@ -15,7 +15,7 @@ import { Confirm } from '../shared/confirm';
     @for (u of users(); track u.id) {
       <tr><td>{{ u.username }} @if (u.id === auth.me()?.id) { <span class="badge">you</span> }</td>
         @if (auth.isSuper()) { <td>{{ u.spa ?? '—' }}</td>
-          <td>{{ u.last_login_at ? (u.last_login_at | date: 'd MMM y, h:mm a') : 'Never' }}<small style="display:block;color:var(--mut)">{{ u.login_count || 0 }} sign-ins</small></td> }
+          <td>{{ u.last_login_at ? (u.last_login_at | dt) : 'Never' }}<small style="display:block;color:var(--mut)">{{ u.login_count || 0 }} sign-ins</small></td> }
         <td>@if (auth.isSuper() && u.role !== 'superadmin') {
           <select #rl [ngModel]="u.role" (ngModelChange)="update(u, $event, !!u.is_active, rl)">
             <option value="staff">staff</option><option value="admin">admin</option></select>

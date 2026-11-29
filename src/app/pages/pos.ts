@@ -5,6 +5,7 @@ import { Api, errorText } from '../core/api';
 import { Auth } from '../core/auth';
 import { Customer, CustomerPage, PaymentMethod, PlanPackage } from '../core/models';
 import { today } from '../core/util';
+import { Confirm } from '../shared/confirm';
 
 interface Product {
   id: number; name: string; sku?: string | null; category?: string | null;
@@ -244,6 +245,7 @@ interface Tender { method: PaymentMethod; amount: number; reference: string; not
 })
 export class Pos implements OnInit {
   private api = inject(Api);
+  private confirm = inject(Confirm);
   auth = inject(Auth);
   todayLabel = today();
   loading = signal(false);
@@ -391,8 +393,12 @@ export class Pos implements OnInit {
   total() { return this.money(Math.max(0, this.subtotal() - this.discountAmount()) + this.taxAmount() + this.money(this.tipAmount)); }
   money(v: number) { return Math.round((Number(v) + Number.EPSILON) * 100) / 100; }
   discountError() {
-    return this.discountType === 'percent' && this.discountValue > 100 ? 'Discount cannot exceed 100%.'
-      : this.discountType === 'amount' && this.discountValue > this.subtotal() ? 'Discount cannot exceed the subtotal.' : '';
+    if (!Number.isFinite(Number(this.discountValue)) || Number(this.discountValue) < 0) return 'Enter a valid discount.';
+    if (this.discountType === 'percent' && this.discountValue > 100) return 'Discount cannot exceed 100%.';
+    if (this.discountType === 'amount' && this.discountValue > this.subtotal()) return 'Discount cannot exceed the subtotal.';
+    if (!Number.isFinite(Number(this.taxRate)) || this.taxRate < 0 || this.taxRate > 28) return 'Tax rate must be between 0% and 28%.';
+    if (!Number.isFinite(Number(this.tipAmount)) || this.tipAmount < 0) return 'Tip cannot be negative.';
+    return '';
   }
   tenderTotal() { return this.money(this.tenders.reduce((sum, row) => sum + (Number(row.amount) || 0), 0)); }
   tenderError() {
@@ -423,6 +429,7 @@ export class Pos implements OnInit {
     if (this.cart.some(x => x.type === 'membership') && !this.customerId) {
       this.error.set('Choose a customer before selling a membership.'); return;
     }
+    if (!(await this.confirm.ask('Complete this POS invoice?', 'Total ₹' + this.total().toFixed(2) + ' · ' + this.cart.length + ' line(s). Stock and payments will be recorded together.', 'Complete sale', false))) return;
     this.checkingOut.set(true);
     try {
       const payments = this.tenders.filter(x => Number(x.amount) > 0).map(x => ({

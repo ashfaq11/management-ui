@@ -311,7 +311,7 @@ export class Customers implements OnInit {
     try {
       const paidNow = this.assign.paid !== 'pending';
       const result = await this.api.post<{ id: number }>(`/customers/${cid}/plans/assign`, { package_id: this.assign.package_id, ...this.payOf(this.assign.paid) });
-      this.planErr.set(false); this.planMsg.set('Plan assigned.' + (paidNow ? ' Receipt downloaded.' : ' Receipt will be available after payment.'));
+      this.planErr.set(false); this.planMsg.set('Plan assigned.');
       this.assign = { package_id: null, paid: 'cash' };
       await this.open(cid);
       if (paidNow) await this.planReceipt(cid, result.id);
@@ -328,7 +328,7 @@ export class Customers implements OnInit {
     if (!(await this.confirm.ask('Mark this membership as paid?', 'Paid by ' + this.markVia, 'Mark paid', false))) return;
     try {
       await this.api.put(`/customers/${cid}/plans/${pid}/paid`, { paid: true, payment_method: this.markVia });
-      this.planErr.set(false); this.planMsg.set('Plan marked paid. Receipt downloaded.');
+      this.planErr.set(false); this.planMsg.set('Plan marked paid.');
       await this.open(cid); await this.planReceipt(cid, pid);
     } catch (x) { this.planErr.set(true); this.planMsg.set(errorText(x)); }
   }

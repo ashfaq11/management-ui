@@ -50,7 +50,7 @@ import { Confirm } from '../shared/confirm';
         <div class="chips">@for (m of [30, 60, 90, 120]; track m) {<button type="button" [class.on]="duration_min === m" (click)="duration_min = m">{{ m }} min</button>}</div></div>
     </div>
     @if (therapist_id) {
-    <app-when-picker [(value)]="start_at" [therapistId]="therapist_id" [durationMin]="duration()" />
+    <app-when-picker [(value)]="start_at" [(selectionValid)]="slotValid" [therapistId]="therapist_id" [durationMin]="duration()" />
     } @else { <small>Pick the therapist, service and a free time.</small><br> }
     }
 
@@ -77,6 +77,7 @@ export class Onboarding implements OnInit {
 
   packages = signal<PlanPackage[]>([]);
   bookNow = false;
+  slotValid = false;
   pkgChoice: number | 'custom' | null = null; pkgPaid = 'cash';
   pkgLabel(k: PlanPackage) {
     const gives = k.plan_type === 'hours' ? `${+k.amount} hrs` : `₹${(+k.amount).toLocaleString('en-IN')} wallet`;
@@ -95,6 +96,7 @@ export class Onboarding implements OnInit {
     this.c = blank();
     this.start_at = '';
     this.duration_min = null;
+    this.slotValid = false;
     this.therapist_id = undefined; this.bookNow = false;
     this.service_id = undefined;
     this.includePlan = false; this.pkgChoice = null; this.pkgPaid = 'cash';
@@ -103,7 +105,6 @@ export class Onboarding implements OnInit {
   }
 
   async save() {
-    if (!(await this.confirm.ask('Register this customer?', [this.c.name, this.pkgChoice ? 'with a membership' : '', this.bookNow ? 'and book the first appointment' : ''].filter(Boolean).join(' '), 'Register', false))) return;
     if (this.saving()) return;
     this.msg.set('');
     if (!this.c.name.trim() || !this.c.phone.trim()) {
@@ -116,6 +117,12 @@ export class Onboarding implements OnInit {
       this.isErr.set(true);
       return;
     }
+    if (this.bookNow && (!this.therapist_id || !this.service_id || !this.start_at || !this.slotValid)) {
+      this.msg.set('For the first appointment, choose a therapist, service and an available date and time.');
+      this.isErr.set(true);
+      return;
+    }
+    if (!(await this.confirm.ask('Register this customer?', [this.c.name, this.pkgChoice ? 'with a membership' : '', this.bookNow ? 'and book the first appointment' : ''].filter(Boolean).join(' '), 'Register', false))) return;
 
     const customerName = this.c.name.trim();
     const body: Record<string, unknown> = { name: customerName, phone: this.c.phone.trim() };
@@ -128,13 +135,8 @@ export class Onboarding implements OnInit {
       price_paid: this.plan.price_paid === null || String(this.plan.price_paid) === '' ? null : Number(this.plan.price_paid),
       ...this.payOf(this.plan.paid),
     };
-    if (this.bookNow && (this.therapist_id || this.service_id || this.start_at)) {
-      if (!this.therapist_id || !this.service_id || !this.start_at) {
-        this.msg.set('For a first appointment pick a therapist, a service, a date and a time, or untick "Book an appointment now".');
-        this.isErr.set(true);
-        return;
-      }
-      body['first_appointment'] = { customer_id: 0, therapist_id: this.therapist_id, service_id: this.service_id, start_at: this.start_at,
+    if (this.bookNow) {
+      body['first_appointment'] = { customer_id: 0, therapist_id: this.therapist_id!, service_id: this.service_id!, start_at: this.start_at,
         ...(this.duration_min ? { duration_min: this.duration_min } : {}) };
     }
 

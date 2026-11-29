@@ -1,9 +1,8 @@
 import { DtPipe } from './dt.pipe';
 import { Wa } from './wa';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Api, errorText } from '../core/api';
-import { Confirm } from './confirm';
 import { Appointment, CustomerPlan } from '../core/models';
 import { DurationPipe } from './duration.pipe';
 
@@ -99,23 +98,15 @@ const PAY: Record<string, [string, string]> = {
   }`,
 })
 export class TodayBookings implements OnInit {
-  private api = inject(Api); private confirm = inject(Confirm); private waT = inject(Wa);
+  private api = inject(Api); private router = inject(Router); private waT = inject(Wa);
   msg = signal(''); err = signal(false); busy = signal(false);
-  /** One tap: completes, taking the visit's hours from a paid membership with enough balance (or none). */
+  /** Route to the shared completion flow so staff can choose hours, rupees or no membership consistently. */
   async complete(a: Appointment) {
-    const need = Math.round(Number(a.duration_min) / 60 * 100) / 100;
-    const plan = a.payment_status === 'prepaid' ? null : this.plans().find((p) => p.plan_type === 'hours' && p.paid_at
-      && Number(p.balance) >= need && (!p.expires_on || p.expires_on >= this.today));
-    const detail = a.payment_status === 'prepaid' ? 'Already paid from the membership.'
-      : plan ? `Deduct ${need} hrs from ${plan.name} · ${+(Number(plan.balance) - need).toFixed(2)} hrs left after.`
-      : `No membership with enough hours · ₹${(+a.price).toLocaleString('en-IN')} to collect.`;
-    if (!(await this.confirm.ask(`Complete ${a.customer}'s ${a.service}?`, detail, 'Complete'))) return;
-    this.busy.set(true); this.msg.set('');
+    this.busy.set(true); this.msg.set(''); this.sel.set(null);
     try {
-      await this.api.patch('/appointments/' + a.id + '/status', { status: 'completed', ...(plan ? { plan_type: 'hours' } : {}) });
-      this.msg.set('Completed.' + (plan ? ` ${need} hrs deducted.` : '')); this.err.set(false);
-      await this.ngOnInit(); const u = this.rows().find((x) => x.id === a.id); if (u) this.sel.set(u);
-    } catch (e) { this.msg.set(errorText(e)); this.err.set(true); } finally { this.busy.set(false); }
+      await this.router.navigate(['/appointments'], { queryParams: { date: a.start_at.slice(0, 10), complete: a.id } });
+    } catch (e) { this.msg.set(errorText(e)); this.err.set(true); }
+    finally { this.busy.set(false); }
   }
   rows = signal<Appointment[]>([]); sel = signal<Appointment | null>(null);
   plans = signal<CustomerPlan[]>([]); visits = signal<number | null>(null);

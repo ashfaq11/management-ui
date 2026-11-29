@@ -54,6 +54,7 @@ import { Confirm } from '../shared/confirm';
       </div>
       <div><label>Therapist</label><app-search-select [options]="tOpts()" [(value)]="f.therapist_id" placeholder="Search therapist…" /></div>
       <div><label>Service</label><select [(ngModel)]="f.service_id">
+        <option [ngValue]="undefined">Choose service…</option>
         @for (s of services(); track s.id) { <option [ngValue]="s.id">{{ s.name }} · {{ s.duration_min }} min · ₹{{ s.price }}</option> }</select>
         @if (recommendedService) { <small>Suggested from the customer’s previous visit.</small> }</div>
       <div><label>{{ editId() ? "Price (blank = keep, or list price if service changed)" : "Price override (optional)" }}</label><input type="number" min="0" [(ngModel)]="f.price"></div>
@@ -95,18 +96,18 @@ import { Confirm } from '../shared/confirm';
         <div style="flex:0 0 200px"><label>Status</label><div class="chips" style="margin:0">
           <button type="button" [class.on]="!pastDone" (click)="pastDone = false">Booked</button>
           <button type="button" [class.on]="pastDone" (click)="pastDone = true">✓ Completed</button></div></div>
-        @if (pastDone && !bookPlanId) {
+        @if (pastDone && !bookPlanId && !(sellPkg && sellUse)) {
           <div style="flex:0 0 190px"><label>Collect payment now</label><select [(ngModel)]="payNow">
             <option value="">Not now (collect later)</option><option value="cash">Cash</option><option value="upi">UPI</option>
             <option value="card">Card</option><option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select></div>
           @if (payNow) { <div style="flex:0 0 140px"><label>Amount (₹)</label><input type="number" min="1" [ngModel]="payAmount ?? finalPrice()" (ngModelChange)="payAmount = $event"></div> }
         }
-        @if (pastDone && bookPlanId) { <small>Paid from the membership.</small> }
+        @if (pastDone && (bookPlanId || (sellPkg && sellUse))) { <small>Paid from the membership.</small> }
       </div>
     }
     <app-when-picker [(value)]="f.start_at" [(selectionValid)]="slotValid"
       [therapistId]="f.therapist_id" [durationMin]="duration()" [excludeId]="editId()" [allowPast]="pastEntry" />
-    <button class="p" style="margin-top:10px" [disabled]="!slotValid" (click)="save()">{{ editId() ? "Save changes" : pastDone ? (payNow ? "Save, complete & collect" : "Save as completed") : "Book" }}</button>
+    <button class="p" style="margin-top:10px" [disabled]="!slotValid || savingBooking()" (click)="save()">{{ savingBooking() ? 'Saving…' : editId() ? "Save changes" : pastDone ? (payNow ? "Save, complete & collect" : "Save as completed") : "Book" }}</button>
     @if (editId()) { <button class="s" style="margin-left:8px" (click)="cancelEdit()">Cancel</button> }
     @if (msg()) { <div class="msg" [class.err]="isErr()">{{ msg() }}</div> }
     @if (receipt()) { <a [href]="receipt()" target="_blank" rel="noopener"><button class="s">Send WhatsApp receipt</button></a> }
@@ -302,6 +303,8 @@ export class Appointments implements OnInit {
   editId = signal<number | null>(null);
   slotValid = false;
   recommendedService = false;
+  savingBooking = signal(false);
+  private customerLoadSequence = 0;
   pendingCompletion = signal<Appointment | null>(null);
   pendingLoading = signal(false);
   completionPlans = signal<CustomerPlan[]>([]);
@@ -313,19 +316,29 @@ export class Appointments implements OnInit {
       this.api.get<Therapist[]>('/therapists'), this.api.get<Service[]>('/services')]);
     this.customers.set(c);
     this.therapists.set(t.filter((x) => x.is_active)); this.services.set(s.filter((x) => x.is_active));
-    this.f.service_id = this.services()[0]?.id;
     const q = new URLSearchParams(location.search);
     if (q.get('past') === '1') { this.pastEntry = true; this.pastDone = true; }
-    const therapistId = Number(q.get('therapist'));
-    const serviceId = Number(q.get('service'));
-    if (therapistId && this.therapists().some((t) => t.id === therapistId)) this.f.therapist_id = therapistId;
-    if (serviceId && this.services().some((s) => s.id === serviceId)) {
-      this.f.service_id = serviceId;
-      this.recommendedService = true;
-    }
+    const therapistId = Number(q.get('therapist')) || undefined;
+    const serviceId = Number(q.get('service')) || undefined;
+    const planId = Number(q.get('plan')) || undefined;
     const cid = Number(q.get('customer'));
-    if (cid) { const c0 = c.find((x) => x.id === cid); if (c0) { this.customerSearch = c0.name; } this.pickCustomer(cid); }
+    if (cid) {
+      await this.pickCustomer(cid, true, { therapistId, serviceId, planId });
+    } else {
+      if (therapistId && this.therapists().some((t) => t.id === therapistId)) this.f.therapist_id = therapistId;
+      if (serviceId && this.services().some((s) => s.id === serviceId)) {
+        this.f.service_id = serviceId; this.recommendedService = true;
+      }
+    }
+    const requestedDate = q.get('date');
+    if (requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate)) this.day.set(requestedDate);
     await this.load();
+    const completeId = Number(q.get('complete'));
+    if (completeId) {
+      const target = this.rows().find((a) => a.id === completeId && a.status === 'booked');
+      if (target) await this.askCompletion(target);
+      else this.say('The selected appointment is no longer available to complete.', true);
+    }
   }
 
   todayStr = today;
@@ -337,8 +350,12 @@ export class Appointments implements OnInit {
       if (sequence === this.customerSearchSequence) {
         this.customers.set(matches);
         // keep the box and the selection in step: pick the first match when the old choice is not in the results
-        if (value.trim() && matches.length === 1) this.pickCustomer(matches[0].id, false);
-        else if (!matches.some((c) => c.id === this.f.customer_id)) this.f.customer_id = undefined;
+        if (value.trim() && matches.length === 1) void this.pickCustomer(matches[0].id, false);
+        else if (!matches.some((c) => c.id === this.f.customer_id)) {
+          this.f.customer_id = undefined; this.f.therapist_id = undefined; this.f.service_id = undefined;
+          this.custPlans.set([]); this.lastVisit.set(''); this.bookPlan = null; this.bookPlanId = null;
+          this.recommendedService = false;
+        }
       }
     } catch (e) {
       if (sequence === this.customerSearchSequence) {
@@ -352,7 +369,8 @@ export class Appointments implements OnInit {
   custPlans = signal<CustomerPlan[]>([]);
   packages = signal<{ id: number; name: string; price: number; plan_type: 'hours' | 'rupees'; is_active: boolean }[]>([]);
   sellPkg: number | null = null; sellPay = 'cash'; sellUse = true;
-  activePlans = computed(() => this.custPlans().filter((p) => Number(p.balance) > 0 && (!p.expires_on || p.expires_on >= new Date().toISOString().slice(0, 10))));
+  activePlans = computed(() => this.custPlans().filter((p) => !!p.paid_at && Number(p.balance) > 0
+    && (!p.expires_on || p.expires_on >= today())));
   hasType(t: string) { return this.activePlans().some((p) => p.plan_type === t); }
   planSummary() {
     const h = this.activePlans().filter((p) => p.plan_type === 'hours').reduce((a, p) => a + Number(p.balance), 0);
@@ -362,28 +380,49 @@ export class Appointments implements OnInit {
   lastVisit = signal('');
   scrollTop() { window.scrollTo({ top: 0, behavior: 'smooth' }); }
   lowPlan() { return this.activePlans().some((p) => (p.plan_type === 'hours' && +p.balance <= 2) || +p.balance / +p.purchased_amount <= 0.2); }
-  private async loadCustPlans(id: number) {
+  private async loadCustPlans(id: number): Promise<void> {
+    const sequence = ++this.customerLoadSequence;
     this.custPlans.set([]); this.lastVisit.set(''); this.bookPlan = null; this.bookPlanId = null; this.sellPkg = null;
     try {
-      const c = await this.api.get<{ plans?: CustomerPlan[]; appointments?: Appointment[] }>('/customers/' + id);
-      if (this.f.customer_id === id) {
-        this.custPlans.set(c.plans ?? []);
-        const last = (c.appointments ?? []).find((x) => x.status === 'completed') ?? (c.appointments ?? [])[0];
-        this.lastVisit.set(last ? `${last.service} with ${last.therapist}, ${last.start_at.slice(0, 10)}` : '');
-        // suggest what they had last time, only into empty fields
-        if (last && !this.editId()) {
-          if (!this.f.therapist_id && this.therapists().some((t) => t.id === last.therapist_id && t.is_active)) this.f.therapist_id = last.therapist_id;
-          if (!this.f.service_id && this.services().some((x) => x.id === last.service_id && x.is_active)) this.f.service_id = last.service_id;
-        }
+      const customer = await this.api.get<Customer>('/customers/' + id);
+      if (sequence !== this.customerLoadSequence || this.f.customer_id !== id) return;
+      this.custPlans.set(customer.plans ?? []);
+      const visits = [...(customer.appointments ?? [])].sort((a, b) => b.start_at.localeCompare(a.start_at));
+      const last = visits.find((x) => x.status === 'completed') ?? visits[0];
+      this.lastVisit.set(last ? `${last.service} with ${last.therapist}, ${last.start_at.slice(0, 10)}` : '');
+      if (!this.editId()) {
+        this.f.therapist_id = last && this.therapists().some((t) => t.id === last.therapist_id && t.is_active)
+          ? last.therapist_id : undefined;
+        this.f.service_id = last && this.services().some((x) => x.id === last.service_id && x.is_active)
+          ? last.service_id : undefined;
+        this.recommendedService = !!this.f.service_id;
       }
-      if (!this.packages().length) this.packages.set(await this.api.get('/plan-packages'));
-    } catch { /* plans are optional here */ }
+    } catch (e) {
+      if (sequence === this.customerLoadSequence) this.say('Could not load this customer’s visit and membership details: ' + errorText(e), true);
+      return;
+    }
+    if (!this.packages().length) {
+      try { this.packages.set(await this.api.get('/plan-packages')); }
+      catch (e) { this.say('Customer loaded, but membership packages could not be loaded: ' + errorText(e), true); }
+    }
   }
-  pickCustomer(id: number, fill = true) {
+  async pickCustomer(id: number, fill = true, prefill?: { therapistId?: number; serviceId?: number; planId?: number }) {
+    if (!id) return;
+    const changed = this.f.customer_id !== id;
+    if (changed && !this.editId()) {
+      this.f.therapist_id = undefined; this.f.service_id = undefined; this.recommendedService = false;
+      this.custPlans.set([]); this.lastVisit.set(''); this.bookPlan = null; this.bookPlanId = null;
+    }
     this.f.customer_id = id;
-    void this.loadCustPlans(id);
     const c = this.customers().find((x) => x.id === id);
     if (c && fill) this.customerSearch = c.name;
+    await this.loadCustPlans(id);
+    if (this.f.customer_id !== id || this.editId()) return;
+    if (prefill?.therapistId && this.therapists().some((t) => t.id === prefill.therapistId)) this.f.therapist_id = prefill.therapistId;
+    if (prefill?.serviceId && this.services().some((s) => s.id === prefill.serviceId)) {
+      this.f.service_id = prefill.serviceId; this.recommendedService = true;
+    }
+    if (prefill?.planId && this.activePlans().some((p) => p.id === prefill.planId)) this.pickBookPlan(prefill.planId);
   }
 
   filteredCustomers(): Customer[] {
@@ -508,46 +547,67 @@ export class Appointments implements OnInit {
     this.bookPlan = id ? (this.activePlans().find((p) => p.id === id)?.plan_type ?? null) : null;
   }
   async save() {
-    if (!(await this.confirm.ask(this.editId() ? 'Save changes to this appointment?' : 'Book this appointment?', '', 'Yes, save', false))) return;
+    if (this.savingBooking()) return;
     try {
-      if (!this.f.start_at) throw new Error('Pick a date and a time');
+      if (!this.f.customer_id) throw new Error('Choose a customer.');
+      if (!this.f.therapist_id) throw new Error('Choose a therapist.');
+      if (!this.f.service_id) throw new Error('Choose a service.');
+      if (!this.f.start_at) throw new Error('Pick a date and a time.');
       if (!this.slotValid) throw new Error('Choose a free appointment time within the therapist\'s assigned shift.');
+      const id = this.editId();
+      if (!id && this.bookPlan && this.bookPreview().short)
+        throw new Error('This membership does not have enough balance for the full visit. Choose “No — decide at completion” or another membership.');
+      if (!id && this.sellPkg && this.sellUse && this.sellPay === 'pending')
+        throw new Error('Collect the membership payment before using it for this visit, or choose not to use it now.');
+      if (!(await this.confirm.ask(id ? 'Save changes to this appointment?' : 'Book this appointment?',
+        this.pastDone ? 'This visit will be saved as completed.' : '', 'Yes, save', false))) return;
+      this.savingBooking.set(true);
       const body: Record<string, unknown> = { ...this.f };
       if (body['price'] === null || body['price'] === '') delete body['price'];
       if (this.discType !== 'none' && Number(this.discValue) > 0) { body['discount_type'] = this.discType; body['discount_value'] = Number(this.discValue); }
-      else if (this.editId() || this.discType === 'none') body['discount_type'] = this.editId() ? 'none' : undefined;
+      else if (id || this.discType === 'none') body['discount_type'] = id ? 'none' : undefined;
       if (!body['duration_min']) delete body['duration_min'];
       if (!body['notes']) body['notes'] = null;
-      const id = this.editId();
-      if (!id && !this.bookPlan && this.sellPkg && this.f.customer_id) {
-        const paid = this.sellPay !== 'pending';
-        await this.api.post(`/customers/${this.f.customer_id}/plans/assign`, { package_id: this.sellPkg, paid, payment_method: paid ? this.sellPay : null });
-        const pk = this.packages().find((k) => k.id === this.sellPkg);
-        if (this.sellUse && pk) this.bookPlan = pk.plan_type;
-        this.sellPkg = null;
+      if (!id && this.sellPkg) {
+        body['sell_package_id'] = this.sellPkg;
+        body['sell_package_paid'] = this.sellPay !== 'pending';
+        body['sell_package_method'] = this.sellPay === 'pending' ? null : this.sellPay;
+        body['use_sold_package'] = this.sellUse;
       }
       if (!id && this.bookPlan) {
         body['plan_type'] = this.bookPlan;
         if (this.bookPlanId) body['plan_id'] = this.bookPlanId;
         if (this.bookPlan === 'hours') body['deduct_amount'] = Number(this.bookHours || this.autoHours());
       }
-      const r = id ? await this.api.put(`/appointments/${id}`, body)
-        : await this.api.post<{ plan_deduction?: { amount: number; unit: string; plan_name: string; remaining_balance: number } | null }>('/appointments', body);
-      const d = (r as { plan_deduction?: { amount: number; unit: string; plan_name: string; remaining_balance: number } | null })?.plan_deduction;
-      const newId = (r as { id?: number })?.id;
-      let paidMsg = '';
-      if (!id && newId && this.pastDone) {
-        await this.api.patch(`/appointments/${newId}/status`, { status: 'completed' });
-        const amt = Number(this.payAmount ?? this.finalPrice());
-        if (this.payNow && !this.bookPlanId && amt > 0) {
-          await this.api.post(`/appointments/${newId}/payments`, { amount: amt, method: this.payNow });
-          paidMsg = ` ₹${amt} collected (${this.payNow}).`;
+      if (!id && this.pastDone) {
+        body['complete_now'] = true;
+        const amount = Number(this.payAmount ?? this.finalPrice());
+        if (this.payNow && !(this.sellPkg && this.sellUse) && !this.bookPlan && amount > 0) {
+          body['collect_amount'] = amount;
+          body['collect_method'] = this.payNow;
         }
       }
-      this.bookPlan = null; this.bookHours = null; this.bookPlanId = null;
-      this.say(id ? 'Saved' : (this.pastDone ? 'Completed. ' : '') + (d ? `Booked · ${d.amount} ${d.unit} taken from ${d.plan_name} (left ${d.remaining_balance})` : 'Booked') + paidMsg); this.pastDone = false; this.payNow = ''; this.payAmount = null; this.day.set(this.f.start_at.slice(0, 10));
+      const r = id ? await this.api.put<{ id: number }>(`/appointments/${id}`, body)
+        : await this.api.post<{
+            id: number;
+            plan_deduction?: { amount: number; unit: string; plan_name: string; remaining_balance: number } | null;
+            membership_id?: number | null;
+            payment?: { receipt_number: string; balance_due: number } | null;
+          }>('/appointments', body);
+      const d = (r as { plan_deduction?: { amount: number; unit: string; plan_name: string; remaining_balance: number } | null }).plan_deduction;
+      const payment = (r as { payment?: { receipt_number: string; balance_due: number } | null }).payment;
+      const membership = (r as { membership_id?: number | null }).membership_id;
+      this.bookPlan = null; this.bookHours = null; this.bookPlanId = null; this.sellPkg = null;
+      const statusText = id ? 'Saved' : this.pastDone ? 'Completed.' : 'Booked.';
+      const planText = d ? ` Deducted ${d.amount} ${d.unit} from ${d.plan_name} (${d.remaining_balance} left).` : '';
+      const memberText = membership && !d ? ' Membership assigned.' : '';
+      const paymentText = payment ? ` ${payment.receipt_number} collected; ₹${payment.balance_due.toFixed(2)} due.` : '';
+      this.say(statusText + planText + memberText + paymentText);
+      this.pastDone = false; this.payNow = ''; this.payAmount = null;
+      this.day.set(this.f.start_at.slice(0, 10));
       this.cancelEdit(); await this.load();
     } catch (e) { this.say(errorText(e), true); }
+    finally { this.savingBooking.set(false); }
   }
 
   edit(a: Appointment) {

@@ -453,7 +453,6 @@ export class Customers implements OnInit {
     try {
       if (e.mode === 'topup') {
         if (!(Number(e.amount) > 0)) { this.planErr.set(true); this.planMsg.set('Enter an amount greater than zero.'); return; }
-        const paidNow = e.paid !== 'pending';
         const result = await this.api.post<{ topup_id: number }>(`/customers/${cid}/plans/${e.id}/topup`, { amount: Number(e.amount), note: e.note.trim() || null,
           price_paid: e.price_paid === null || String(e.price_paid) === '' ? null : Number(e.price_paid), ...this.payOf(e.paid) });
         topupReceiptId = result.topup_id;
@@ -549,7 +548,7 @@ export class Customers implements OnInit {
         if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
           await navigator.share({ files: [file], title: 'Spa payment receipt', text: 'Payment receipt for ' + (kind === 'topup' ? 'membership top-up' : 'membership plan') });
         } else {
-          const a = document.createElement('a'); a.href = URL.createObjectURL(res.blob); a.download = fileName; a.click();
+          const shareUrl = URL.createObjectURL(res.blob); const a = document.createElement('a'); a.href = shareUrl; a.download = fileName; a.click(); setTimeout(() => URL.revokeObjectURL(shareUrl), 30000);
           const message = 'Payment receipt ' + fileName + ' has been downloaded. Please attach the PDF to this WhatsApp chat.';
           window.open('https://wa.me/?text=' + encodeURIComponent(message), '_blank', 'noopener');
         }

@@ -99,7 +99,7 @@ type Hist = { id: number; created_at: string; plan: string; service: string; amo
                 @if (true) { <select style="width:auto;min-height:30px;padding:2px 26px 2px 8px;margin-left:6px" [(ngModel)]="markVia"><option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option><option value="bank_transfer">Bank</option><option value="other">Other</option></select><button class="s" style="margin-left:6px" (click)="markPaid(c.id, p.id)">Mark paid</button> } }
               @for (x of p.pending_topups ?? []; track x.id) {
                 <div style="margin-top:4px"><span class="badge" style="background:var(--gold-soft);color:var(--gold)">Top-up pending{{ x.price_paid ? ' · ₹' + (+x.price_paid).toLocaleString('en-IN') : '' }}</span>
-                @if (true) { <select style="width:auto;min-height:30px;padding:2px 26px 2px 8px;margin-left:6px" [(ngModel)]="markVia"><option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option><option value="bank_transfer">Bank</option><option value="other">Other</option></select><button class="s" style="margin-left:6px" (click)="markTopupPaid(c.id, x.id)">Mark paid</button> }</div> }</td>
+                @if (true) { <select style="width:auto;min-height:30px;padding:2px 26px 2px 8px;margin-left:6px" [(ngModel)]="markVia"><option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option><option value="bank_transfer">Bank</option><option value="other">Other</option></select><button class="s" style="margin-left:6px" (click)="markTopupPaid(c.id, x.id, p.id)">Mark paid</button> }</div> }</td>
             @if (auth.isAdmin()) { <td style="white-space:nowrap"><button class="s" (click)="startPlan(p, 'topup')">Top up</button>
               <button class="s" (click)="startPlan(p, 'edit')">Edit</button><button class="s" (click)="startPlan(p, 'past')">+ Past visits</button><button class="s" style="color:var(--bad,#c33)" (click)="removePlan(c.id, p)">Remove</button></td> }</tr>
           @if (planEdit?.id === p.id) {
@@ -211,11 +211,19 @@ type Hist = { id: number; created_at: string; plan: string; service: string; amo
             <td class="num">{{ p.amount | number:'1.2-2' }}</td><td class="num">{{ p.refunded_amount | number:'1.2-2' }}</td>
             <td><button class="s" (click)="receipt(p)">Receipt</button></td></tr>
         }
-        @for (m of ($any(c).plan_payments ?? []); track m.id) {
-          <tr><td>MEM-{{ m.id.toString().padStart(5,'0') }}</td><td>{{ (m.paid_at || m.created_at) | dt }}</td>
-            <td>Membership: {{ m.name }}{{ m.imported ? ' (old records)' : '' }}</td>
+        @for (m of ($any(c).plan_payments ?? []); track m.receipt_kind + '-' + m.id) {
+          <tr><td>{{ m.receipt_kind === 'topup' ? 'TOP-' : 'MEM-' }}{{ m.id.toString().padStart(6,'0') }}</td><td>{{ (m.paid_at || m.created_at) | dt }}</td>
+            <td>{{ m.receipt_kind === 'topup' ? 'Top-up: ' : 'Membership: ' }}{{ m.name }}{{ m.imported ? ' (old records)' : '' }}</td>
             <td>{{ m.payment_method ? methodName(m.payment_method) : 'Pending' }}</td>
-            <td class="num">{{ m.paid_at ? (+m.price_paid | number:'1.2-2') : '—' }}@if (!m.paid_at) { <br><small>₹{{ +m.price_paid }} due</small> }</td><td class="num">—</td><td>@if (m.paid_at) { <button class="s" (click)="planReceipt(c.id, m.id)">Receipt</button> }</td></tr>
+            <td class="num">{{ m.paid_at ? (+m.price_paid | number:'1.2-2') : '—' }}@if (!m.paid_at) { <br><small>₹{{ +m.price_paid }} due</small> }</td><td class="num">—</td>
+            <td>@if (m.paid_at) {
+              <div class="row" style="gap:4px;flex-wrap:wrap">
+                <button class="s" (click)="planReceipt(c.id, m.plan_id || m.id, m.receipt_kind, 'download', m.id)">Download</button>
+                <button class="s" (click)="planReceipt(c.id, m.plan_id || m.id, m.receipt_kind, 'preview', m.id)">Preview</button>
+                <button class="s" (click)="planReceipt(c.id, m.plan_id || m.id, m.receipt_kind, 'print', m.id)">Print</button>
+                <button class="s" (click)="planReceipt(c.id, m.plan_id || m.id, m.receipt_kind, 'share', m.id)">Share</button>
+              </div>
+            }</td></tr>
         }
         @if (!(c.payments ?? []).length && !($any(c).plan_payments ?? []).length) { <tr><td colspan="7">No payment records yet.</td></tr> }
       </table></div>
@@ -332,10 +340,13 @@ export class Customers implements OnInit {
       await this.open(cid); await this.planReceipt(cid, pid);
     } catch (x) { this.planErr.set(true); this.planMsg.set(errorText(x)); }
   }
-  async markTopupPaid(cid: number, tid: number) {
+  async markTopupPaid(cid: number, tid: number, pid: number) {
     if (!(await this.confirm.ask('Mark this top-up as paid?', 'Paid by ' + this.markVia, 'Mark paid', false))) return;
-    try { await this.api.put(`/plan-topups/${tid}/paid`, { paid: true, payment_method: this.markVia }); this.planErr.set(false); this.planMsg.set('Top-up marked paid.'); await this.open(cid); }
-    catch (x) { this.planErr.set(true); this.planMsg.set(errorText(x)); }
+    try {
+      await this.api.put(`/plan-topups/${tid}/paid`, { paid: true, payment_method: this.markVia });
+      this.planErr.set(false); this.planMsg.set('Top-up marked paid.'); await this.open(cid);
+      await this.planReceipt(cid, pid, 'topup', 'download', tid);
+    } catch (x) { this.planErr.set(true); this.planMsg.set(errorText(x)); }
   }
   todayStr = new Date().toLocaleDateString('sv-SE');
   thList = signal<{ id: number; name: string }[]>([]); svList = signal<{ id: number; name: string; duration_min: number }[]>([]);
@@ -441,7 +452,8 @@ export class Customers implements OnInit {
     try {
       if (e.mode === 'topup') {
         if (!(Number(e.amount) > 0)) { this.planErr.set(true); this.planMsg.set('Enter an amount greater than zero.'); return; }
-        await this.api.post(`/customers/${cid}/plans/${e.id}/topup`, { amount: Number(e.amount), note: e.note.trim() || null,
+        const paidNow = e.paid !== 'pending';
+        const result = await this.api.post<{ topup_id: number }>(`/customers/${cid}/plans/${e.id}/topup`, { amount: Number(e.amount), note: e.note.trim() || null,
           price_paid: e.price_paid === null || String(e.price_paid) === '' ? null : Number(e.price_paid), ...this.payOf(e.paid) });
         this.planMsg.set('Top-up added.');
       } else {
@@ -449,6 +461,7 @@ export class Customers implements OnInit {
         this.planMsg.set('Plan updated.');
       }
       this.planErr.set(false); this.planEdit = null; await this.open(cid);
+      if (e.mode === 'topup' && e.paid !== 'pending') await this.planReceipt(cid, e.id, 'topup', 'download', result.topup_id);
     } catch (x) { this.planErr.set(true); this.planMsg.set(errorText(x)); }
   }
   q = ''; list = signal<Customer[]>([]); sel = signal<Customer | null>(null); err = signal('');
@@ -521,14 +534,32 @@ export class Customers implements OnInit {
       const a=document.createElement('a');a.href=url;a.download=res.name||('receipt_SP-'+p.id.toString().padStart(6,'0')+'.pdf');a.click();URL.revokeObjectURL(url);
     } catch(e) { this.err.set(errorText(e)); }
   }
-  async planReceipt(customerId: number, planId: number) {
+  async planReceipt(customerId: number, planId: number, kind: 'plan' | 'topup' = 'plan',
+                     action: 'download' | 'preview' | 'print' | 'share' = 'download', topupId?: number) {
     try {
-      const res = await this.api.download('/customers/' + customerId + '/plans/' + planId + '/receipt');
+      const path = kind === 'topup'
+        ? '/customers/' + customerId + '/plans/' + planId + '/topups/' + topupId + '/receipt'
+        : '/customers/' + customerId + '/plans/' + planId + '/receipt';
+      const res = await this.api.download(path);
+      const fileName = res.name || (kind === 'topup' ? 'receipt_TOP-' : 'receipt_MEM-') + (topupId ?? planId).toString().padStart(6, '0') + '.pdf';
+      if (action === 'share') {
+        const file = new File([res.blob], fileName, { type: 'application/pdf' });
+        if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+          await navigator.share({ files: [file], title: 'Spa payment receipt', text: 'Payment receipt for ' + (kind === 'topup' ? 'membership top-up' : 'membership plan') });
+        } else {
+          const message = 'Payment receipt ' + fileName + ' is ready. Please find the PDF attached.';
+          window.open('https://wa.me/?text=' + encodeURIComponent(message), '_blank', 'noopener');
+        }
+        return;
+      }
       const url = URL.createObjectURL(res.blob);
       const a = document.createElement('a'); a.href = url;
-      a.download = res.name || ('receipt_MEM-' + planId.toString().padStart(6, '0') + '.pdf');
-      a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (e) { this.err.set(errorText(e)); }
+      if (action === 'download') a.download = fileName;
+      else { a.target = '_blank'; a.rel = 'noopener'; }
+      a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === 'AbortError')) this.err.set(errorText(e));
+    }
   }
   private pkgLoaded = false;
   async open(id: number) {

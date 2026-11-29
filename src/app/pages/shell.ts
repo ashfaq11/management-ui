@@ -186,14 +186,24 @@ export class Shell implements OnInit {
     target?.classList.add('tour-target');
     target?.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' });
   }
+  private async goToTourStep(index: number) {
+    const step = this.tourSteps[index];
+    this.tourIndex.set(index);
+    this.tourOpen.set(true);
+    const navigated = await this.router.navigateByUrl(step.route);
+    if (!navigated && this.router.url !== step.route) {
+      console.error('Setup tour navigation was cancelled:', step.route);
+      return;
+    }
+    // Wait until the routed component has rendered before highlighting it.
+    setTimeout(() => this.applyTourTarget(), 0);
+  }
   startTour() {
-    this.tourIndex.set(0); this.tourOpen.set(true);
-    void this.router.navigateByUrl(this.tourSteps[0].route).then(() => this.applyTourTarget());
+    void this.goToTourStep(0);
   }
   nextTour() {
     if (this.tourIndex() >= this.tourSteps.length - 1) return;
-    const next = this.tourIndex() + 1; this.tourIndex.set(next);
-    void this.router.navigateByUrl(this.tourSteps[next].route).then(() => this.applyTourTarget());
+    void this.goToTourStep(this.tourIndex() + 1);
   }
   skipTour() {
     if (this.tourIndex() >= this.tourSteps.length - 1) { this.finishTour(); return; }
@@ -201,8 +211,7 @@ export class Shell implements OnInit {
   }
   previousTour() {
     if (this.tourIndex() <= 0) return;
-    const prev = this.tourIndex() - 1; this.tourIndex.set(prev);
-    void this.router.navigateByUrl(this.tourSteps[prev].route).then(() => this.applyTourTarget());
+    void this.goToTourStep(this.tourIndex() - 1);
   }
   closeTour() { this.tourOpen.set(false); this.clearTourTarget(); try { localStorage.setItem(this.tourKey(), 'skipped'); } catch { /* storage may be unavailable */ } }
   finishTour() { this.tourOpen.set(false); this.clearTourTarget(); try { localStorage.setItem(this.tourKey(), 'completed'); } catch { /* storage may be unavailable */ } }

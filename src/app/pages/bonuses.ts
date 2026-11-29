@@ -1,4 +1,5 @@
 import { DecimalPipe } from '@angular/common';
+import { DtPipe, fmtDt } from '../shared/dt.pipe';
 import { Component, computed, OnInit, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SearchSelect, therapistOptions } from '../shared/search-select';
@@ -11,7 +12,7 @@ interface Bonus { id: number; therapist_id: number; therapist: string; on_date: 
 /** Extra incentives (bonus, extra hours, ...) for a therapist on a date; they are added to that month's payslip. */
 import { Confirm } from '../shared/confirm';
 @Component({
-  selector: 'app-bonuses', imports: [SearchSelect, FormsModule, DecimalPipe],
+  selector: 'app-bonuses', imports: [DtPipe, SearchSelect, FormsModule, DecimalPipe],
   template: `
   <div class="card"><h2>Extra incentives</h2>
     <p style="margin:0 0 4px;color:var(--mut);font-size:13px">Paid on top of the % incentive, on the payslip of the month of the date.</p>
@@ -29,7 +30,7 @@ import { Confirm } from '../shared/confirm';
     <div class="wrap" style="margin-top:10px">
       <table><tr><th>Date</th><th>Therapist</th><th>Note</th><th class="num">Amount</th><th></th></tr>
       @for (b of rows(); track b.id) {
-        <tr><td>{{ b.on_date }}</td><td>{{ b.therapist }}</td><td>{{ b.note || '-' }}</td>
+        <tr><td>{{ b.on_date | dt: 'd' }}</td><td>{{ b.therapist }}</td><td>{{ b.note || '-' }}</td>
           <td class="num">{{ b.amount | number: '1.2-2' }}</td>
           <td><button class="s" (click)="remove(b)">Remove</button></td></tr>
       } @empty { <tr><td colspan="5">No extra incentives this month.</td></tr> }
@@ -69,7 +70,7 @@ export class Bonuses implements OnInit {
 
   async remove(b: Bonus) {
     if (!(await this.confirm.ask('Delete this extra incentive?', '', 'Delete', true))) return;
-    if (!confirm(`Remove Rs ${b.amount} for ${b.therapist} on ${b.on_date}?`)) return;
+    if (!confirm(`Remove Rs ${b.amount} for ${b.therapist} on ${fmtDt(b.on_date, 'd')}?`)) return;
     try { await this.api.delete(`/bonuses/${b.id}`); await this.load(); } catch (e) { this.say(errorText(e), true); }
   }
 

@@ -3,7 +3,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, errorText } from '../core/api';
 import { Auth } from '../core/auth';
-import { Customer, CustomerPage, PaymentMethod, PlanPackage } from '../core/models';
+import { Customer, PaymentMethod, PlanPackage } from '../core/models';
 import { today } from '../core/util';
 import { Confirm } from '../shared/confirm';
 
@@ -72,14 +72,15 @@ interface Tender { method: PaymentMethod; amount: number; reference: string; not
       <section class="pos-card">
         <h2>Customer and appointment</h2>
         <div class="pos-fields">
-          <div><label>Find customer</label><input [(ngModel)]="customerQuery" placeholder="Name or phone" (keyup.enter)="searchCustomers()"></div>
-          <div><label>&nbsp;</label><button class="s" (click)="searchCustomers()" [disabled]="customerLoading()">Search customers</button></div>
           <div style="grid-column:1/-1">
-            <label>Customer (optional for retail-only sales)</label>
+            <label>Find customer</label>
+            <input [ngModel]="customerQuery" (ngModelChange)="searchCustomers($event)" placeholder="Search by customer name or phone number">
             <select [ngModel]="customerId" (ngModelChange)="chooseCustomer($event)">
               <option [ngValue]="null">Walk-in customer</option>
-              @for (c of customers(); track c.id) { <option [ngValue]="c.id">{{ c.name }} · {{ c.phone }}</option> }
+              @for (c of filteredCustomers(); track c.id) { <option [ngValue]="c.id">{{ c.name }} · {{ c.phone }}</option> }
+              @empty { <option disabled [ngValue]="null">No matching customers</option> }
             </select>
+            <small>{{ customerQuery.trim() ? filteredCustomers().length + ' matching customers' : 'Showing first 5 customers. Search to find others.' }}</small>
           </div>
           @if (customerId) {
             <div style="grid-column:1/-1">
@@ -278,7 +279,7 @@ export class Pos implements OnInit {
   blankTender(): Tender { return { method: 'cash', amount: 0, reference: '', note: '' }; }
   blankProduct() { return { name: '', sku: '', category: '', price: 0, cost_price: 0, stock_qty: 0, low_stock_qty: 0, is_active: true }; }
 
-  async ngOnInit() { await this.loadAll(); }
+  async ngOnInit() { await Promise.all([this.loadAll(), this.searchCustomers('')]); }
 
   async loadAll() {
     this.loading.set(true);
@@ -296,18 +297,50 @@ export class Pos implements OnInit {
     finally { this.loading.set(false); }
   }
 
-  async searchCustomers() {
+  private customerSearchSequence = 0;
+
+  async searchCustomers(value = this.customerQuery) {
+    this.customerQuery = value;
+    const sequence = ++this.customerSearchSequence;
     this.customerLoading.set(true);
     try {
-      const page = await this.api.get<CustomerPage>('/customers/page', { q: this.customerQuery.trim(), page: 1, page_size: 20 });
-      this.customers.set(page.items);
+      const matches = await this.api.get<Customer[]>('/customers', { q: value.trim() });
+      if (sequence !== this.customerSearchSequence) return;
+      this.customers.set(matches);
+      // Match the appointment picker: a unique result is selected automatically.
+      if (value.trim() && matches.length === 1) await this.chooseCustomer(matches[0].id, false);
+      else if (this.customerId && !matches.some(c => c.id === this.customerId)) {
+        this.customerId = null;
+        this.appointmentId = null;
+        this.appointments.set([]);
+        this.cart = this.cart.filter(x => x.type !== 'appointment' && x.type !== 'membership');
+        this.syncSingleTender();
+      }
       this.error.set('');
-    } catch (e) { this.error.set(errorText(e)); }
-    finally { this.customerLoading.set(false); }
+    } catch (e) {
+      if (sequence === this.customerSearchSequence) {
+        this.customers.set([]);
+        this.error.set(errorText(e));
+      }
+    } finally {
+      if (sequence === this.customerSearchSequence) this.customerLoading.set(false);
+    }
   }
 
-  async chooseCustomer(id: number | null) {
+  filteredCustomers(): Customer[] {
+    const all = this.customers();
+    if (this.customerQuery.trim()) return all;
+    const firstFive = all.slice(0, 5);
+    const selected = all.find(c => c.id === this.customerId);
+    return selected && !firstFive.some(c => c.id === selected.id)
+      ? [selected, ...firstFive.slice(0, 4)] : firstFive;
+  }
+
+  async chooseCustomer(id: number | null, fill = true) {
     this.customerId = id == null ? null : Number(id);
+    if (fill) this.customerQuery = this.customerId
+      ? this.customers().find(c => c.id === this.customerId)?.name ?? ''
+      : '';
     this.appointmentId = null;
     this.appointments.set([]);
     this.cart = this.cart.filter(x => x.type !== 'appointment' && x.type !== 'membership');

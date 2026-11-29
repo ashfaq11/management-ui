@@ -14,6 +14,7 @@ type Edit = { name: string; phone: string; email: string; gender: string; dob: s
 import { RouterLink } from '@angular/router';
 import { Confirm } from '../shared/confirm';
 import { exportTable } from '../shared/export';
+type PastRow = { used_on: string; amount: number | null; note: string; time: string; therapist_id: number | null; service_id: number | null };
 type Hist = { id: number; created_at: string; plan: string; service: string; amount: number; unit: string; covered: number | null; reversed_at: string | null; done_by: string | null };
 @Component({
   selector: 'app-customers', imports: [DtPipe, RouterLink, DurationPipe, FormsModule, DecimalPipe],
@@ -115,13 +116,16 @@ type Hist = { id: number; created_at: string; plan: string; service: string; amo
                 <p style="margin:0 0 6px"><b>Earlier visits on "{{ p.name }}"</b> <small>taken before this app · each lowers the balance ({{ +p.balance }} left)</small></p>
                 @for (x of pastRows; track $index) {
                   <div class="row" style="align-items:flex-end">
-                    <div style="flex:0 0 160px"><label>Visit date</label><input type="date" [max]="todayStr" [(ngModel)]="x.used_on"></div>
+                    <div style="flex:0 0 150px"><label>Visit date</label><input type="date" [max]="todayStr" [(ngModel)]="x.used_on"></div>
+                    <div style="flex:0 0 110px"><label>Time</label><input type="time" [(ngModel)]="x.time"></div>
+                    <div><label>Therapist</label><select [(ngModel)]="x.therapist_id"><option [ngValue]="null">—</option>@for (t of thList(); track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }</select></div>
+                    <div><label>Service</label><select [(ngModel)]="x.service_id"><option [ngValue]="null">—</option>@for (v of svList(); track v.id) { <option [ngValue]="v.id">{{ v.name }} · {{ v.duration_min }} min</option> }</select></div>
                     <div style="flex:0 0 120px"><label>{{ p.plan_type === 'hours' ? 'Hours used' : 'Rs used' }}</label><input type="number" min="0.25" step="0.25" [(ngModel)]="x.amount"></div>
-                    <div><label>Service / note</label><input [(ngModel)]="x.note" placeholder="e.g. Swedish massage"></div>
+                    <div><label>Note</label><input [(ngModel)]="x.note"></div>
                     <div style="flex:0 0 auto"><button class="s" (click)="pastRows.splice($index, 1)">✕</button></div>
                   </div>
                 }
-                <button class="s" (click)="pastRows.push({ used_on: '', amount: null, note: '' })">+ Add another visit</button>
+                <button class="s" (click)="pastRows.push({ used_on: '', amount: null, note: '', time: '10:00', therapist_id: null, service_id: null })">+ Add another visit</button>
                 <small style="margin-left:8px">Total {{ pastTotal(pastRows) }} · left after {{ +p.balance - pastTotal(pastRows) | number: '1.0-2' }}</small><br>
               } @else {
                 <div class="row">
@@ -139,7 +143,7 @@ type Hist = { id: number; created_at: string; plan: string; service: string; amo
         } @empty { <tr><td colspan="8">No membership plans yet.</td></tr> }
       </table></div>
       @if (auth.isAdmin()) {
-        <details class="sec" [open]="oldOpen" (toggle)="oldOpen = $any($event.target).open"><summary>+ Add a membership from old records <small>bought before using the app, with the visits already taken</small></summary>
+        <details class="sec" [open]="oldOpen" (toggle)="oldOpen = $any($event.target).open; oldOpen && loadLists()"><summary>+ Add a membership from old records <small>bought before using the app, with the visits already taken</small></summary>
           <div class="row">
             <div style="flex:2"><label>Membership plan</label><select [(ngModel)]="old.package_id">
               <option [ngValue]="null">Other (type it below)</option>
@@ -159,13 +163,16 @@ type Hist = { id: number; created_at: string; plan: string; service: string; amo
           <p style="margin:8px 0 4px"><b>Visits already taken</b> <small>add each visit with its date, or just a total below</small></p>
           @for (x of old.sessions; track $index) {
             <div class="row" style="align-items:flex-end">
-              <div style="flex:0 0 160px"><label>Visit date</label><input type="date" [max]="todayStr" [(ngModel)]="x.used_on"></div>
+              <div style="flex:0 0 150px"><label>Visit date</label><input type="date" [max]="todayStr" [(ngModel)]="x.used_on"></div>
+                    <div style="flex:0 0 110px"><label>Time</label><input type="time" [(ngModel)]="x.time"></div>
+                    <div><label>Therapist</label><select [(ngModel)]="x.therapist_id"><option [ngValue]="null">—</option>@for (t of thList(); track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }</select></div>
+                    <div><label>Service</label><select [(ngModel)]="x.service_id"><option [ngValue]="null">—</option>@for (v of svList(); track v.id) { <option [ngValue]="v.id">{{ v.name }} · {{ v.duration_min }} min</option> }</select></div>
               <div style="flex:0 0 120px"><label>Used</label><input type="number" min="0.25" step="0.25" [(ngModel)]="x.amount"></div>
-              <div><label>Service / note</label><input [(ngModel)]="x.note"></div>
+              <div><label>Note</label><input [(ngModel)]="x.note"></div>
               <div style="flex:0 0 auto"><button class="s" (click)="old.sessions.splice($index, 1)">✕</button></div>
             </div>
           }
-          <button class="s" (click)="old.sessions.push({ used_on: '', amount: null, note: '' })">+ Add a visit</button>
+          <button class="s" (click)="old.sessions.push({ used_on: '', amount: null, note: '', time: '10:00', therapist_id: null, service_id: null })">+ Add a visit</button>
           <div class="row" style="margin-top:6px"><div style="flex:0 0 220px"><label>Or total used (no dates)</label><input type="number" min="0" step="0.25" [(ngModel)]="old.used_before"></div></div>
           <small>Used in total: {{ pastTotal(old.sessions) + (+(old.used_before ?? 0) || 0) }}</small><br>
           <button class="p" (click)="saveOld(c.id)">Save old membership</button>
@@ -187,7 +194,7 @@ type Hist = { id: number; created_at: string; plan: string; service: string; amo
         @if (hist()?.length) { <button class="s" (click)="exportHist(c.name, 'pdf')">PDF</button><button class="s" (click)="exportHist(c.name, 'xlsx')">Excel</button> }</h3>
       @if (hist(); as h) {
         <div class="wrap"><table><tr><th>Date</th><th>Plan</th><th>Service</th><th class="num">Used</th><th>Status</th><th>By</th></tr>
-          @for (r of h; track r.id) { <tr><td>{{ r.created_at | dt }}</td><td>{{ r.plan }}</td><td>{{ r.service }}</td>
+          @for (r of h; track r.id) { <tr><td>{{ $any(r).start_at | dt }}</td><td>{{ r.plan }}</td><td>{{ r.service }}</td>
             <td class="num">{{ r.unit === 'hours' ? r.amount + ' hrs' : '₹' + r.amount }}</td><td>{{ r.reversed_at ? 'Returned' : r.covered != null ? 'Part-paid' : 'Used' }}</td><td>{{ r.done_by || '—' }}</td></tr>
           } @empty { <tr><td colspan="6">No deductions yet.</td></tr> }</table></div>
       }
@@ -262,7 +269,8 @@ export class Customers implements OnInit {
   startPlan(p: { id: number; name: string; plan_type: 'hours' | 'rupees'; expires_on?: string | null; notes?: string | null; balance?: number; created_at?: string }, mode: 'edit' | 'topup' | 'past') {
     this.planMsg.set('');
     this.planEdit = { id: p.id, mode, plan_type: p.plan_type, name: p.name, expires_on: p.expires_on ?? '', notes: p.notes ?? '', balance: p.balance != null ? +p.balance : null, purchased_on: (p.created_at ?? '').slice(0, 10), amount: null, price_paid: null, paid: 'cash', note: '' };
-    if (mode === 'past') this.pastRows = [{ used_on: '', amount: null, note: '' }];
+    if (mode === 'past') this.loadLists();
+    if (mode === 'past') this.pastRows = [{ used_on: '', amount: null, note: '', time: '10:00', therapist_id: null, service_id: null }];
   }
   async markPaid(cid: number, pid: number) {
     if (!(await this.confirm.ask('Mark this membership as paid?', 'Paid by ' + this.markVia, 'Mark paid', false))) return;
@@ -275,17 +283,25 @@ export class Customers implements OnInit {
     catch (x) { this.planErr.set(true); this.planMsg.set(errorText(x)); }
   }
   todayStr = new Date().toLocaleDateString('sv-SE');
+  thList = signal<{ id: number; name: string }[]>([]); svList = signal<{ id: number; name: string; duration_min: number }[]>([]);
+  loadLists() {
+    if (this.thList().length) return;
+    this.api.get<{ id: number; name: string }[]>('/therapists').then((x) => this.thList.set(x)).catch(() => undefined);
+    this.api.get<{ id: number; name: string; duration_min: number; is_active: boolean }[]>('/services').then((x) => this.svList.set(x.filter((v) => v.is_active))).catch(() => undefined);
+  }
   oldOpen = false;
-  pastRows: { used_on: string; amount: number | null; note: string }[] = [];
+  pastRows: PastRow[] = [];
   blankOld() { return { package_id: null as number | null, name: '', plan_type: 'hours', purchased_amount: null as number | null, purchased_on: '',
     expires_on: '', price_paid: null as number | null, paid: 'cash', used_before: null as number | null,
-    sessions: [] as { used_on: string; amount: number | null; note: string }[] }; }
+    sessions: [] as PastRow[] }; }
   old = this.blankOld();
   pastTotal(rows: { amount: number | null }[]) { return Math.round(rows.reduce((t, x) => t + (+(x.amount ?? 0) || 0), 0) * 100) / 100; }
-  private cleanRows(rows: { used_on: string; amount: number | null; note: string }[]) {
+  private cleanRows(rows: PastRow[]) {
     const ok = rows.filter((x) => x.used_on || x.amount);
     if (ok.some((x) => !x.used_on || !(+(x.amount ?? 0) > 0))) throw new Error('Each visit needs a date and the amount used.');
-    return ok.map((x) => ({ used_on: x.used_on, amount: +(x.amount ?? 0), note: x.note || null }));
+    if (ok.some((x) => !!x.therapist_id !== !!x.service_id)) throw new Error('Pick both therapist and service for a visit, or neither.');
+    return ok.map((x) => ({ used_on: x.used_on, amount: +(x.amount ?? 0), note: x.note || null,
+      ...(x.therapist_id && x.service_id ? { therapist_id: x.therapist_id, service_id: x.service_id, time: x.time || '10:00' } : {}) }));
   }
   async saveOld(cid: number) {
     try {
@@ -297,7 +313,7 @@ export class Customers implements OnInit {
         purchased_amount: o.purchased_amount ? +o.purchased_amount : null, purchased_on: o.purchased_on, expires_on: o.expires_on || null,
         price_paid: o.price_paid != null && String(o.price_paid) !== '' ? +o.price_paid : null,
         payment_method: o.paid === 'pending' ? null : o.paid, used_before: +(o.used_before ?? 0) || 0, sessions });
-      this.planErr.set(false); this.planMsg.set(`Old membership saved · ${r.balance} left.`); this.old = this.blankOld(); this.oldOpen = false; await this.open(cid);
+      this.planErr.set(false); this.planMsg.set(`Old membership saved · ${r.balance} left.`); this.old = this.blankOld(); this.oldOpen = false; await this.open(cid); await this.loadHist(cid);
     } catch (e) { this.planErr.set(true); this.planMsg.set(e instanceof Error && !('status' in e) ? e.message : errorText(e)); }
   }
   async savePast(cid: number, pid: number) {
@@ -306,7 +322,7 @@ export class Customers implements OnInit {
       if (!sessions.length) throw new Error('Add at least one visit.');
       if (!(await this.confirm.ask(`Add ${sessions.length} earlier visit(s)?`, `${this.pastTotal(sessions)} will come off the balance`, 'Add'))) return;
       const r = await this.api.post<{ balance: number }>(`/customers/${cid}/plans/${pid}/past-sessions`, sessions);
-      this.planErr.set(false); this.planMsg.set(`Visits added · ${r.balance} left.`); this.planEdit = null; await this.open(cid);
+      this.planErr.set(false); this.planMsg.set(`Visits added · ${r.balance} left.`); this.planEdit = null; await this.open(cid); await this.loadHist(cid);
     } catch (e) { this.planErr.set(true); this.planMsg.set(e instanceof Error && !('status' in e) ? e.message : errorText(e)); }
   }
   async removePlan(cid: number, p: { id: number; name: string; balance: number }) {

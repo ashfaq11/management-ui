@@ -54,7 +54,8 @@ import { Confirm } from '../shared/confirm';
       </div>
       <div><label>Therapist</label><app-search-select [options]="tOpts()" [(value)]="f.therapist_id" placeholder="Search therapist…" /></div>
       <div><label>Service</label><select [(ngModel)]="f.service_id">
-        @for (s of services(); track s.id) { <option [ngValue]="s.id">{{ s.name }} · {{ s.duration_min }} min · ₹{{ s.price }}</option> }</select></div>
+        @for (s of services(); track s.id) { <option [ngValue]="s.id">{{ s.name }} · {{ s.duration_min }} min · ₹{{ s.price }}</option> }</select>
+        @if (recommendedService) { <small>Suggested from the customer’s previous visit.</small> }</div>
       <div><label>{{ editId() ? "Price (blank = keep, or list price if service changed)" : "Price override (optional)" }}</label><input type="number" min="0" [(ngModel)]="f.price"></div>
       <div><label>Discount</label><div style="display:flex;gap:6px">
         <select style="flex:0 0 90px" [(ngModel)]="discType"><option value="none">None</option><option value="amount">₹ off</option><option value="percent">% off</option></select>
@@ -300,6 +301,7 @@ export class Appointments implements OnInit {
   msg = signal(''); isErr = signal(false);
   editId = signal<number | null>(null);
   slotValid = false;
+  recommendedService = false;
   pendingCompletion = signal<Appointment | null>(null);
   pendingLoading = signal(false);
   completionPlans = signal<CustomerPlan[]>([]);
@@ -314,6 +316,13 @@ export class Appointments implements OnInit {
     this.f.service_id = this.services()[0]?.id;
     const q = new URLSearchParams(location.search);
     if (q.get('past') === '1') { this.pastEntry = true; this.pastDone = true; }
+    const therapistId = Number(q.get('therapist'));
+    const serviceId = Number(q.get('service'));
+    if (therapistId && this.therapists().some((t) => t.id === therapistId)) this.f.therapist_id = therapistId;
+    if (serviceId && this.services().some((s) => s.id === serviceId)) {
+      this.f.service_id = serviceId;
+      this.recommendedService = true;
+    }
     const cid = Number(q.get('customer'));
     if (cid) { const c0 = c.find((x) => x.id === cid); if (c0) { this.customerSearch = c0.name; } this.pickCustomer(cid); }
     await this.load();

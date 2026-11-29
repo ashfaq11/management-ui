@@ -66,7 +66,7 @@ type Hist = { id: number; created_at: string; plan: string; service: string; amo
       } @else {
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
           <h2 style="margin:0;flex:1">{{ c.name }}</h2>
-          <a routerLink="/appointments"><button class="p" style="margin:0">Book appointment</button></a>
+          <a [routerLink]="['/appointments']" [queryParams]="bookingParams(c)"><button class="p" style="margin:0">Book appointment</button></a>
           <button class="s" (click)="startEdit(c)">Edit customer details</button>
           @if (auth.isAdmin()) { <a [href]="'/audit?ref=customer:' + c.id"><button class="s">Change history</button></a> }
         </div>
@@ -455,6 +455,15 @@ export class Customers implements OnInit {
     } catch (e) { this.planErr.set(true); this.planMsg.set(errorText(e)); }
   }
   async openPlans(id: number) { await this.open(id); setTimeout(() => document.getElementById('cust-plans')?.scrollIntoView({ behavior: 'smooth' }), 50); }
+  bookingParams(c: Customer): { customer: number; therapist?: number; service?: number } {
+    const visits = [...(c.appointments ?? [])].sort((a, b) => b.start_at.localeCompare(a.start_at));
+    const previous = visits.find((a) => a.status === 'completed') ?? visits[0];
+    return {
+      customer: c.id,
+      ...(previous?.therapist_id ? { therapist: previous.therapist_id } : {}),
+      ...(previous?.service_id ? { service: previous.service_id } : {}),
+    };
+  }
   async editFromList(id: number) { await this.open(id); const c = this.sel(); if (c) this.startEdit(c); }
   wa(phone: string, name: string) { return this.waT.link(phone, 'hello', { name }); }
   startEdit(c: Customer) {

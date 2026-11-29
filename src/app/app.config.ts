@@ -7,7 +7,7 @@ import { authInterceptor } from './core/http';
 
 
 const CHUNK_RELOAD_KEY = 'studiodesk:chunk-reload-at';
-const CHUNK_LOAD_ERROR = /Failed to fetch dynamically imported module|Importing a module script failed|Loading chunk [\\w-]+ failed|ChunkLoadError/i;
+const CHUNK_LOAD_ERROR = /Failed to fetch dynamically imported module|Importing a module script failed|Loading chunk .* failed|ChunkLoadError/i;
 
 function isChunkLoadError(value: unknown): boolean {
   let current: unknown = value;

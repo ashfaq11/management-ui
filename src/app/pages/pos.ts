@@ -213,7 +213,7 @@ interface Tender { method: PaymentMethod; amount: number; reference: string; not
           </div>
         }
         <div class="total-row"><span>Payment split</span><b>₹{{ tenderTotal() | number:'1.2-2' }} / ₹{{ total() | number:'1.2-2' }}</b></div>
-        @if (tenderError()) { <div class="message err">{{ tenderError() }}</div> }
+        @if (cart.length && tenderError()) { <div class="message err">{{ tenderError() }}</div> }
         <button class="p" style="width:100%;margin-top:12px" [disabled]="!canCheckout()" (click)="checkout()">
           {{ checkingOut() ? 'Processing checkout…' : 'Complete checkout · ₹' + total().toFixed(2) }}
         </button>
@@ -402,7 +402,8 @@ export class Pos implements OnInit {
   }
   tenderTotal() { return this.money(this.tenders.reduce((sum, row) => sum + (Number(row.amount) || 0), 0)); }
   tenderError() {
-    if (!this.cart.length) return 'Add at least one item to checkout.';
+    // The cart is deliberately cleared after a successful checkout; do not show a validation error beside its success receipt.
+    if (!this.cart.length) return '';
     if (this.discountError()) return this.discountError();
     if (this.total() > 0 && Math.abs(this.tenderTotal() - this.total()) > 0.01)
       return 'Split payment must equal ₹' + this.total().toFixed(2) + '.';

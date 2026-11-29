@@ -117,7 +117,8 @@ export class Onboarding implements OnInit {
       return;
     }
 
-    const body: Record<string, unknown> = { name: this.c.name.trim(), phone: this.c.phone.trim() };
+    const customerName = this.c.name.trim();
+    const body: Record<string, unknown> = { name: customerName, phone: this.c.phone.trim() };
     for (const k of ['email', 'gender', 'dob', 'address', 'notes'] as const) body[k] = this.c[k] || null;
     body['preferred_payment_method'] = this.preferredPaymentMethod || null;
     if (this.pkgChoice !== null && this.pkgChoice !== 'custom') body['package'] = { package_id: this.pkgChoice, ...this.payOf(this.pkgPaid) };
@@ -140,7 +141,7 @@ export class Onboarding implements OnInit {
     this.saving.set(true);
     try {
       const r = await this.api.post<{ customer_id: number; appointment_id: number | null; plan_id: number | null }>('/onboarding', body);
-      const registered = 'Registered customer #' + r.customer_id + (r.appointment_id ? ' with first appointment booked' : '');
+      const registered = 'Registered customer ' + customerName + (r.appointment_id ? ' with first appointment booked' : '');
       const planSummary = r.plan_id
         ? ' Added ' + Number(this.plan.amount).toFixed(2) + (this.plan.plan_type === 'hours' ? ' hours to the hours wallet.' : ' rupees to the rupees wallet.')
         : '';

@@ -43,7 +43,7 @@ import { Confirm } from '../shared/confirm';
     <div class="row" style="align-items:center;justify-content:space-between"><h2 style="display:flex;align-items:center;gap:8px">Payment ledger <span style="display:inline-flex;gap:6px;margin-left:auto"><button class="s" (click)="exp('pdf')">PDF</button><button class="s" (click)="exp('xlsx')">Excel</button></span></h2>
       <button class="s" (click)="load()" [disabled]="loading()">{{ loading() ? 'Loading...' : 'Refresh' }}</button></div>
     <div class="wrap"><table>
-      <tr><th>Type</th><th>Date / time</th><th>Customer</th><th>Appointment</th><th>Method</th><th class="num">Amount</th><th>Reference / note</th><th></th></tr>
+      <tr><th>Type</th><th>Date / time</th><th>Customer</th><th>Invoice / visit</th><th>Method</th><th class="num">Amount</th><th>Reference / note</th><th></th></tr>
       @for (p of rows(); track (p.event_type || 'payment') + '-' + p.id) {
         <tr><td><span class="badge">{{ p.event_type === 'refund' ? 'Refund' : 'Payment' }}</span>
             @if (p.event_type !== 'refund') { <small>SP-{{ (p.payment_id || p.id).toString().padStart(6,'0') }}</small> }

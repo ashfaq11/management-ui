@@ -20,10 +20,24 @@ export interface CustomerPlan {
 export type PaymentMethod = 'cash' | 'upi' | 'card' | 'bank_transfer' | 'other';
 export interface Payment {
   id: number; payment_id?: number; event_type?: 'payment' | 'refund';
-  appointment_id: number; customer_id: number; customer?: string; phone?: string;
+  appointment_id?: number | null; pos_sale_id?: number | null; invoice_number?: string | null;
+  customer_id: number; customer?: string; phone?: string;
   amount: number; method: PaymentMethod; reference?: string | null; note?: string | null;
   received_at: string; start_at: string; refunded_amount: number; net_amount: number;
 }
+export interface PosProduct {
+  id: number; name: string; sku?: string | null; category?: string | null; price: number;
+  cost_price: number; stock_qty: number; low_stock_qty: number; is_active: boolean; low_stock?: boolean;
+}
+export interface PosAppointment {
+  id: number; customer_id: number; start_at: string; status: Status; price: number; duration_min: number;
+  service: string; therapist: string; balance_due: number;
+}
+export interface PosSale {
+  id: number; invoice_number: string; created_at: string; subtotal: number; discount: number;
+  tax_amount: number; tip_amount: number; total: number; customer?: string | null; item_count: number;
+}
+
 export interface Customer {
   id: number; name: string; phone: string; email?: string; gender?: string; dob?: string;
   address?: string; notes?: string; preferred_payment_method?: PaymentMethod | null;

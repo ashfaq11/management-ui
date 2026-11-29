@@ -31,7 +31,7 @@ import { ConfirmHost } from '../shared/confirm';
     .tour-launch:hover{background:rgba(255,255,255,.25)}
     .tour-scrim{position:fixed;inset:0;z-index:5;background:rgba(8,15,25,.12);pointer-events:none}
     .tour-target{position:relative!important;z-index:6!important;outline:3px solid #7de2d0!important;outline-offset:3px;box-shadow:0 0 0 7px rgba(125,226,208,.2)!important;border-radius:12px}
-    .tour-card{position:fixed;z-index:1100;pointer-events:auto;right:22px;bottom:22px;width:min(410px,calc(100vw - 28px));box-sizing:border-box;padding:20px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 55px rgba(0,0,0,.28)}
+    .tour-card{position:fixed;z-index:1100;pointer-events:auto;left:50%;right:auto;bottom:16px;transform:translateX(-50%);width:min(480px,calc(100vw - 28px));max-height:min(42vh,340px);overflow-y:auto;box-sizing:border-box;padding:16px 18px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 42px rgba(0,0,0,.24)}
     .tour-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
     .tour-kicker{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
     .tour-count{font-size:11px;color:var(--mut);font-weight:700}
@@ -45,7 +45,7 @@ import { ConfirmHost } from '../shared/confirm';
     .tour-actions button{border:1px solid var(--line);border-radius:9px;padding:8px 12px;background:var(--card);color:var(--ink);font-size:12px;font-weight:700}
     .tour-actions button.primary{background:var(--acc);color:#fff;border-color:var(--acc)}
     .tour-actions button:disabled{opacity:.4}
-    @media(max-width:620px){.tour-card{right:14px;bottom:14px}.tour-launch{padding:6px 8px;font-size:11px}}
+    @media(max-width:620px){.tour-card{left:10px;right:10px;bottom:10px;transform:none;width:auto;max-height:38vh;padding:14px}.tour-launch{padding:6px 8px;font-size:11px}.tour-card h2{font-size:17px}.tour-actions{flex-wrap:wrap}}
     nav{display:flex;gap:4px;overflow-x:auto;max-width:1120px;margin:0 auto;padding:6px 12px 10px;scrollbar-width:none}
     nav::-webkit-scrollbar{display:none}
     nav a{color:#fff;opacity:.82;text-decoration:none;padding:8px 14px;border-radius:99px;white-space:nowrap;font-size:14px;

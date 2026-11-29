@@ -94,7 +94,7 @@ type Hist = { id: number; created_at: string; plan: string; service: string; amo
             <td><strong>{{ p.balance | number: '1.2-2' }}</strong></td><td>{{ (p.expires_on | dt) || 'Never' }}</td>
             <td>{{ planStatus(p) }}@if (+p.balance > 0 && ((p.plan_type === 'hours' && +p.balance <= 2) || +p.balance / +p.purchased_amount <= 0.2)) {
               <span class="badge" style="background:var(--gold-soft);color:var(--gold);margin-left:4px">Low</span> }</td>
-            <td>@if (p.paid_at) { <span class="badge" style="background:var(--ok-soft);color:var(--ok)">Paid</span> }
+            <td>@if (p.paid_at) { <span class="badge" style="background:var(--ok-soft);color:var(--ok)">Paid</span> <button class="s" style="margin-left:6px" (click)="planReceipt(c.id, p.id)">Receipt</button> }
               @else { <span class="badge" style="background:var(--gold-soft);color:var(--gold)">Pending{{ p.price_paid ? ' · ₹' + (+p.price_paid).toLocaleString('en-IN') : '' }}</span>
                 @if (true) { <select style="width:auto;min-height:30px;padding:2px 26px 2px 8px;margin-left:6px" [(ngModel)]="markVia"><option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option><option value="bank_transfer">Bank</option><option value="other">Other</option></select><button class="s" style="margin-left:6px" (click)="markPaid(c.id, p.id)">Mark paid</button> } }
               @for (x of p.pending_topups ?? []; track x.id) {
@@ -215,7 +215,7 @@ type Hist = { id: number; created_at: string; plan: string; service: string; amo
           <tr><td>MEM-{{ m.id.toString().padStart(5,'0') }}</td><td>{{ (m.paid_at || m.created_at) | dt }}</td>
             <td>Membership: {{ m.name }}{{ m.imported ? ' (old records)' : '' }}</td>
             <td>{{ m.payment_method ? methodName(m.payment_method) : 'Pending' }}</td>
-            <td class="num">{{ m.paid_at ? (+m.price_paid | number:'1.2-2') : '—' }}@if (!m.paid_at) { <br><small>₹{{ +m.price_paid }} due</small> }</td><td class="num">—</td><td></td></tr>
+            <td class="num">{{ m.paid_at ? (+m.price_paid | number:'1.2-2') : '—' }}@if (!m.paid_at) { <br><small>₹{{ +m.price_paid }} due</small> }</td><td class="num">—</td><td>@if (m.paid_at) { <button class="s" (click)="planReceipt(c.id, m.id)">Receipt</button> }</td></tr>
         }
         @if (!(c.payments ?? []).length && !($any(c).plan_payments ?? []).length) { <tr><td colspan="7">No payment records yet.</td></tr> }
       </table></div>
@@ -513,6 +513,15 @@ export class Customers implements OnInit {
       const res=await this.api.download('/payments/'+p.id+'/receipt'); const url=URL.createObjectURL(res.blob);
       const a=document.createElement('a');a.href=url;a.download=res.name||('receipt_SP-'+p.id.toString().padStart(6,'0')+'.pdf');a.click();URL.revokeObjectURL(url);
     } catch(e) { this.err.set(errorText(e)); }
+  }
+  async planReceipt(customerId: number, planId: number) {
+    try {
+      const res = await this.api.download('/customers/' + customerId + '/plans/' + planId + '/receipt');
+      const url = URL.createObjectURL(res.blob);
+      const a = document.createElement('a'); a.href = url;
+      a.download = res.name || ('receipt_MEM-' + planId.toString().padStart(6, '0') + '.pdf');
+      a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) { this.err.set(errorText(e)); }
   }
   private pkgLoaded = false;
   async open(id: number) {

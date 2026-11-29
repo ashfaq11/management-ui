@@ -79,7 +79,7 @@ export class WhenPicker {
   durationMin = input(60);
   /** The appointment being edited: its own slot is not counted as taken. */
   excludeId = input<number | null>(null);
-  /** Admin entering an earlier visit: allow dates and times in the past. */
+  /** Admin entering an earlier visit: earlier days and times are allowed. */
   allowPast = input(false);
 
   date = signal(today());

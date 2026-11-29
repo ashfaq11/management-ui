@@ -208,3 +208,11 @@ th.sort-desc::after{content:'▼';opacity:1;color:var(--acc)}
   table.cardable td select, table.cardable td input{max-width:60%}
   .tbar .tsearch{max-width:none;flex:1 1 100%}
 }
+.mcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:6px 0 12px}
+.mcard{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);display:flex;flex-direction:column;gap:3px}
+.mcard.low{opacity:.75;border-style:dashed}
+.mcard .mtop{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.mcard .mbal{font-size:20px;font-weight:700}
+.mcard .mbal small{font-size:12px;font-weight:500;color:var(--mut)}
+.mcard small{color:var(--mut)}
+.mcard button{margin-top:6px}

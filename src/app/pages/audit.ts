@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, errorText } from '../core/api';
+import { fmtDt } from '../shared/dt.pipe';
 import { Auth } from '../core/auth';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -57,7 +58,7 @@ export class Audit implements OnInit {
       this.rows.set(r.items); this.total.set(r.total); this.page.set(p); this.pages.set(Math.max(1, Math.ceil(r.total / 50))); this.err.set('');
     } catch (e) { this.err.set(errorText(e)); }
   }
-  when(t: string) { return new Date(t).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+  when(t: string) { return fmtDt(t); }
   summary(d: Record<string, unknown> | null, names: Record<string, string> = {}) {
     if (!d) return '';
     const fmt = (k: string) => k.replace(/_id$/, '').replace(/_/g, ' ');

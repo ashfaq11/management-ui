@@ -54,7 +54,9 @@ import { Confirm } from '../shared/confirm';
           <td>{{ methodName(p.method) }}</td>
           <td class="num"><strong>{{ p.event_type === 'refund' ? '− ' : '' }}{{ p.amount | number:'1.2-2' }}</strong></td>
           <td>{{ p.reference || p.note || '—' }}</td>
-          <td style="white-space:nowrap"><button class="s" (click)="receipt(p)">{{ p.event_type === 'refund' ? 'Original receipt' : 'Receipt' }}</button>
+          <td style="white-space:nowrap">
+            <button class="s" (click)="receipt(p)">{{ p.event_type === 'refund' ? 'Original receipt' : 'Receipt PDF' }}</button>
+            @if (p.event_type !== 'refund') { <button class="s" (click)="receipt(p, 'share')">Share PDF</button> }
             @if (p.event_type !== 'refund' && auth.isAdmin() && p.amount > p.refunded_amount && refundId() !== p.id) {
               <button class="s" (click)="beginRefund(p)">Refund</button>
             }</td></tr>
@@ -141,14 +143,47 @@ export class Payments implements OnInit {
     } catch (e) { this.error.set(errorText(e)); }
   }
 
-  async receipt(p: Payment) {
+  async receipt(p: Payment, action: 'download' | 'share' = 'download') {
     try {
-      const blob = await this.api.blob('/payments/'+(p.payment_id || p.id)+'/receipt');
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href=url;
-      a.download = 'receipt_SP-'+(p.payment_id || p.id).toString().padStart(6,'0')+'.pdf'; a.click();
-      URL.revokeObjectURL(url);
+      const paymentId = p.payment_id || p.id;
+      const res = await this.api.download('/payments/' + paymentId + '/receipt');
+      const fileName = res.name || 'receipt_SP-' + paymentId.toString().padStart(6, '0') + '.pdf';
+      if (action === 'share') {
+        await this.sharePaymentPdf(res.blob, fileName);
+        return;
+      }
+      this.downloadReceipt(res.blob, fileName);
     } catch (e) { this.error.set(errorText(e)); }
+  }
+
+  private async sharePaymentPdf(blob: Blob, fileName: string) {
+    const file = new File([blob], fileName, { type: 'application/pdf' });
+    if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: 'Spa payment receipt',
+          text: 'Payment receipt ' + fileName
+        });
+        return;
+      } catch (e) {
+        if (e instanceof DOMException && e.name === 'AbortError') return;
+        // Unsupported file sharing: continue with the manual attachment fallback.
+      }
+    }
+    this.downloadReceipt(blob, fileName);
+    window.open('https://wa.me/?text=' + encodeURIComponent(
+      'Payment receipt ' + fileName + ' is downloaded. Please attach the PDF to this chat.'
+    ), '_blank', 'noopener');
+  }
+
+  private downloadReceipt(blob: Blob, fileName: string) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
   async exp(ext: 'pdf' | 'xlsx') {
     try {

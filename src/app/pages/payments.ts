@@ -50,7 +50,7 @@ import { Confirm } from '../shared/confirm';
           </td>
           <td>{{ p.received_at | dt }}</td>
           <td>{{ p.customer }}<br><small>{{ p.phone }}</small></td>
-          <td>#{{ p.appointment_id }} · {{ p.start_at | dt }}</td>
+          <td>@if (p.invoice_number) { <b>{{ p.invoice_number }}</b> } @else { #{{ p.appointment_id }} } · {{ p.start_at | dt }}</td>
           <td>{{ methodName(p.method) }}</td>
           <td class="num"><strong>{{ p.event_type === 'refund' ? '− ' : '' }}{{ p.amount | number:'1.2-2' }}</strong></td>
           <td>{{ p.reference || p.note || '—' }}</td>

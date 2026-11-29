@@ -216,3 +216,9 @@ th.sort-desc::after{content:'▼';opacity:1;color:var(--acc)}
 .mcard .mbal small{font-size:12px;font-weight:500;color:var(--mut)}
 .mcard small{color:var(--mut)}
 .mcard button{margin-top:6px}
+
+/* Dashboard chart caption: global to keep component stylesheet under Angular's per-component budget. */
+.chart-foot{position:static;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;clear:both;width:100%;box-sizing:border-box;margin:10px 0 0;padding:9px 2px 0;border-top:1px solid var(--line);font-size:11px;line-height:1.45;color:var(--mut)}
+.chart-foot i{width:8px;height:8px;flex:0 0 8px;border-radius:3px;background:var(--acc);display:inline-block}
+.chart-foot .chart-legend{display:inline-flex;align-items:center;gap:7px;color:var(--ink);font-weight:650}
+.chart-foot .chart-note{display:inline-block}

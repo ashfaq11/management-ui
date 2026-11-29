@@ -133,7 +133,7 @@ import { ConfirmHost } from '../shared/confirm';
       <p class="tour-tip">{{ tourSteps[tourIndex()].tip }}</p><p class="tour-do">Do this now: complete the setup on this page. Your changes are saved by the page’s Save button. When you are ready, select Next.</p>
       <div class="tour-actions">
         <button type="button" (click)="previousTour()" [disabled]="tourIndex() === 0">Back</button>
-        <button type="button" (click)="closeTour()">Skip tour</button>
+        <button type="button" (click)="skipTour()">Skip step</button>
         <span class="spacer"></span>
         @if (tourIndex() < tourSteps.length - 1) { <button class="primary" type="button" (click)="nextTour()">Next</button> }
         @else { <button class="primary" type="button" (click)="finishTour()">Finish setup</button> }
@@ -194,6 +194,10 @@ export class Shell implements OnInit {
     if (this.tourIndex() >= this.tourSteps.length - 1) return;
     const next = this.tourIndex() + 1; this.tourIndex.set(next);
     void this.router.navigateByUrl(this.tourSteps[next].route).then(() => this.applyTourTarget());
+  }
+  skipTour() {
+    if (this.tourIndex() >= this.tourSteps.length - 1) { this.finishTour(); return; }
+    this.nextTour();
   }
   previousTour() {
     if (this.tourIndex() <= 0) return;

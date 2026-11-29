@@ -1,6 +1,6 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { ApplicationConfig, ErrorHandler, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withNavigationErrorHandler } from '@angular/router';
 import { routes } from './app.routes';
 import { loadConfig } from './core/config';
 import { authInterceptor } from './core/http';
@@ -22,26 +22,32 @@ function isChunkLoadError(value: unknown): boolean {
   return false;
 }
 
-/** Recover once from a stale-tab / deployment mismatch when a lazy route chunk no longer exists. */
+/** Reload once when a stale tab requests a lazy chunk removed by a newer deployment. */
+let chunkReloadAttemptedInMemory = false;
+
+function reloadForChunkLoad(error: unknown): boolean {
+  if (!isChunkLoadError(error) || typeof window === 'undefined') return false;
+  try {
+    const lastReload = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) ?? 0);
+    if (lastReload && Date.now() - lastReload <= 30_000) return false;
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+  } catch {
+    // Storage can be unavailable in private or restricted browsing modes.
+    if (chunkReloadAttemptedInMemory) return false;
+    chunkReloadAttemptedInMemory = true;
+  }
+  window.location.reload();
+  return true;
+}
+
 class ChunkLoadRecoveryHandler extends ErrorHandler {
   override handleError(error: unknown): void {
-    if (isChunkLoadError(error) && typeof window !== 'undefined') {
-      try {
-        const lastReload = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) ?? 0);
-        if (!lastReload || Date.now() - lastReload > 30_000) {
-          sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
-          window.location.reload();
-          return;
-        }
-      } catch {
-        // Storage can be unavailable in private or restricted browsing modes.
-      }
-    }
+    if (reloadForChunkLoad(error)) return;
     super.handleError(error);
   }
 }
 
 export const appConfig: ApplicationConfig = {
-  providers: [provideBrowserGlobalErrorListeners(), { provide: ErrorHandler, useClass: ChunkLoadRecoveryHandler }, provideRouter(routes),
+  providers: [provideBrowserGlobalErrorListeners(), { provide: ErrorHandler, useClass: ChunkLoadRecoveryHandler }, provideRouter(routes, withNavigationErrorHandler((navigationError) => reloadForChunkLoad(navigationError.error))),
     provideAppInitializer(loadConfig), provideHttpClient(withInterceptors([authInterceptor]))],
 };

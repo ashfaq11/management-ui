@@ -107,7 +107,7 @@ import { Confirm } from '../shared/confirm';
     }
     <app-when-picker [(value)]="f.start_at" [(selectionValid)]="slotValid"
       [therapistId]="f.therapist_id" [durationMin]="duration()" [excludeId]="editId()" [allowPast]="pastEntry" />
-    <button class="p" style="margin-top:10px" [disabled]="!slotValid || savingBooking()" (click)="save()">{{ savingBooking() ? 'Saving…' : editId() ? "Save changes" : pastDone ? (payNow ? "Save, complete & collect" : "Save as completed") : "Book" }}</button>
+    <button class="p" style="margin-top:10px" [disabled]="!slotValid || savingBooking()" (click)="save()">{{ savingBooking() ? 'Processing…' : editId() ? "Save changes" : pastDone ? (payNow ? "Save, complete & collect" : "Save as completed") : "Book" }}</button>
     @if (editId()) { <button class="s" style="margin-left:8px" (click)="cancelEdit()">Cancel</button> }
     @if (msg()) { <div class="msg" [class.err]="isErr()">{{ msg() }}</div> }
     @if (receipt()) { <a [href]="receipt()" target="_blank" rel="noopener"><button class="s">Send WhatsApp receipt</button></a> }
@@ -548,6 +548,7 @@ export class Appointments implements OnInit {
   }
   async save() {
     if (this.savingBooking()) return;
+    this.savingBooking.set(true);
     try {
       if (!this.f.customer_id) throw new Error('Choose a customer.');
       if (!this.f.therapist_id) throw new Error('Choose a therapist.');
@@ -561,7 +562,6 @@ export class Appointments implements OnInit {
         throw new Error('Collect the membership payment before using it for this visit, or choose not to use it now.');
       if (!(await this.confirm.ask(id ? 'Save changes to this appointment?' : 'Book this appointment?',
         this.pastDone ? 'This visit will be saved as completed.' : '', 'Yes, save', false))) return;
-      this.savingBooking.set(true);
       const body: Record<string, unknown> = { ...this.f };
       if (body['price'] === null || body['price'] === '') delete body['price'];
       if (this.discType !== 'none' && Number(this.discValue) > 0) { body['discount_type'] = this.discType; body['discount_value'] = Number(this.discValue); }
@@ -623,7 +623,9 @@ export class Appointments implements OnInit {
   cancelEdit() {
     this.editId.set(null);
     this.slotValid = false;
-    this.f = { ...this.f, customer_id: undefined, start_at: '', price: null, duration_min: null, notes: null };
+    this.f = { customer_id: undefined, therapist_id: undefined, service_id: undefined, start_at: '', price: null, duration_min: null, notes: null };
+    this.custPlans.set([]); this.lastVisit.set(''); this.bookPlan = null; this.bookPlanId = null; this.bookHours = null; this.sellPkg = null;
+    this.recommendedService = false;
     this.discType = 'none'; this.discValue = null;
     this.customerSearch = '';
   }

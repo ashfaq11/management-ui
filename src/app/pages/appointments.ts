@@ -562,6 +562,16 @@ export class Appointments implements OnInit {
   async setStatus(a: Appointment, status: Status, el?: HTMLSelectElement) {
     if (status !== 'completed' && !(await this.confirm.ask(`Mark ${a.customer}'s appointment as ${status.replace('_', '-')}?`, status === 'cancelled' || status === 'no_show' ? 'Any membership hours taken will be returned.' : '', 'Yes, change', status === 'cancelled' || status === 'no_show'))) { if (el) el.value = a.status; await this.load(); return; }
     if (status === 'completed') {
+      if (a.payment_status === 'prepaid') {
+        try {
+          await this.api.patch('/appointments/' + a.id + '/status', { status: 'completed' });
+          this.say('Appointment completed. The membership deduction was already applied.');
+        } catch (e) {
+          this.say(errorText(e), true);
+        }
+        await this.load();
+        return;
+      }
       await this.askCompletion(a);
       return;
     }

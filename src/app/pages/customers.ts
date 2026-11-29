@@ -217,7 +217,13 @@ type Hist = { id: number; created_at: string; plan: string; service: string; amo
         }
         @if (!(c.payments ?? []).length && !($any(c).plan_payments ?? []).length) { <tr><td colspan="7">No payment records yet.</td></tr> }
       </table></div>
-      <h3>Appointment history <a [href]="'/appointments?past=1&customer=' + c.id"><button class="s">+ Add past visit</button></a> <a [href]="'/appointments?customer=' + c.id"><button class="s">+ New booking</button></a></h3>
+      <details class="sec">
+      <summary>Past history · {{ (c.appointments ?? []).length }} visit(s)</summary>
+      <h3 style="margin-top:8px">Past history
+        <a [href]="'/appointments?past=1&customer=' + c.id"><button class="s">+ Add past visit</button></a>
+        <a [href]="'/appointments?customer=' + c.id"><button class="s">+ New booking</button></a>
+        <button class="s" (click)="refreshAppointments(c.id)">Refresh</button>
+      </h3>
       <div class="grid">
         <div><label>From</label><input type="date" [(ngModel)]="hf.from"></div>
         <div><label>To</label><input type="date" [(ngModel)]="hf.to"></div>
@@ -247,6 +253,7 @@ type Hist = { id: number; created_at: string; plan: string; service: string; amo
           } @else { — }</td></tr>
       } @empty { <tr><td colspan="8">No visits match.</td></tr> }
       </table></div>
+      </details>
     </div>
   }`,
 })
@@ -365,6 +372,12 @@ export class Customers implements OnInit {
   exportHist(name: string, ext: 'pdf' | 'xlsx') {
     return exportTable(this.api, ext, 'Membership usage · ' + name, '', ['Date', 'Plan', 'Service', 'Used', 'Unit', 'Status', 'By'],
       (this.hist() ?? []).map((r) => [r.created_at.slice(0, 16).replace('T', ' '), r.plan, r.service, +r.amount, r.unit, r.reversed_at ? 'Returned' : r.covered != null ? 'Part-paid' : 'Used', r.done_by ?? '']));
+  }
+  async refreshAppointments(cid: number) {
+    try {
+      const fresh = await this.api.get<Customer>(`/customers/${cid}`);
+      if (this.sel()?.id === cid) this.sel.set(fresh);
+    } catch (e) { this.err.set(errorText(e)); }
   }
   /** The customer's visits, narrowed by the history filters (dates are the spa's local days, both included). */
   history(c: Customer) {

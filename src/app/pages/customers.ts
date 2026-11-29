@@ -449,19 +449,21 @@ export class Customers implements OnInit {
   async savePlan(cid: number) {
     if (!(await this.confirm.ask(this.planEdit?.mode === 'topup' ? 'Add this top-up?' : 'Save membership changes?', '', 'Yes, save', false))) return;
     const e = this.planEdit!;
+    let topupReceiptId: number | null = null;
     try {
       if (e.mode === 'topup') {
         if (!(Number(e.amount) > 0)) { this.planErr.set(true); this.planMsg.set('Enter an amount greater than zero.'); return; }
         const paidNow = e.paid !== 'pending';
         const result = await this.api.post<{ topup_id: number }>(`/customers/${cid}/plans/${e.id}/topup`, { amount: Number(e.amount), note: e.note.trim() || null,
           price_paid: e.price_paid === null || String(e.price_paid) === '' ? null : Number(e.price_paid), ...this.payOf(e.paid) });
+        topupReceiptId = result.topup_id;
         this.planMsg.set('Top-up added.');
       } else {
         await this.api.put(`/customers/${cid}/plans/${e.id}`, { name: e.name.trim(), expires_on: e.expires_on || null, notes: e.notes.trim() || null, ...(e.purchased_on ? { purchased_on: e.purchased_on } : {}), ...(e.balance != null && String(e.balance) !== '' ? { balance: Number(e.balance) } : {}) });
         this.planMsg.set('Plan updated.');
       }
       this.planErr.set(false); this.planEdit = null; await this.open(cid);
-      if (e.mode === 'topup' && e.paid !== 'pending') await this.planReceipt(cid, e.id, 'topup', 'download', result.topup_id);
+      if (e.mode === 'topup' && e.paid !== 'pending' && topupReceiptId) await this.planReceipt(cid, e.id, 'topup', 'download', topupReceiptId);
     } catch (x) { this.planErr.set(true); this.planMsg.set(errorText(x)); }
   }
   q = ''; list = signal<Customer[]>([]); sel = signal<Customer | null>(null); err = signal('');
@@ -547,7 +549,8 @@ export class Customers implements OnInit {
         if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
           await navigator.share({ files: [file], title: 'Spa payment receipt', text: 'Payment receipt for ' + (kind === 'topup' ? 'membership top-up' : 'membership plan') });
         } else {
-          const message = 'Payment receipt ' + fileName + ' is ready. Please find the PDF attached.';
+          const a = document.createElement('a'); a.href = URL.createObjectURL(res.blob); a.download = fileName; a.click();
+          const message = 'Payment receipt ' + fileName + ' has been downloaded. Please attach the PDF to this WhatsApp chat.';
           window.open('https://wa.me/?text=' + encodeURIComponent(message), '_blank', 'noopener');
         }
         return;

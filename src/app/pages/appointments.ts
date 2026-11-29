@@ -723,7 +723,7 @@ export class Appointments implements OnInit {
 
   deductHours: number | null = null;
   hoursNeeded(a: Appointment) { return Math.round((Number(a.duration_min) / 60) * 100) / 100; }
-  pastEntry = false; pastDone = false; payNow = ''; payAmount: number | null = null;
+  pastEntry = false; pastDone = true; payNow = 'cash'; payAmount: number | null = null;
   discType: 'none' | 'amount' | 'percent' = 'none'; discValue: number | null = null;
   listPrice() { const v = this.f.price; return v !== null && String(v) !== '' ? Number(v) : Number(this.services().find((x) => x.id === this.f.service_id)?.price ?? 0); }
   finalPrice() {

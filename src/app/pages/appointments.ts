@@ -691,7 +691,7 @@ export class Appointments implements OnInit {
 
   plansByType(type: 'hours' | 'rupees') {
     const currentDate = today();
-    return this.completionPlans().filter((p) => p.plan_type === type && Number(p.balance) > 0
+    return this.completionPlans().filter((p) => p.plan_type === type && !!p.paid_at && Number(p.balance) > 0
       && (!p.expires_on || p.expires_on >= currentDate));
   }
 
@@ -717,7 +717,7 @@ export class Appointments implements OnInit {
   }
 
   maxBal(type: 'hours' | 'rupees') { return Math.max(0, ...this.plansByType(type).map((p) => Number(p.balance))); }
-  unpaidPlans() { return this.plansByType('hours').concat(this.plansByType('rupees')).filter((p) => !p.paid_at); }
+  unpaidPlans() { return this.completionPlans().filter((p) => Number(p.balance) > 0 && !p.paid_at); }
   expiredPlans() { const d = today(); return this.completionPlans().filter((p) => Number(p.balance) > 0 && p.expires_on && p.expires_on < d); }
   receipt = signal('');
   bookPreview() {

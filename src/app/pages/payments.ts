@@ -1,5 +1,5 @@
 import { DtPipe } from '../shared/dt.pipe';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, errorText } from '../core/api';
@@ -10,7 +10,7 @@ import { today } from '../core/util';
 import { exportTable } from '../shared/export';
 import { Confirm } from '../shared/confirm';
 @Component({
-  selector: 'app-payments', imports: [DtPipe, FormsModule, DecimalPipe, DatePipe],
+  selector: 'app-payments', imports: [DtPipe, FormsModule, DecimalPipe],
   styles: [`
     .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
     .settle{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--card)}
@@ -43,12 +43,12 @@ import { Confirm } from '../shared/confirm';
     <div class="row" style="align-items:center;justify-content:space-between"><h2 style="display:flex;align-items:center;gap:8px">Payment ledger <span style="display:inline-flex;gap:6px;margin-left:auto"><button class="s" (click)="exp('pdf')">PDF</button><button class="s" (click)="exp('xlsx')">Excel</button></span></h2>
       <button class="s" (click)="load()" [disabled]="loading()">{{ loading() ? 'Loading...' : 'Refresh' }}</button></div>
     <div class="wrap"><table>
-      <tr><th>Type</th><th>Time</th><th>Customer</th><th>Appointment</th><th>Method</th><th class="num">Amount</th><th>Reference / note</th><th></th></tr>
+      <tr><th>Type</th><th>Date / time</th><th>Customer</th><th>Appointment</th><th>Method</th><th class="num">Amount</th><th>Reference / note</th><th></th></tr>
       @for (p of rows(); track (p.event_type || 'payment') + '-' + p.id) {
         <tr><td><span class="badge">{{ p.event_type === 'refund' ? 'Refund' : 'Payment' }}</span>
             @if (p.event_type !== 'refund') { <small>SP-{{ (p.payment_id || p.id).toString().padStart(6,'0') }}</small> }
           </td>
-          <td>{{ p.received_at | date:'shortTime' }}</td>
+          <td>{{ p.received_at | dt }}</td>
           <td>{{ p.customer }}<br><small>{{ p.phone }}</small></td>
           <td>#{{ p.appointment_id }} · {{ p.start_at | dt }}</td>
           <td>{{ methodName(p.method) }}</td>

@@ -209,7 +209,8 @@ type Hist = { id: number; created_at: string; plan: string; service: string; amo
           <tr><td>SP-{{ p.id.toString().padStart(6,'0') }}</td><td>{{ when(p.received_at) }}</td>
             <td>Visit #{{ p.appointment_id }}</td><td>{{ methodName(p.method) }}</td>
             <td class="num">{{ p.amount | number:'1.2-2' }}</td><td class="num">{{ p.refunded_amount | number:'1.2-2' }}</td>
-            <td><button class="s" (click)="receipt(p)">Receipt</button></td></tr>
+            <td style="white-space:nowrap"><button class="s" (click)="receipt(p)">Download</button>
+              <button class="s" (click)="receipt(p, 'share')">Share PDF</button></td></tr>
         }
         @for (m of ($any(c).plan_payments ?? []); track m.receipt_kind + '-' + m.id) {
           <tr><td>{{ m.receipt_kind === 'topup' ? 'TOP-' : 'MEM-' }}{{ m.id.toString().padStart(6,'0') }}</td><td>{{ (m.paid_at || m.created_at) | dt }}</td>
@@ -529,11 +530,49 @@ export class Customers implements OnInit {
     if(!v) return 'No preference';
     return ({cash:'Cash',upi:'UPI',card:'Card',bank_transfer:'Bank transfer',other:'Other'} as Record<string,string>)[v]??v;
   }
-  async receipt(p:Payment) {
+  async receipt(p:Payment, action: 'download' | 'share' = 'download') {
     try {
-      const res=await this.api.download('/payments/'+p.id+'/receipt'); const url=URL.createObjectURL(res.blob);
-      const a=document.createElement('a');a.href=url;a.download=res.name||('receipt_SP-'+p.id.toString().padStart(6,'0')+'.pdf');a.click();URL.revokeObjectURL(url);
-    } catch(e) { this.err.set(errorText(e)); }
+      const paymentId = p.payment_id || p.id;
+      const res = await this.api.download('/payments/' + paymentId + '/receipt');
+      const fileName = res.name || 'receipt_SP-' + paymentId.toString().padStart(6, '0') + '.pdf';
+      if (action === 'share') {
+        await this.sharePaymentPdf(res.blob, fileName);
+        return;
+      }
+      this.downloadReceipt(res.blob, fileName);
+    } catch(e) {
+      this.err.set(errorText(e));
+    }
+  }
+
+  private async sharePaymentPdf(blob: Blob, fileName: string) {
+    const file = new File([blob], fileName, { type: 'application/pdf' });
+    if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: 'Spa payment receipt',
+          text: 'Payment receipt ' + fileName
+        });
+        return;
+      } catch (e) {
+        if (e instanceof DOMException && e.name === 'AbortError') return;
+        // Unsupported file sharing: continue with the manual attachment fallback.
+      }
+    }
+    this.downloadReceipt(blob, fileName);
+    window.open('https://wa.me/?text=' + encodeURIComponent(
+      'Payment receipt ' + fileName + ' is downloaded. Please attach the PDF to this chat.'
+    ), '_blank', 'noopener');
+  }
+
+  private downloadReceipt(blob: Blob, fileName: string) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
   async planReceipt(customerId: number, planId: number, kind: 'plan' | 'topup' = 'plan',
                      action: 'download' | 'preview' | 'print' | 'share' = 'download', topupId?: number) {

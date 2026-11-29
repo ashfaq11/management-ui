@@ -27,6 +27,25 @@ import { ConfirmHost } from '../shared/confirm';
     .me span{line-height:1.15}.me em{display:block;font-style:normal;font-size:11px;opacity:.75;text-transform:capitalize}
     .out{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:9px;padding:6px 12px;font-size:13px}
     .out:hover{background:rgba(255,255,255,.12)}
+    .tour-launch{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.38);border-radius:9px;padding:7px 11px;font-size:12px;font-weight:700;white-space:nowrap}
+    .tour-launch:hover{background:rgba(255,255,255,.25)}
+    .tour-scrim{position:fixed;inset:0;z-index:5;background:rgba(8,15,25,.42)}
+    .tour-target{position:relative!important;z-index:100!important;outline:3px solid #7de2d0!important;outline-offset:3px;background:var(--acc-soft)!important;color:var(--acc)!important;box-shadow:0 0 0 7px rgba(125,226,208,.2)!important}
+    .tour-card{position:fixed;z-index:1100;right:22px;bottom:22px;width:min(410px,calc(100vw - 28px));box-sizing:border-box;padding:20px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 55px rgba(0,0,0,.28)}
+    .tour-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .tour-kicker{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
+    .tour-count{font-size:11px;color:var(--mut);font-weight:700}
+    .tour-progress{height:5px;background:var(--bg);border-radius:99px;overflow:hidden;margin:12px 0 16px}
+    .tour-progress span{display:block;height:100%;background:var(--acc);transition:width .2s}
+    .tour-card h2{font-size:19px;margin:0 0 7px;letter-spacing:-.02em}
+    .tour-card p{font-size:13px;line-height:1.55;color:var(--mut);margin:0}
+    .tour-tip{font-size:11px!important;margin-top:10px!important;padding:9px 10px;border-radius:9px;background:var(--bg);color:var(--ink)!important}
+    .tour-actions{display:flex;align-items:center;gap:8px;margin-top:17px}
+    .tour-actions .spacer{flex:1}
+    .tour-actions button{border:1px solid var(--line);border-radius:9px;padding:8px 12px;background:var(--card);color:var(--ink);font-size:12px;font-weight:700}
+    .tour-actions button.primary{background:var(--acc);color:#fff;border-color:var(--acc)}
+    .tour-actions button:disabled{opacity:.4}
+    @media(max-width:620px){.tour-card{right:14px;bottom:14px}.tour-launch{padding:6px 8px;font-size:11px}}
     nav{display:flex;gap:4px;overflow-x:auto;max-width:1120px;margin:0 auto;padding:6px 12px 10px;scrollbar-width:none}
     nav::-webkit-scrollbar{display:none}
     nav a{color:#fff;opacity:.82;text-decoration:none;padding:8px 14px;border-radius:99px;white-space:nowrap;font-size:14px;
@@ -71,6 +90,7 @@ import { ConfirmHost } from '../shared/confirm';
           @for (s of spas(); track s.id) { @if (s.is_active) { <option [value]="s.id" [selected]="auth.pick()?.id === s.id">{{ s.name }}</option> } }
         </select>
       }
+      @if (auth.isAdmin() && auth.hasSpa()) { <button class="tour-launch" type="button" (click)="startTour()">✦ Setup tour</button> }
       <button class="out" title="Theme" (click)="cycleTheme()">{{ theme() === 'dark' ? '☾' : theme() === 'light' ? '☀' : '◐' }}</button>
       <button class="out" title="Text size" (click)="cycleSize()">{{ size() === 'normal' ? 'A' : size() === 'large' ? 'A+' : 'A++' }}</button>
       <a class="me" routerLink="/account" title="My account"><b>{{ initial() }}</b>
@@ -83,26 +103,43 @@ import { ConfirmHost } from '../shared/confirm';
     @if (auth.isSuper()) { <p class="grp">Owner</p><a routerLink="/spas" routerLinkActive="on" (click)="menu.set(false)"><i>&#9638;</i>Spas</a> }
     @if (auth.hasSpa()) {
       <p class="grp">Daily</p>
-      <a routerLink="/dashboard" routerLinkActive="on" (click)="menu.set(false)"><i>&#9673;</i>Dashboard</a><a routerLink="/appointments" routerLinkActive="on" (click)="menu.set(false)"><i>&#128197;</i>Appointments</a><a routerLink="/onboarding" routerLinkActive="on" (click)="menu.set(false)"><i>&#43;</i>New customer</a><a routerLink="/payments" routerLinkActive="on" (click)="menu.set(false)"><i>&#8377;</i>Payments</a>
+      <a routerLink="/dashboard" routerLinkActive="on" (click)="menu.set(false)" data-tour="dashboard"><i>&#9673;</i>Dashboard</a><a routerLink="/appointments" routerLinkActive="on" (click)="menu.set(false)" data-tour="appointments"><i>&#128197;</i>Appointments</a><a routerLink="/onboarding" routerLinkActive="on" (click)="menu.set(false)"><i>&#43;</i>New customer</a><a routerLink="/payments" routerLinkActive="on" (click)="menu.set(false)"><i>&#8377;</i>Payments</a>
       <p class="grp">Customers</p>
       <a routerLink="/customers" routerLinkActive="on" (click)="menu.set(false)"><i>&#128100;</i>Customers</a>
       @if (auth.isAdmin()) { <a routerLink="/members" routerLinkActive="on" (click)="menu.set(false)"><i>&#128101;</i>Customer Memberships</a> }
-      @if (auth.isAdmin()) { <a routerLink="/plans" routerLinkActive="on" (click)="menu.set(false)"><i>&#127915;</i>Membership Plans</a> }
+      @if (auth.isAdmin()) { <a routerLink="/plans" routerLinkActive="on" (click)="menu.set(false)" data-tour="plans"><i>&#127915;</i>Membership Plans</a> }
       @if (auth.isAdmin()) {
         <p class="grp">Team</p>
-        <a routerLink="/account" routerLinkActive="on" (click)="menu.set(false)"><i>&#9881;</i>Settings</a><a routerLink="/staff" routerLinkActive="on" (click)="menu.set(false)"><i>&#128101;</i>Team &amp; shifts</a><a routerLink="/attendance" routerLinkActive="on" (click)="menu.set(false)"><i>&#10003;</i>Attendance</a><a routerLink="/payroll" routerLinkActive="on" (click)="menu.set(false)"><i>&#128176;</i>Payroll</a>
+        <a routerLink="/account" routerLinkActive="on" (click)="menu.set(false)" data-tour="settings"><i>&#9881;</i>Settings</a><a routerLink="/staff" routerLinkActive="on" (click)="menu.set(false)" data-tour="team"><i>&#128101;</i>Team &amp; shifts</a><a routerLink="/attendance" routerLinkActive="on" (click)="menu.set(false)"><i>&#10003;</i>Attendance</a><a routerLink="/payroll" routerLinkActive="on" (click)="menu.set(false)"><i>&#128176;</i>Payroll</a>
         <p class="grp">Business</p>
-        <a routerLink="/services" routerLinkActive="on" (click)="menu.set(false)"><i>&#10047;</i>Services</a><a routerLink="/expenses" routerLinkActive="on" (click)="menu.set(false)"><i>&#128203;</i>Expenses</a><a routerLink="/reports" routerLinkActive="on" (click)="menu.set(false)"><i>&#128202;</i>Reports</a>
+        <a routerLink="/services" routerLinkActive="on" (click)="menu.set(false)" data-tour="services"><i>&#10047;</i>Services</a><a routerLink="/expenses" routerLinkActive="on" (click)="menu.set(false)"><i>&#128203;</i>Expenses</a><a routerLink="/reports" routerLinkActive="on" (click)="menu.set(false)"><i>&#128202;</i>Reports</a>
       }
     }
     @if (auth.isAdmin()) {
       <p class="grp">Admin</p>
-      <a routerLink="/users" routerLinkActive="on" (click)="menu.set(false)"><i>&#128273;</i>Users</a>
+      <a routerLink="/users" routerLinkActive="on" (click)="menu.set(false)" data-tour="users"><i>&#128273;</i>Users</a>
       @if (auth.hasSpa()) { <a routerLink="/audit" routerLinkActive="on" (click)="menu.set(false)"><i>&#128270;</i>Audit log</a> }
     }
   </aside>
   @if (menu()) { <div class="scrim" (click)="menu.set(false)"></div> }
   <main><router-outlet /></main>
+  @if (tourOpen()) {
+    <div class="tour-scrim" aria-hidden="true"></div>
+    <section class="tour-card" role="dialog" aria-modal="false" aria-labelledby="setup-tour-title">
+      <div class="tour-top"><span class="tour-kicker">Your setup guide</span><span class="tour-count">Step {{ tourIndex() + 1 }} of {{ tourSteps.length }}</span></div>
+      <div class="tour-progress"><span [style.width.%]="((tourIndex() + 1) / tourSteps.length) * 100"></span></div>
+      <h2 id="setup-tour-title">{{ tourSteps[tourIndex()].title }}</h2>
+      <p>{{ tourSteps[tourIndex()].description }}</p>
+      <p class="tour-tip">{{ tourSteps[tourIndex()].tip }}</p>
+      <div class="tour-actions">
+        <button type="button" (click)="previousTour()" [disabled]="tourIndex() === 0">Back</button>
+        <button type="button" (click)="closeTour()">Skip tour</button>
+        <span class="spacer"></span>
+        @if (tourIndex() < tourSteps.length - 1) { <button class="primary" type="button" (click)="nextTour()">Next</button> }
+        @else { <button class="primary" type="button" (click)="finishTour()">Finish setup</button> }
+      </div>
+    </section>
+  }
   <app-confirm-host />
   </div>`,
 })
@@ -110,6 +147,16 @@ export class Shell implements OnInit {
   auth = inject(Auth); private api = inject(Api); private router = inject(Router);
   spas = signal<Spa[]>([]);
   menu = signal(false);
+  tourOpen = signal(false);
+  tourIndex = signal(0);
+  readonly tourSteps = [
+    { id: 'settings', route: '/account', title: '1. Set up your spa profile', description: 'Add your business name, contact details and required profile information. You can also upload your logo and set the receipt address.', tip: 'Start here: a complete profile keeps receipts and business records consistent.' },
+    { id: 'services', route: '/services', title: '2. Add your services', description: 'Create the treatments you offer, including duration and price. These become the services your team can book for customers.', tip: 'Add your most frequently booked services first. You can edit or deactivate them later.' },
+    { id: 'team', route: '/staff', title: '3. Add your team and shifts', description: 'Create therapist profiles, assign their working schedules and make sure the right team members are available for appointments.', tip: 'Check each therapist’s active status and shift timings before taking bookings.' },
+    { id: 'plans', route: '/plans', title: '4. Configure membership plans', description: 'Set up hour-based or value-based packages, their price, included amount and validity. You can skip this step if you do not sell memberships.', tip: 'Only create plans you actually intend to sell; existing sold plans retain their original terms.' },
+    { id: 'users', route: '/users', title: '5. Set up staff access', description: 'Create login accounts for staff and assign the appropriate role. Give admin access only to people who need to manage business settings.', tip: 'Use the least-privilege role that lets each person do their job.' },
+    { id: 'appointments', route: '/appointments', title: '6. You are ready to take bookings', description: 'Create your first appointment by choosing a customer, service, therapist and available time. You can add customers from the booking screen too.', tip: 'You can reopen this guide anytime using “Setup tour” in the top bar.' },
+  ];
   /** Theme (auto follows the device) and text size, remembered on this device. */
   theme = signal(this.pref('sd.theme', 'auto')); size = signal(this.pref('sd.size', 'normal'));
   private pref(k: string, d: string) { try { return localStorage.getItem(k) || d; } catch { return d; } }
@@ -128,12 +175,45 @@ export class Shell implements OnInit {
     // a superadmin lands on Spas until one is opened
     effect(() => { if (this.auth.isSuper() && !this.auth.pick() && (this.router.url === '/appointments' || this.router.url === '/dashboard')) this.router.navigateByUrl('/spas'); });
   }
+  private tourKey() { return 'sd.setup-tour.v1.' + (this.auth.spaName() ?? 'spa') + '.' + (this.auth.me()?.username ?? 'user'); }
+  private clearTourTarget() { document.querySelectorAll('[data-tour].tour-target').forEach((el) => el.classList.remove('tour-target')); }
+  private applyTourTarget() {
+    this.clearTourTarget();
+    if (!this.tourOpen()) return;
+    const id = this.tourSteps[this.tourIndex()]?.id;
+    if (window.matchMedia('(max-width: 900px)').matches) this.menu.set(true);
+    const target = id ? document.querySelector<HTMLElement>(`[data-tour="${id}"]`) : null;
+    target?.classList.add('tour-target');
+    target?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+  }
+  startTour() {
+    this.tourIndex.set(0); this.tourOpen.set(true);
+    void this.router.navigateByUrl(this.tourSteps[0].route).then(() => this.applyTourTarget());
+  }
+  nextTour() {
+    if (this.tourIndex() >= this.tourSteps.length - 1) return;
+    const next = this.tourIndex() + 1; this.tourIndex.set(next);
+    void this.router.navigateByUrl(this.tourSteps[next].route).then(() => this.applyTourTarget());
+  }
+  previousTour() {
+    if (this.tourIndex() <= 0) return;
+    const prev = this.tourIndex() - 1; this.tourIndex.set(prev);
+    void this.router.navigateByUrl(this.tourSteps[prev].route).then(() => this.applyTourTarget());
+  }
+  closeTour() { this.tourOpen.set(false); this.clearTourTarget(); try { localStorage.setItem(this.tourKey(), 'skipped'); } catch { /* storage may be unavailable */ } }
+  finishTour() { this.tourOpen.set(false); this.clearTourTarget(); try { localStorage.setItem(this.tourKey(), 'completed'); } catch { /* storage may be unavailable */ } }
+
   async ngOnInit() {
     startTableEnhancer();
     if (this.auth.isSuper()) this.spas.set(await this.api.get<Spa[]>('/spas'));
     if (this.auth.hasSpa()) {
       try { this.auth.spaLogo.set((await this.api.get<{ logo_data_url: string | null }>('/spa/logo')).logo_data_url); }
       catch { this.auth.spaLogo.set(null); }
+    }
+    if (this.auth.isAdmin() && this.auth.hasSpa()) {
+      let tourState = '';
+      try { tourState = localStorage.getItem(this.tourKey()) ?? ''; } catch { /* storage may be unavailable */ }
+      if (!tourState) this.startTour();
     }
   }
   pick(v: string) {

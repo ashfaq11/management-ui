@@ -54,7 +54,12 @@ import { ConfirmHost } from '../shared/confirm';
     .sep{width:1px;background:rgba(255,255,255,.25);margin:6px 4px}
     .layout{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:calc(100vh - 58px)}
     aside{position:sticky;top:58px;align-self:start;height:calc(100vh - 58px);overflow-y:auto;padding:12px 10px 24px;
-      background:var(--card);border-right:1px solid var(--line)}
+      display:flex;flex-direction:column;background:var(--card);border-right:1px solid var(--line)}
+    .side-footer{margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
+    .side-footer button{width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;border:0;border-radius:9px;
+      background:transparent;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+    .side-footer button i{font-style:normal;width:20px;text-align:center;opacity:.75;font-size:14px}
+    .side-footer a:hover,.side-footer button:hover{background:var(--bg)}
     aside .grp{margin:14px 10px 4px;font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
     aside .grp:first-child{margin-top:4px}
     aside a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;color:var(--ink);text-decoration:none;
@@ -109,7 +114,7 @@ import { ConfirmHost } from '../shared/confirm';
       @if (auth.isAdmin()) { <a routerLink="/plans" routerLinkActive="on" (click)="menu.set(false)" data-tour="plans"><i>&#127915;</i>Membership Plans</a> }
       @if (auth.isAdmin()) {
         <p class="grp">Team</p>
-        <a routerLink="/account" routerLinkActive="on" (click)="menu.set(false)" data-tour="settings"><i>&#9881;</i>Settings</a><a routerLink="/staff" routerLinkActive="on" (click)="menu.set(false)" data-tour="team"><i>&#128101;</i>Team &amp; shifts</a><a routerLink="/attendance" routerLinkActive="on" (click)="menu.set(false)"><i>&#10003;</i>Attendance</a><a routerLink="/payroll" routerLinkActive="on" (click)="menu.set(false)"><i>&#128176;</i>Payroll</a>
+        <a routerLink="/staff" routerLinkActive="on" (click)="menu.set(false)" data-tour="team"><i>&#128101;</i>Team &amp; shifts</a><a routerLink="/attendance" routerLinkActive="on" (click)="menu.set(false)"><i>&#10003;</i>Attendance</a><a routerLink="/payroll" routerLinkActive="on" (click)="menu.set(false)"><i>&#128176;</i>Payroll</a>
         <p class="grp">Business</p>
         <a routerLink="/services" routerLinkActive="on" (click)="menu.set(false)" data-tour="services"><i>&#10047;</i>Services</a><a routerLink="/expenses" routerLinkActive="on" (click)="menu.set(false)"><i>&#128203;</i>Expenses</a><a routerLink="/reports" routerLinkActive="on" (click)="menu.set(false)"><i>&#128202;</i>Reports</a>
       }
@@ -119,6 +124,10 @@ import { ConfirmHost } from '../shared/confirm';
       <a routerLink="/users" routerLinkActive="on" (click)="menu.set(false)" data-tour="users"><i>&#128273;</i>Users</a>
       @if (auth.hasSpa()) { <a routerLink="/audit" routerLinkActive="on" (click)="menu.set(false)"><i>&#128270;</i>Audit log</a> }
     }
+    <div class="side-footer">
+      <a routerLink="/account" routerLinkActive="on" (click)="menu.set(false)"><i>&#128100;</i>Account</a>
+      <button type="button" (click)="menu.set(false); auth.logout()"><i>&#10162;</i>Logout</button>
+    </div>
   </aside>
   @if (menu()) { <div class="scrim" (click)="menu.set(false)"></div> }
   <main>

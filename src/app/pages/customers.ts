@@ -189,8 +189,9 @@ type Hist = { id: number; created_at: string; plan: string; service: string; amo
         </div>
       } @else { <small>No membership plans yet. {{ auth.isAdmin() ? 'Add them in the Membership Plans tab.' : 'Ask an admin to add them.' }}</small> }
       @if (planMsg()) { <div class="msg" [class.err]="planErr()">{{ planMsg() }}</div> }
-      <h3 style="margin-top:14px">Membership usage history
-        <button class="s" (click)="loadHist(c.id)">{{ hist() ? 'Refresh' : 'Show' }}</button>
+      <details class="sec" (toggle)="$any($event.target).open && !hist() && loadHist(c.id)"><summary>Membership usage history</summary>
+      <h3 style="margin-top:6px">
+        <button class="s" (click)="loadHist(c.id)">Refresh</button>
         @if (hist()?.length) { <button class="s" (click)="exportHist(c.name, 'pdf')">PDF</button><button class="s" (click)="exportHist(c.name, 'xlsx')">Excel</button> }</h3>
       @if (hist(); as h) {
         <div class="wrap"><table><tr><th>Date</th><th>Plan</th><th>Service</th><th class="num">Used</th><th>Status</th><th>By</th></tr>
@@ -198,6 +199,7 @@ type Hist = { id: number; created_at: string; plan: string; service: string; amo
             <td class="num">{{ r.unit === 'hours' ? r.amount + ' hrs' : '₹' + r.amount }}</td><td>{{ r.reversed_at ? 'Returned' : r.covered != null ? 'Part-paid' : 'Used' }}</td><td>{{ r.done_by || '—' }}</td></tr>
           } @empty { <tr><td colspan="6">No deductions yet.</td></tr> }</table></div>
       }
+      </details>
 
       <h3>Payment history</h3>
       <div class="wrap"><table><tr><th>Receipt</th><th>Received</th><th>Appointment</th><th>Method</th><th class="num">Received</th><th class="num">Refunded</th><th></th></tr>
@@ -229,8 +231,8 @@ type Hist = { id: number; created_at: string; plan: string; service: string; amo
       <p style="margin:8px 0;color:var(--mut)">{{ rows.length }} visit(s) &middot; completed total Rs {{ spent(rows) | number: '1.2-2' }}</p>
       <div class="wrap"><table><tr><th>When</th><th>Service</th><th>Duration</th><th>Therapist</th><th class="num">Price</th><th>Appointment</th><th>Payment</th><th>Plan deduction</th></tr>
       @for (a of rows; track a.id) {
-        <tr><td>{{ a.start_at | dt }}</td><td>{{ a.service }}</td><td>{{ a.duration_min | dur }}</td><td>{{ a.therapist }}</td>
-          <td class="num">{{ a.price | number: '1.2-2' }}</td><td><span class="badge">{{ a.status }}</span></td>
+        <tr><td>{{ a.start_at | dt }}</td><td>{{ a.service }}</td><td>{{ a.duration_min ? (a.duration_min | dur) : '—' }}</td><td>{{ a.therapist }}</td>
+          <td class="num">{{ a.price | number: '1.2-2' }}</td><td><span class="badge">{{ a.status }}</span>@if ($any(a).old_record) { <small style="color:var(--mut)"> · old records</small> }</td>
           <td><span class="badge">{{ paymentLabel(a) }}</span></td>
           <td>@if (a.plan_deducted != null && a.plan_unit) {
             {{ a.plan_name }} · {{ a.plan_unit === 'hours' ? (a.plan_deducted | number: '1.2-2') + ' hrs' : ('Rs ' + (a.plan_deducted | number: '1.2-2')) }}

@@ -11,10 +11,11 @@ import { today } from '../core/util';
 
 type Edit = { name: string; phone: string; email: string; gender: string; dob: string; address: string; notes: string; preferred_payment_method: PaymentMethod | '' };
 
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Confirm } from '../shared/confirm';
 import { exportTable } from '../shared/export';
 type PastRow = { used_on: string; amount: number | null; note: string; time: string; therapist_id: number | null; service_id: number | null };
+type PastVisitDraft = { on_date: string; time: string; therapist_id: number | null; service_id: number | null; duration_min: number | null; price: number | null; notes: string };
 type Hist = { id: number; created_at: string; plan: string; service: string; amount: number; unit: string; covered: number | null; reversed_at: string | null; done_by: string | null };
 @Component({
   selector: 'app-customers', imports: [DtPipe, RouterLink, DurationPipe, FormsModule, DecimalPipe],
@@ -36,7 +37,8 @@ type Hist = { id: number; created_at: string; plan: string; service: string; amo
     @for (c of list(); track c.id) {
       <tr><td>{{ c.name }}</td><td>{{ c.phone }}</td><td>@if ($any(c).hours_left || $any(c).rupees_left) { <button class="s" title="View / edit membership" (click)="openPlans(c.id)">
           {{ $any(c).hours_left ? (+$any(c).hours_left) + ' hrs' : '' }}{{ $any(c).hours_left && $any(c).rupees_left ? ' · ' : '' }}{{ $any(c).rupees_left ? '₹' + (+$any(c).rupees_left) : '' }}</button> } @else { <small>—</small> }</td><td>{{ c.created_at | dt: 'd' }}</td>
-        <td style="white-space:nowrap"><button class="s" (click)="open(c.id)">History</button>
+        <td style="white-space:nowrap"><button class="p" [disabled]="bookingCustomerId() === c.id" (click)="bookFromList(c.id)">{{ bookingCustomerId() === c.id ? 'Opening…' : 'Book' }}</button>
+          <button class="s" (click)="open(c.id)">History</button>
           <button class="s" (click)="editFromList(c.id)">Edit</button>
           @if (c.phone) { <a [href]="wa(c.phone, c.name)" target="_blank" rel="noopener"><button class="s" title="WhatsApp">WhatsApp</button></a> }</td></tr>
     } @empty { <tr><td colspan="5">No customers found. Try another name or phone number.</td></tr> }</table></div>
@@ -219,11 +221,35 @@ type Hist = { id: number; created_at: string; plan: string; service: string; amo
       </table></div>
       <details class="sec">
       <summary>Past history · {{ (c.appointments ?? []).length }} visit(s)</summary>
-      <h3 style="margin-top:8px">Past history
-        <a [href]="'/appointments?past=1&customer=' + c.id"><button class="s">+ Add past visit</button></a>
-        <a [href]="'/appointments?customer=' + c.id"><button class="s">+ New booking</button></a>
+      <h3 style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">Past history
+        @if (auth.isAdmin()) { <button class="s" (click)="openPastVisits()">+ Add past visits</button> }
+        <a [routerLink]="['/appointments']" [queryParams]="bookingParams(c)"><button class="s">+ New booking</button></a>
         <button class="s" (click)="refreshAppointments(c.id)">Refresh</button>
       </h3>
+      @if (pastVisitsOpen && auth.isAdmin()) {
+        <div class="card" style="margin:10px 0;background:var(--bg)">
+          <b>Add earlier visits</b>
+          <p class="hint" style="margin:4px 0 10px">Add multiple historical service visits together. This does not change membership balances or create payments.</p>
+          @for (v of pastVisitRows; track $index) {
+            <div class="row" style="align-items:flex-end;border-bottom:1px solid var(--line);padding:8px 0">
+              <div style="flex:0 0 145px"><label>Date *</label><input type="date" [max]="todayStr" [(ngModel)]="v.on_date"></div>
+              <div style="flex:0 0 105px"><label>Time *</label><input type="time" [(ngModel)]="v.time"></div>
+              <div style="flex:1;min-width:150px"><label>Therapist *</label><select [(ngModel)]="v.therapist_id"><option [ngValue]="null">Choose therapist</option>@for (t of thList(); track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }</select></div>
+              <div style="flex:1;min-width:150px"><label>Service *</label><select [(ngModel)]="v.service_id"><option [ngValue]="null">Choose service</option>@for (sv of svList(); track sv.id) { <option [ngValue]="sv.id">{{ sv.name }} · {{ sv.duration_min }} min</option> }</select></div>
+              <div style="flex:0 0 115px"><label>Duration min</label><input type="number" min="1" max="720" [(ngModel)]="v.duration_min" placeholder="Service default"></div>
+              <div style="flex:0 0 125px"><label>Price ₹</label><input type="number" min="0" step="0.01" [(ngModel)]="v.price" placeholder="Service price"></div>
+              <div style="flex:1;min-width:150px"><label>Note</label><input [(ngModel)]="v.notes" maxlength="500" placeholder="Optional"></div>
+              <button class="s" type="button" (click)="removePastVisitRow($index)" [disabled]="pastVisitRows.length === 1" aria-label="Remove visit">✕</button>
+            </div>
+          }
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <button class="s" type="button" (click)="addPastVisitRow()">+ Add another visit</button>
+            <button class="p" type="button" (click)="savePastVisits(c.id)" [disabled]="pastVisitBusy()">{{ pastVisitBusy() ? 'Saving…' : 'Save all visits' }}</button>
+            <button class="s" type="button" (click)="cancelPastVisits()" [disabled]="pastVisitBusy()">Cancel</button>
+          </div>
+          @if (pastVisitError()) { <div class="msg err">{{ pastVisitError() }}</div> }
+        </div>
+      }
       <div class="grid">
         <div><label>From</label><input type="date" [(ngModel)]="hf.from"></div>
         <div><label>To</label><input type="date" [(ngModel)]="hf.to"></div>
@@ -259,6 +285,12 @@ type Hist = { id: number; created_at: string; plan: string; service: string; amo
 })
 export class Customers implements OnInit {
   private confirm = inject(Confirm);
+  private router = inject(Router);
+  bookingCustomerId = signal<number | null>(null);
+  pastVisitsOpen = false;
+  pastVisitRows: PastVisitDraft[] = [];
+  pastVisitBusy = signal(false);
+  pastVisitError = signal('');
   /** One select = paid or not + how: 'cash' | 'upi' | ... | 'pending'. */
   markVia = 'cash';
   payOf(v: unknown) { const m = String(v); return { paid: m !== 'pending', payment_method: m === 'pending' ? null : m }; }
@@ -290,20 +322,70 @@ export class Customers implements OnInit {
   }
   async markPaid(cid: number, pid: number) {
     if (!(await this.confirm.ask('Mark this membership as paid?', 'Paid by ' + this.markVia, 'Mark paid', false))) return;
-    try { await this.api.put(`/customers/${cid}/plans/${pid}/paid`, { paid: 'cash' }); this.planErr.set(false); this.planMsg.set('Plan marked paid.'); await this.open(cid); }
+    try { await this.api.put(`/customers/${cid}/plans/${pid}/paid`, { paid: true, payment_method: this.markVia }); this.planErr.set(false); this.planMsg.set('Plan marked paid.'); await this.open(cid); }
     catch (x) { this.planErr.set(true); this.planMsg.set(errorText(x)); }
   }
   async markTopupPaid(cid: number, tid: number) {
     if (!(await this.confirm.ask('Mark this top-up as paid?', 'Paid by ' + this.markVia, 'Mark paid', false))) return;
-    try { await this.api.put(`/plan-topups/${tid}/paid`, { paid: 'cash' }); this.planErr.set(false); this.planMsg.set('Top-up marked paid.'); await this.open(cid); }
+    try { await this.api.put(`/plan-topups/${tid}/paid`, { paid: true, payment_method: this.markVia }); this.planErr.set(false); this.planMsg.set('Top-up marked paid.'); await this.open(cid); }
     catch (x) { this.planErr.set(true); this.planMsg.set(errorText(x)); }
   }
   todayStr = new Date().toLocaleDateString('sv-SE');
   thList = signal<{ id: number; name: string }[]>([]); svList = signal<{ id: number; name: string; duration_min: number }[]>([]);
+  private listsLoaded = false;
+  private listsLoading = false;
   loadLists() {
-    if (this.thList().length) return;
-    this.api.get<{ id: number; name: string }[]>('/therapists').then((x) => this.thList.set(x)).catch(() => undefined);
-    this.api.get<{ id: number; name: string; duration_min: number; is_active: boolean }[]>('/services').then((x) => this.svList.set(x.filter((v) => v.is_active))).catch(() => undefined);
+    if (this.listsLoaded || this.listsLoading) return;
+    this.listsLoading = true;
+    Promise.all([
+      this.api.get<{ id: number; name: string }[]>('/therapists'),
+      this.api.get<{ id: number; name: string; duration_min: number }[]>('/services'),
+    ]).then(([therapists, services]) => {
+      this.thList.set(therapists);
+      this.svList.set(services);
+      this.listsLoaded = true;
+    }).catch((e) => this.pastVisitError.set(errorText(e))).finally(() => { this.listsLoading = false; });
+  }
+  blankPastVisit(): PastVisitDraft {
+    return { on_date: '', time: '10:00', therapist_id: null, service_id: null, duration_min: null, price: null, notes: '' };
+  }
+  openPastVisits() {
+    this.loadLists();
+    this.pastVisitError.set('');
+    this.pastVisitRows = [this.blankPastVisit()];
+    this.pastVisitsOpen = true;
+  }
+  addPastVisitRow() { this.pastVisitRows.push(this.blankPastVisit()); }
+  removePastVisitRow(index: number) { if (this.pastVisitRows.length > 1) this.pastVisitRows.splice(index, 1); }
+  cancelPastVisits() {
+    if (!this.pastVisitBusy()) { this.pastVisitsOpen = false; this.pastVisitRows = []; this.pastVisitError.set(''); }
+  }
+  async savePastVisits(cid: number) {
+    if (this.pastVisitBusy()) return;
+    try {
+      if (!this.pastVisitRows.length) throw new Error('Add at least one past visit.');
+      for (const [index, v] of this.pastVisitRows.entries()) {
+        if (!v.on_date || !v.time || !v.therapist_id || !v.service_id)
+          throw new Error('Complete date, time, therapist and service for visit ' + (index + 1) + '.');
+        if (v.on_date > this.todayStr) throw new Error('Past visits cannot be dated in the future.');
+        if (v.duration_min != null && (!(Number(v.duration_min) > 0) || Number(v.duration_min) > 720))
+          throw new Error('Visit ' + (index + 1) + ' has an invalid duration.');
+        if (v.price != null && Number(v.price) < 0) throw new Error('Visit ' + (index + 1) + ' has an invalid price.');
+      }
+      if (!(await this.confirm.ask('Save these ' + this.pastVisitRows.length + ' past visit(s)?',
+        'All visits are saved together. If one visit conflicts, none are saved.', 'Save visits', false))) return;
+      this.pastVisitBusy.set(true);
+      await this.api.post('/customers/' + cid + '/past-visits', this.pastVisitRows.map((v) => ({
+        on_date: v.on_date, time: v.time, therapist_id: v.therapist_id, service_id: v.service_id,
+        duration_min: v.duration_min ? Number(v.duration_min) : null,
+        price: v.price === null || String(v.price) === '' ? null : Number(v.price), notes: v.notes.trim() || null,
+      })));
+      this.planErr.set(false); this.planMsg.set('Past visits saved.');
+      this.pastVisitsOpen = false; this.pastVisitRows = [];
+      await this.open(cid);
+    } catch (e) {
+      this.pastVisitError.set(e instanceof Error && !('status' in e) ? e.message : errorText(e));
+    } finally { this.pastVisitBusy.set(false); }
   }
   oldOpen = false;
   pastRows: PastRow[] = [];
@@ -436,6 +518,7 @@ export class Customers implements OnInit {
   async open(id: number) {
     if (!this.pkgLoaded) { this.pkgLoaded = true; this.api.get<PlanPackage[]>('/plan-packages').then((p) => this.packages.set(p)).catch(() => (this.pkgLoaded = false)); }
     this.form = null; this.clearHist(); this.hist.set(null);
+    this.pastVisitsOpen = false; this.pastVisitRows = []; this.pastVisitError.set('');
     try { this.sel.set(await this.api.get<Customer>(`/customers/${id}`)); } catch (e) { this.err.set(errorText(e)); }
   }
   async addPlan(id: number) {
@@ -455,14 +538,28 @@ export class Customers implements OnInit {
     } catch (e) { this.planErr.set(true); this.planMsg.set(errorText(e)); }
   }
   async openPlans(id: number) { await this.open(id); setTimeout(() => document.getElementById('cust-plans')?.scrollIntoView({ behavior: 'smooth' }), 50); }
-  bookingParams(c: Customer): { customer: number; therapist?: number; service?: number } {
+  bookingParams(c: Customer): { customer: number; therapist?: number; service?: number; plan?: number } {
     const visits = [...(c.appointments ?? [])].sort((a, b) => b.start_at.localeCompare(a.start_at));
     const previous = visits.find((a) => a.status === 'completed') ?? visits[0];
+    const activePaidPlans = (c.plans ?? []).filter((p) => !!p.paid_at && Number(p.balance) > 0
+      && (!p.expires_on || p.expires_on >= today()));
+    const preferredPlan = activePaidPlans.length === 1 ? activePaidPlans[0] : undefined;
     return {
       customer: c.id,
       ...(previous?.therapist_id ? { therapist: previous.therapist_id } : {}),
       ...(previous?.service_id ? { service: previous.service_id } : {}),
+      ...(preferredPlan ? { plan: preferredPlan.id } : {}),
     };
+  }
+  async bookFromList(id: number) {
+    if (this.bookingCustomerId()) return;
+    this.bookingCustomerId.set(id);
+    this.err.set('');
+    try {
+      const customer = await this.api.get<Customer>(`/customers/${id}`);
+      await this.router.navigate(['/appointments'], { queryParams: this.bookingParams(customer) });
+    } catch (e) { this.err.set(errorText(e)); }
+    finally { this.bookingCustomerId.set(null); }
   }
   async editFromList(id: number) { await this.open(id); const c = this.sel(); if (c) this.startEdit(c); }
   wa(phone: string, name: string) { return this.waT.link(phone, 'hello', { name }); }

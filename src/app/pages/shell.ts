@@ -29,9 +29,9 @@ import { ConfirmHost } from '../shared/confirm';
     .out:hover{background:rgba(255,255,255,.12)}
     .tour-launch{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.38);border-radius:9px;padding:7px 11px;font-size:12px;font-weight:700;white-space:nowrap}
     .tour-launch:hover{background:rgba(255,255,255,.25)}
-    .tour-scrim{position:fixed;inset:0;z-index:5;background:rgba(8,15,25,.42)}
-    .tour-target{position:relative!important;z-index:100!important;outline:3px solid #7de2d0!important;outline-offset:3px;background:var(--acc-soft)!important;color:var(--acc)!important;box-shadow:0 0 0 7px rgba(125,226,208,.2)!important}
-    .tour-card{position:fixed;z-index:1100;right:22px;bottom:22px;width:min(410px,calc(100vw - 28px));box-sizing:border-box;padding:20px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 55px rgba(0,0,0,.28)}
+    .tour-scrim{position:fixed;inset:0;z-index:5;background:rgba(8,15,25,.12);pointer-events:none}
+    .tour-target{position:relative!important;z-index:6!important;outline:3px solid #7de2d0!important;outline-offset:3px;box-shadow:0 0 0 7px rgba(125,226,208,.2)!important;border-radius:12px}
+    .tour-card{position:fixed;z-index:1100;pointer-events:auto;right:22px;bottom:22px;width:min(410px,calc(100vw - 28px));box-sizing:border-box;padding:20px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 55px rgba(0,0,0,.28)}
     .tour-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
     .tour-kicker{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
     .tour-count{font-size:11px;color:var(--mut);font-weight:700}
@@ -39,7 +39,7 @@ import { ConfirmHost } from '../shared/confirm';
     .tour-progress span{display:block;height:100%;background:var(--acc);transition:width .2s}
     .tour-card h2{font-size:19px;margin:0 0 7px;letter-spacing:-.02em}
     .tour-card p{font-size:13px;line-height:1.55;color:var(--mut);margin:0}
-    .tour-tip{font-size:11px!important;margin-top:10px!important;padding:9px 10px;border-radius:9px;background:var(--bg);color:var(--ink)!important}
+    .tour-tip{font-size:11px!important;margin-top:10px!important;padding:9px 10px;border-radius:9px;background:var(--bg);color:var(--ink)!important}.tour-do{font-size:12px!important;color:var(--acc)!important;font-weight:700!important;margin-top:12px!important}
     .tour-actions{display:flex;align-items:center;gap:8px;margin-top:17px}
     .tour-actions .spacer{flex:1}
     .tour-actions button{border:1px solid var(--line);border-radius:9px;padding:8px 12px;background:var(--card);color:var(--ink);font-size:12px;font-weight:700}
@@ -130,7 +130,7 @@ import { ConfirmHost } from '../shared/confirm';
       <div class="tour-progress"><span [style.width.%]="((tourIndex() + 1) / tourSteps.length) * 100"></span></div>
       <h2 id="setup-tour-title">{{ tourSteps[tourIndex()].title }}</h2>
       <p>{{ tourSteps[tourIndex()].description }}</p>
-      <p class="tour-tip">{{ tourSteps[tourIndex()].tip }}</p>
+      <p class="tour-tip">{{ tourSteps[tourIndex()].tip }}</p><p class="tour-do">Do this now: complete the setup on this page. Your changes are saved by the page’s Save button. When you are ready, select Next.</p>
       <div class="tour-actions">
         <button type="button" (click)="previousTour()" [disabled]="tourIndex() === 0">Back</button>
         <button type="button" (click)="closeTour()">Skip tour</button>
@@ -176,15 +176,15 @@ export class Shell implements OnInit {
     effect(() => { if (this.auth.isSuper() && !this.auth.pick() && (this.router.url === '/appointments' || this.router.url === '/dashboard')) this.router.navigateByUrl('/spas'); });
   }
   private tourKey() { return 'sd.setup-tour.v1.' + (this.auth.spaName() ?? 'spa') + '.' + (this.auth.me()?.username ?? 'user'); }
-  private clearTourTarget() { document.querySelectorAll('[data-tour].tour-target').forEach((el) => el.classList.remove('tour-target')); }
+  private clearTourTarget() { document.querySelectorAll('.tour-target').forEach((el) => el.classList.remove('tour-target')); }
   private applyTourTarget() {
     this.clearTourTarget();
     if (!this.tourOpen()) return;
-    const id = this.tourSteps[this.tourIndex()]?.id;
-    if (window.matchMedia('(max-width: 900px)').matches) this.menu.set(true);
-    const target = id ? document.querySelector<HTMLElement>(`[data-tour="${id}"]`) : null;
+    const step = this.tourSteps[this.tourIndex()];
+    const main = document.querySelector<HTMLElement>('main');
+    const target = main?.firstElementChild as HTMLElement | null;
     target?.classList.add('tour-target');
-    target?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' });
   }
   startTour() {
     this.tourIndex.set(0); this.tourOpen.set(true);

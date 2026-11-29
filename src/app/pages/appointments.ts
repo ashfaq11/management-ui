@@ -118,15 +118,19 @@ import { Confirm } from '../shared/confirm';
       <p>{{ pending.customer }} · {{ pending.service }} · {{ pending.duration_min }} min · Rs {{ pending.price | number: '1.2-2' }}</p>
       @if (!planOnly()) {
         <div class="card" style="background:var(--bg);margin:10px 0">
-          <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" style="width:auto" [(ngModel)]="collectOnCompletion"> Collect payment now (without membership)</label>
-          @if (collectOnCompletion) {
-            <div class="collection" style="margin-top:10px">
-              <div><label>Amount received (₹)</label><input type="number" min="0.01" step="0.01" [max]="pending.balance_due ?? pending.price" [(ngModel)]="completionPaymentAmount"></div>
-              <div><label>Payment method *</label><select [(ngModel)]="completionPaymentMethod">
-                <option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option>
-                <option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select></div>
-            </div>
-            <small>Payment is recorded with this completion. It will not create or change a membership.</small>
+          @if (balanceDue(pending) > 0.005) {
+            <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" style="width:auto" [(ngModel)]="collectOnCompletion"> Collect payment now (without membership)</label>
+            @if (collectOnCompletion) {
+              <div class="collection" style="margin-top:10px">
+                <div><label>Amount received (₹)</label><input type="number" min="0.01" step="0.01" [max]="balanceDue(pending)" [(ngModel)]="completionPaymentAmount"></div>
+                <div><label>Payment method *</label><select [(ngModel)]="completionPaymentMethod">
+                  <option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option>
+                  <option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select></div>
+              </div>
+              <small>Only the outstanding balance can be collected. This will not create or change a membership.</small>
+            }
+          } @else {
+            <small class="pay-state pay-paid">Paid in full — no additional payment is required.</small>
           }
         </div>
       }
@@ -692,12 +696,18 @@ export class Appointments implements OnInit {
   /** Deduct from a plan now, before the visit (the appointment stays booked). */
   usePlan(a: Appointment) { this.planOnly.set(true); void this.askCompletion(a, true); }
 
+  balanceDue(a: Appointment) {
+    const due = Number(a.balance_due ?? a.price ?? 0);
+    return Number.isFinite(due) ? Math.max(0, due) : 0;
+  }
+
   private async askCompletion(a: Appointment, planOnly = false) {
     this.planOnly.set(planOnly);
     this.msg.set('');
     this.pendingCompletion.set(a);
-    this.collectOnCompletion = true;
-    this.completionPaymentAmount = Number(a.balance_due ?? a.price ?? 0);
+    const due = this.balanceDue(a);
+    this.collectOnCompletion = due > 0.005;
+    this.completionPaymentAmount = due;
     this.completionPaymentMethod = a.preferred_payment_method ?? 'cash';
     this.pendingLoading.set(true);
     try {
@@ -780,20 +790,21 @@ export class Appointments implements OnInit {
     if (!a) return;
     const warn = type && this.unpaidPlans().some((p) => p.plan_type === type) ? 'Note: a membership payment is still pending.' : '';
     const what = partial ? `Use the ${type} left on the membership and collect the rest?` : type ? `Deduct from the ${type} membership?` : 'Complete without using a membership?';
-    if (type === null && this.collectOnCompletion) {
+    const due = this.balanceDue(a);
+    const collectPayment = type === null && this.collectOnCompletion && due > 0.005;
+    if (collectPayment) {
       const amount = Number(this.completionPaymentAmount);
-      const due = Number(a.balance_due ?? a.price ?? 0);
       if (!(amount > 0) || amount - due > 0.005) {
         this.say('Enter an amount greater than zero and no more than the outstanding balance.', true); return;
       }
     }
-    if (!(await this.confirm.ask(type === null && this.collectOnCompletion ? 'Complete appointment and collect payment?' : what,
-      type === null && this.collectOnCompletion ? 'Payment method: ' + this.completionPaymentMethod : warn, 'Yes, continue', false))) return;
+    if (!(await this.confirm.ask(collectPayment ? 'Complete appointment and collect payment?' : what,
+      collectPayment ? 'Payment method: ' + this.completionPaymentMethod : warn, 'Yes, continue', false))) return;
     if (type && !partial && !this.canDeduct(type, a)) return;
     try {
       type D = { plan_deduction: { plan_name: string; amount: number; unit: 'hours' | 'rupees'; remaining_balance: number; balance_due?: number } | null; payment?: { id: number; receipt_number: string; balance_due: number } | null };
       const extra = { ...(type === 'hours' && this.deductHours != null && !partial ? { deduct_amount: Number(this.deductHours) } : {}), ...(partial ? { partial: true } : {}), ...(planId ? { plan_id: planId } : {}),
-        ...(type === null && this.collectOnCompletion ? { collect_amount: Number(this.completionPaymentAmount), collect_method: this.completionPaymentMethod } : {}) };
+        ...(collectPayment ? { collect_amount: Number(this.completionPaymentAmount), collect_method: this.completionPaymentMethod } : {}) };
       const result = this.planOnly()
         ? await this.api.post<D>('/appointments/' + a.id + '/plan', { status: 'booked', plan_type: type, ...extra })
         : await this.api.patch<D>('/appointments/' + a.id + '/status', { status: 'completed', ...(type ? { plan_type: type } : {}), ...extra });

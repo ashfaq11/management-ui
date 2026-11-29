@@ -116,6 +116,20 @@ import { Confirm } from '../shared/confirm';
     <div class="card">
       <h2>{{ planOnly() ? 'Pay from membership' : 'Complete appointment' }} #{{ pending.id }}</h2>
       <p>{{ pending.customer }} · {{ pending.service }} · {{ pending.duration_min }} min · Rs {{ pending.price | number: '1.2-2' }}</p>
+      @if (!planOnly()) {
+        <div class="card" style="background:var(--bg);margin:10px 0">
+          <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" style="width:auto" [(ngModel)]="collectOnCompletion"> Collect payment now (without membership)</label>
+          @if (collectOnCompletion) {
+            <div class="collection" style="margin-top:10px">
+              <div><label>Amount received (₹)</label><input type="number" min="0.01" step="0.01" [max]="pending.balance_due ?? pending.price" [(ngModel)]="completionPaymentAmount"></div>
+              <div><label>Payment method *</label><select [(ngModel)]="completionPaymentMethod">
+                <option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option>
+                <option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select></div>
+            </div>
+            <small>Payment is recorded with this completion. It will not create or change a membership.</small>
+          }
+        </div>
+      }
       @if (pendingLoading()) {
         <p>Loading customer plan balances...</p>
       } @else {
@@ -307,6 +321,9 @@ export class Appointments implements OnInit {
   private customerLoadSequence = 0;
   pendingCompletion = signal<Appointment | null>(null);
   pendingLoading = signal(false);
+  collectOnCompletion = true;
+  completionPaymentAmount: number | null = null;
+  completionPaymentMethod: PaymentMethod = 'cash';
   completionPlans = signal<CustomerPlan[]>([]);
   f: { customer_id?: number; therapist_id?: number; service_id?: number; start_at: string; price: number | null; duration_min: number | null; notes: string | null } =
     { start_at: '', price: null, duration_min: null, notes: null };
@@ -679,6 +696,9 @@ export class Appointments implements OnInit {
     this.planOnly.set(planOnly);
     this.msg.set('');
     this.pendingCompletion.set(a);
+    this.collectOnCompletion = true;
+    this.completionPaymentAmount = Number(a.balance_due ?? a.price ?? 0);
+    this.completionPaymentMethod = a.preferred_payment_method ?? 'cash';
     this.pendingLoading.set(true);
     try {
       const customer = await this.api.get<Customer>('/customers/' + a.customer_id);
@@ -760,11 +780,20 @@ export class Appointments implements OnInit {
     if (!a) return;
     const warn = type && this.unpaidPlans().some((p) => p.plan_type === type) ? 'Note: a membership payment is still pending.' : '';
     const what = partial ? `Use the ${type} left on the membership and collect the rest?` : type ? `Deduct from the ${type} membership?` : 'Complete without using a membership?';
-    if (!(await this.confirm.ask(what, warn, 'Yes, continue', false))) return;
+    if (type === null && this.collectOnCompletion) {
+      const amount = Number(this.completionPaymentAmount);
+      const due = Number(a.balance_due ?? a.price ?? 0);
+      if (!(amount > 0) || amount - due > 0.005) {
+        this.say('Enter an amount greater than zero and no more than the outstanding balance.', true); return;
+      }
+    }
+    if (!(await this.confirm.ask(type === null && this.collectOnCompletion ? 'Complete appointment and collect payment?' : what,
+      type === null && this.collectOnCompletion ? 'Payment method: ' + this.completionPaymentMethod : warn, 'Yes, continue', false))) return;
     if (type && !partial && !this.canDeduct(type, a)) return;
     try {
-      type D = { plan_deduction: { plan_name: string; amount: number; unit: 'hours' | 'rupees'; remaining_balance: number; balance_due?: number } | null };
-      const extra = { ...(type === 'hours' && this.deductHours != null && !partial ? { deduct_amount: Number(this.deductHours) } : {}), ...(partial ? { partial: true } : {}), ...(planId ? { plan_id: planId } : {}) };
+      type D = { plan_deduction: { plan_name: string; amount: number; unit: 'hours' | 'rupees'; remaining_balance: number; balance_due?: number } | null; payment?: { id: number; receipt_number: string; balance_due: number } | null };
+      const extra = { ...(type === 'hours' && this.deductHours != null && !partial ? { deduct_amount: Number(this.deductHours) } : {}), ...(partial ? { partial: true } : {}), ...(planId ? { plan_id: planId } : {}),
+        ...(type === null && this.collectOnCompletion ? { collect_amount: Number(this.completionPaymentAmount), collect_method: this.completionPaymentMethod } : {}) };
       const result = this.planOnly()
         ? await this.api.post<D>('/appointments/' + a.id + '/plan', { status: 'booked', plan_type: type, ...extra })
         : await this.api.patch<D>('/appointments/' + a.id + '/status', { status: 'completed', ...(type ? { plan_type: type } : {}), ...extra });
@@ -772,6 +801,7 @@ export class Appointments implements OnInit {
       const d = result.plan_deduction;
       this.say(d
         ? (this.planOnly() ? 'Paid from plan. Deducted ' : 'Completed. Deducted ') + d.amount.toFixed(2) + ' ' + d.unit + ' from ' + d.plan_name + '; remaining balance ' + d.remaining_balance.toFixed(2) + '.'
+        : result.payment ? 'Appointment completed and payment ' + result.payment.receipt_number + ' recorded · ₹' + Number(this.completionPaymentAmount).toFixed(2) + ' via ' + this.completionPaymentMethod + '.'
         : 'Appointment completed without prepaid-plan deduction.') + (d?.balance_due ? ` Collect Rs ${d.balance_due} for the rest.` : '');
       this.receipt.set(this.planOnly() ? '' : this.receiptFor(a, d));
       this.pendingCompletion.set(null);

@@ -1,6 +1,7 @@
 import { Wa } from '../shared/wa';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { DtPipe } from '../shared/dt.pipe';
 import { RouterLink } from '@angular/router';
 import { Api, errorText } from '../core/api';
 
@@ -8,7 +9,7 @@ type Row = (string | number | null)[];
 
 /** Every customer's membership plans: what they bought, used, have left, payment and expiry. */
 @Component({
-  selector: 'app-members', imports: [FormsModule, RouterLink],
+  selector: 'app-members', imports: [DtPipe, FormsModule, RouterLink],
   template: `
   <div class="page-head"><div><h1>Customer Memberships</h1><p>Customers and the membership plans they have opted for.</p></div></div>
   <div class="figs">
@@ -29,9 +30,9 @@ type Row = (string | number | null)[];
     </div>
     @if (err()) { <div class="msg err">{{ err() }}</div> }
     <div class="wrap" style="margin-top:10px"><table>
-      <tr><th>Customer</th><th>Membership</th><th class="num">Bought</th><th class="num">Used</th><th class="num">Left</th><th class="num">Price</th><th>Payment</th><th>Expires</th><th>Status</th><th></th></tr>
+      <tr><th>Customer</th><th>Membership</th><th>Purchased</th><th class="num">Bought</th><th class="num">Used</th><th class="num">Left</th><th class="num">Price</th><th>Payment</th><th>Expires</th><th>Status</th><th></th></tr>
       @for (r of shown(); track $index) {
-        <tr><td><b>{{ r[0] }}</b></td><td>{{ r[1] }}</td><td class="num">{{ unit(r, 3) }}</td><td class="num">{{ unit(r, 4) }}</td>
+        <tr><td><b>{{ r[0] }}</b></td><td>{{ r[1] }}</td><td>{{ r[10] | dt: 'd' }}</td><td class="num">{{ unit(r, 3) }}</td><td class="num">{{ unit(r, 4) }}</td>
           <td class="num"><b>{{ unit(r, 5) }}</b></td><td class="num">₹{{ n(r[6]).toLocaleString('en-IN') }}</td>
           <td>@if (r[7] === 'Pending') { <span class="badge" style="background:var(--gold-soft);color:var(--gold)">Pending</span> }
             @else { <span class="badge" style="background:var(--ok-soft);color:var(--ok)">Paid · {{ src(r[7]) }}</span> }</td>
@@ -42,7 +43,7 @@ type Row = (string | number | null)[];
             @if (isLow(r)) { <span class="badge" style="background:var(--gold-soft);color:var(--gold);margin-left:4px">Low</span> }</td>
           <td>@if (r[9] && (isLow(r) || state(r) !== 'active')) { <a [href]="offer(r)" target="_blank" rel="noopener"
             style="display:inline-block;padding:3px 9px;border-radius:99px;background:#25d366;color:#fff;font-size:12px;font-weight:600;text-decoration:none">WhatsApp offer</a> }</td></tr>
-      } @empty { <tr><td colspan="10">No members match.</td></tr> }
+      } @empty { <tr><td colspan="11">No members match.</td></tr> }
     </table></div>
     <p class="hint">To add or top up a membership, open the customer from <a routerLink="/customers">Customers</a>.</p>
   </div>`,

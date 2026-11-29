@@ -30,7 +30,7 @@ import { ConfirmHost } from '../shared/confirm';
     .tour-launch{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.38);border-radius:9px;padding:7px 11px;font-size:12px;font-weight:700;white-space:nowrap}
     .tour-launch:hover{background:rgba(255,255,255,.25)}
     .tour-target{outline:2px solid #7de2d0!important;outline-offset:3px;border-radius:12px}
-    .tour-card{position:relative;width:min(760px,100%);margin:28px auto 12px;box-sizing:border-box;padding:18px 20px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 26px rgba(0,0,0,.12)}
+    .tour-card{position:relative;width:min(760px,100%);margin:0 auto 18px;box-sizing:border-box;padding:18px 20px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 26px rgba(0,0,0,.12)}
     .tour-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
     .tour-kicker{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
     .tour-count{font-size:11px;color:var(--mut);font-weight:700}
@@ -122,7 +122,6 @@ import { ConfirmHost } from '../shared/confirm';
   </aside>
   @if (menu()) { <div class="scrim" (click)="menu.set(false)"></div> }
   <main>
-    <router-outlet />
     @if (tourOpen()) {
       <section class="tour-card" role="region" aria-labelledby="setup-tour-title">
         <div class="tour-top"><span class="tour-kicker">Your setup guide</span><span class="tour-count">Step {{ tourIndex() + 1 }} of {{ tourSteps.length }}</span></div>
@@ -139,6 +138,7 @@ import { ConfirmHost } from '../shared/confirm';
         </div>
       </section>
     }
+    <router-outlet />
   </main>
   <app-confirm-host />
   </div>`,
@@ -182,7 +182,9 @@ export class Shell implements OnInit {
     if (!this.tourOpen()) return;
     const step = this.tourSteps[this.tourIndex()];
     const main = document.querySelector<HTMLElement>('main');
-    const target = main?.firstElementChild as HTMLElement | null;
+    const target = Array.from(main?.children ?? []).find((el) =>
+      el.tagName !== 'ROUTER-OUTLET' && !el.classList.contains('tour-card')
+    ) as HTMLElement | undefined;
     target?.classList.add('tour-target');
     target?.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' });
   }

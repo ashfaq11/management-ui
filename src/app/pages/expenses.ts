@@ -43,7 +43,7 @@ import { Confirm } from '../shared/confirm';
     }
     <div class="wrap" style="margin-top:8px"><table><tr><th>Date</th><th>Reason</th><th>Type</th><th class="num">Amount</th><th></th></tr>
       @for (x of data()?.lines ?? []; track x.kind + x.id + x.on_date) {
-        <tr><td>{{ x.on_date }}</td><td>{{ x.name || '—' }} @if (x.kind === 'regular') { <span class="badge gold">monthly</span> }</td>
+        <tr><td>{{ x.on_date | dt: 'd' }}</td><td>{{ x.name || '—' }} @if (x.kind === 'regular') { <span class="badge gold">monthly</span> }</td>
           <td>{{ x.category }}{{ x.payment_method ? ' · ' + ({cash:'Cash',upi:'UPI',card:'Card',bank_transfer:'Bank',other:'Other'}[x.payment_method] ?? x.payment_method) : '' }}</td><td class="num">{{ x.amount | number: '1.2-2' }}</td>
           <td style="white-space:nowrap">@if (x.kind === 'one-off') {
             <button class="s" (click)="edit(x)">Edit</button> <button class="s" (click)="remove(x)">Delete</button> }</td></tr>

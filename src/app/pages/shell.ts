@@ -180,7 +180,6 @@ export class Shell implements OnInit {
   private applyTourTarget() {
     this.clearTourTarget();
     if (!this.tourOpen()) return;
-    const step = this.tourSteps[this.tourIndex()];
     const main = document.querySelector<HTMLElement>('main');
     const target = Array.from(main?.children ?? []).find((el) =>
       el.tagName !== 'ROUTER-OUTLET' && !el.classList.contains('tour-card')

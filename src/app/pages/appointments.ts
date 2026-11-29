@@ -83,9 +83,21 @@ import { Confirm } from '../shared/confirm';
         }
       }
     </div>
+    @if (auth.isAdmin()) {
+      <label style="display:flex;gap:8px;align-items:center;margin:8px 0">
+        <input type="checkbox" style="width:auto" [ngModel]="pastEntry"
+          (ngModelChange)="pastEntry = $event; pastDone = $event">
+        Past visit (enter an earlier appointment from old records)
+      </label>
+      @if (pastEntry && !editId()) {
+        <label style="display:flex;gap:8px;align-items:center;margin:-2px 0 8px 26px">
+          <input type="checkbox" style="width:auto" [(ngModel)]="pastDone"> Save as Completed
+        </label>
+      }
+    }
     <app-when-picker [(value)]="f.start_at" [(selectionValid)]="slotValid"
-      [therapistId]="f.therapist_id" [durationMin]="duration()" [excludeId]="editId()" />
-    <button class="p" style="margin-top:10px" [disabled]="!slotValid" (click)="save()">{{ editId() ? "Save changes" : "Book" }}</button>
+      [therapistId]="f.therapist_id" [durationMin]="duration()" [excludeId]="editId()" [allowPast]="pastEntry" />
+    <button class="p" style="margin-top:10px" [disabled]="!slotValid" (click)="save()">{{ editId() ? "Save changes" : (pastEntry && pastDone ? "Save as completed" : "Book") }}</button>
     @if (editId()) { <button class="s" style="margin-left:8px" (click)="cancelEdit()">Cancel</button> }
     @if (msg()) { <div class="msg" [class.err]="isErr()">{{ msg() }}</div> }
     @if (receipt()) { <a [href]="receipt()" target="_blank" rel="noopener"><button class="s">Send WhatsApp receipt</button></a> }
@@ -267,6 +279,14 @@ export class Appointments implements OnInit {
     this.customers.set(c);
     this.therapists.set(t.filter((x) => x.is_active)); this.services.set(s.filter((x) => x.is_active));
     this.f.service_id = this.services()[0]?.id;
+    const q = new URLSearchParams(location.search);
+    if (q.get('past') === '1' && this.auth.isAdmin()) { this.pastEntry = true; this.pastDone = true; }
+    const customerId = Number(q.get('customer'));
+    if (customerId) {
+      const selected = c.find((x) => x.id === customerId);
+      if (selected) this.customerSearch = selected.name;
+      this.pickCustomer(customerId);
+    }
     await this.load();
   }
 
@@ -445,8 +465,11 @@ export class Appointments implements OnInit {
   }
 
   bookPlan: 'hours' | 'rupees' | null = null; bookHours: number | null = null;
+  pastEntry = false;
+  pastDone = false;
   async save() {
-    if (!(await this.confirm.ask(this.editId() ? 'Save changes to this appointment?' : 'Book this appointment?', '', 'Yes, save', false))) return;
+    const prompt = this.editId() ? 'Save changes to this appointment?' : this.pastEntry ? 'Save this past visit?' : 'Book this appointment?';
+    if (!(await this.confirm.ask(prompt, '', 'Yes, save', false))) return;
     try {
       if (!this.f.start_at) throw new Error('Pick a date and a time');
       if (!this.slotValid) throw new Error('Choose a free appointment time within the therapist\'s assigned shift.');
@@ -467,10 +490,16 @@ export class Appointments implements OnInit {
         if (this.bookPlan === 'hours') body['deduct_amount'] = Number(this.bookHours || this.autoHours());
       }
       const r = id ? await this.api.put(`/appointments/${id}`, body)
-        : await this.api.post<{ plan_deduction?: { amount: number; unit: string; plan_name: string; remaining_balance: number } | null }>('/appointments', body);
+        : await this.api.post<{ id?: number; plan_deduction?: { amount: number; unit: string; plan_name: string; remaining_balance: number } | null }>('/appointments', body);
       const d = (r as { plan_deduction?: { amount: number; unit: string; plan_name: string; remaining_balance: number } | null })?.plan_deduction;
+      const newId = (r as { id?: number })?.id;
+      if (!id && newId && this.pastEntry && this.pastDone) {
+        await this.api.patch(`/appointments/${newId}/status`, { status: 'completed' });
+      }
+      const pastMessage = this.pastEntry && this.pastDone ? 'Past visit saved as completed. ' : '';
       this.bookPlan = null; this.bookHours = null;
-      this.say(id ? 'Saved' : d ? `Booked · ${d.amount} ${d.unit} taken from ${d.plan_name} (left ${d.remaining_balance})` : 'Booked'); this.day.set(this.f.start_at.slice(0, 10));
+      this.pastEntry = false; this.pastDone = false;
+      this.say(id ? 'Saved' : pastMessage + (d ? `Booked · ${d.amount} ${d.unit} taken from ${d.plan_name} (left ${d.remaining_balance})` : 'Booked')); this.day.set(this.f.start_at.slice(0, 10));
       this.cancelEdit(); await this.load();
     } catch (e) { this.say(errorText(e), true); }
   }

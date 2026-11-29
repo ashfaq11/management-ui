@@ -31,7 +31,7 @@ interface Tender { method: PaymentMethod; amount: number; reference: string; not
 @Component({
   selector: 'app-pos',
   imports: [FormsModule, DecimalPipe],
-  styles: [\`
+  styles: [`
     .pos-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(330px,.9fr);gap:14px;align-items:start}
     .pos-card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:15px;min-width:0;box-shadow:var(--shadow)}
     .pos-card h2{font-size:15px;margin:0 0 12px}
@@ -60,8 +60,8 @@ interface Tender { method: PaymentMethod; amount: number; reference: string; not
     .admin-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
     @media(max-width:900px){.pos-grid{grid-template-columns:1fr}}
     @media(max-width:520px){.pos-card{padding:12px}.tender{grid-template-columns:1fr 1fr}.tender button{grid-column:2;justify-self:end}.cart-table{font-size:11px}.cart-table th,.cart-table td{padding:7px 3px}}
-  \`],
-  template: \`
+  `],
+  template: `
   <div class="page-head">
     <div><h1>POS checkout</h1><p>Combine appointment balances, retail products and memberships on one invoice.</p></div>
     <button class="s" (click)="loadAll()" [disabled]="loading()">Refresh</button>
@@ -241,7 +241,7 @@ interface Tender { method: PaymentMethod; amount: number; reference: string; not
       } @empty { <tr><td colspan="6">No invoices recorded today.</td></tr> }
     </table></div>
   </section>
-  \`,
+  `,
 })
 export class Pos implements OnInit {
   private api = inject(Api);

@@ -2,6 +2,7 @@ import { Component, computed, inject, input, signal, effect, output } from '@ang
 import { FormsModule } from '@angular/forms';
 import { Api, errorText } from '../core/api';
 import { today } from '../core/util';
+import { DtPipe } from '../shared/dt.pipe';
 import { SearchSelect } from '../shared/search-select';
 
 interface Row { id: number; therapist: string; kind: string; amount: number; reason: string; on_date: string; }
@@ -10,7 +11,7 @@ const KINDS = ['advance', 'leave', 'damage', 'fine', 'loan', 'other'];
 /** Payroll: salary deductions with a reason; they come off that month's net pay. */
 import { Confirm } from '../shared/confirm';
 @Component({
-  selector: 'app-deductions', imports: [FormsModule, SearchSelect],
+  selector: 'app-deductions', imports: [DtPipe, FormsModule, SearchSelect],
   template: `
   <div class="card"><h2>Salary deductions</h2>
     <div class="row">
@@ -24,7 +25,7 @@ import { Confirm } from '../shared/confirm';
     @if (msg()) { <div class="msg" [class.err]="err()">{{ msg() }}</div> }
     <div class="wrap" style="margin-top:10px"><table><tr><th>Date</th><th>Therapist</th><th>Type</th><th>Reason</th><th class="num">Amount</th><th></th></tr>
       @for (x of rows(); track x.id) {
-        <tr><td>{{ x.on_date }}</td><td>{{ x.therapist }}</td><td>{{ x.kind }}</td><td>{{ x.reason }}</td>
+        <tr><td>{{ x.on_date | dt: 'd' }}</td><td>{{ x.therapist }}</td><td>{{ x.kind }}</td><td>{{ x.reason }}</td>
           <td class="num">- {{ (+x.amount).toLocaleString('en-IN') }}</td><td><button class="s" (click)="remove(x)">Delete</button></td></tr>
       } @empty { <tr><td colspan="6">No deductions this month.</td></tr> }
     </table></div>

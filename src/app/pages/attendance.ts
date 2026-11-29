@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { SearchSelect, therapistOptions } from '../shared/search-select';
 import { Api, errorText } from '../core/api';
 import { today } from '../core/util';
+import { DtPipe, fmtDt } from '../shared/dt.pipe';
 
 interface Absence { id: number; therapist_id: number; therapist: string; on_date: string; kind: string; half_day: boolean; note: string | null; }
 interface Att { therapist_id: number; therapist: string; scheduled: number; away: number; present: number; }
@@ -11,7 +12,7 @@ const KINDS: Record<string, string> = { leave: 'Leave', sick: 'Sick', absent: 'A
 import { exportTable } from '../shared/export';
 import { Confirm } from '../shared/confirm';
 @Component({
-  selector: 'app-attendance', imports: [SearchSelect, FormsModule],
+  selector: 'app-attendance', imports: [DtPipe, SearchSelect, FormsModule],
   template: `
   <div class="page-head"><div><h1>Attendance</h1><p>Mark only the days a therapist is away. Days present = shift days minus absences.</p></div></div>
   <div class="card pop"><h2>Mark absence</h2>
@@ -40,7 +41,7 @@ import { Confirm } from '../shared/confirm';
     <h2 style="margin-top:14px">Absences this month</h2>
     <div class="wrap"><table><tr><th>Date</th><th>Therapist</th><th>Type</th><th>Note</th><th></th></tr>
       @for (x of list(); track x.id) {
-        <tr><td>{{ x.on_date }}</td><td>{{ x.therapist }}</td><td>{{ label(x.kind) }}{{ x.half_day ? ' · half day' : '' }}</td><td>{{ x.note || '—' }}</td>
+        <tr><td>{{ x.on_date | dt: 'd' }}</td><td>{{ x.therapist }}</td><td>{{ label(x.kind) }}{{ x.half_day ? ' · half day' : '' }}</td><td>{{ x.note || '—' }}</td>
           <td><button class="s" (click)="remove(x)">Remove</button></td></tr>
       } @empty { <tr><td colspan="5">No absences this month.</td></tr> }
     </table></div>
@@ -73,7 +74,7 @@ export class Attendance implements OnInit {
     } catch (e) { this.err.set(true); this.msg.set(errorText(e)); }
   }
   async remove(x: Absence) {
-    if (!(await this.confirm.ask('Remove this absence?', `${x.therapist} · ${x.on_date}`, 'Remove', true))) return;
+    if (!(await this.confirm.ask('Remove this absence?', `${x.therapist} · ${fmtDt(x.on_date, 'd')}`, 'Remove', true))) return;
     try { await this.api.delete(`/absences/${x.id}`); await this.load(); } catch (e) { this.err.set(true); this.msg.set(errorText(e)); }
   }
   async exp(ext: 'pdf' | 'xlsx') {

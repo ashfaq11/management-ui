@@ -620,7 +620,7 @@ export class Appointments implements OnInit {
       const memberText = membership && !d ? ' Membership assigned.' : '';
       const paymentText = payment ? ` ${payment.receipt_number} collected; ₹${payment.balance_due.toFixed(2)} due.` : '';
       this.say(statusText + planText + memberText + paymentText);
-      this.pastDone = false; this.payNow = ''; this.payAmount = null;
+      this.pastDone = true; this.payNow = 'cash'; this.payAmount = null;
       this.day.set(this.f.start_at.slice(0, 10));
       this.cancelEdit(); await this.load();
     } catch (e) { this.say(errorText(e), true); }

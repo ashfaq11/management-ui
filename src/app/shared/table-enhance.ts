@@ -68,7 +68,7 @@ function apply(table: HTMLTableElement) {
   }
   const q = st.q.toLowerCase();
   const shown = rows.filter((r) => !q || r.innerText.toLowerCase().includes(q));
-  const paged = data.length >= 8;
+  const paged = data.length >= 8 && !!st.bar;
   const pages = Math.max(1, Math.ceil(shown.length / st.size));
   st.page = Math.min(st.page, pages);
   const from = (st.page - 1) * st.size;
@@ -86,6 +86,10 @@ function apply(table: HTMLTableElement) {
 
 function enhance(table: HTMLTableElement) {
   if (table.classList.contains('plain') || table.closest('.no-enh')) return;
+  const host = table.closest('.wrap, .table-wrap');
+  // Angular-owned pagers already slice/filter the full data set. Never inject a
+  // second pager/search toolbar beside them; keep header sorting for rendered rows.
+  const angularPager = host?.nextElementSibling?.tagName.toLowerCase() === 'app-pagination';
   let st = states.get(table);
   if (!st) {
     const { head } = parts(table);
@@ -99,6 +103,7 @@ function enhance(table: HTMLTableElement) {
         st!.dir = st!.sortCol === i ? (st!.dir === 1 ? -1 : 1) : 1; st!.sortCol = i; apply(table);
       });
     });
+    if (!angularPager) {
     const bar = document.createElement('div');
     bar.className = 'tbar';
     bar.innerHTML = `<input class="tsearch" type="search" placeholder="Filter rows…">
@@ -111,6 +116,10 @@ function enhance(table: HTMLTableElement) {
     bar.querySelector('.tprev')!.addEventListener('click', () => { st!.page--; apply(table); });
     bar.querySelector('.tnext')!.addEventListener('click', () => { st!.page++; apply(table); });
     st.bar = bar;
+    }
+  } else if (angularPager && st.bar) {
+    st.bar.remove();
+    st.bar = undefined;
   }
   apply(table);
 }

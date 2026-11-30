@@ -21,6 +21,14 @@ type Hist = { id: number; created_at: string; plan: string; service: string; amo
 @Component({
   selector: 'app-customers', imports: [DtPipe, RouterLink, DurationPipe, FormsModule, DecimalPipe],
   styles: [`
+    /* Pro customer workspace refinements */
+    .customer-list{gap:10px}
+    .profile-grid{gap:12px}
+    .profile-fact{border:1px solid var(--line);border-radius:12px;background:var(--surface-raised)}
+    .profile-fact span{letter-spacing:.05em}
+    .profile-fact strong{font-size:15px;line-height:1.45}
+    @media(max-width:520px){.customer-list{grid-template-columns:1fr}.customer-list>button{margin-top:0!important}}
+
     .customer-list{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
     .customer-pager{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;flex-wrap:wrap}
     .profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}

@@ -11,8 +11,9 @@ interface Bonus { id: number; therapist_id: number; therapist: string; on_date: 
 
 /** Extra incentives (bonus, extra hours, ...) for a therapist on a date; they are added to that month's payslip. */
 import { Confirm } from '../shared/confirm';
+import { PaginationComponent } from '../shared/pagination';
 @Component({
-  selector: 'app-bonuses', imports: [DtPipe, SearchSelect, FormsModule, DecimalPipe],
+  selector: 'app-bonuses', imports: [DtPipe, SearchSelect, FormsModule, DecimalPipe, PaginationComponent],
   template: `
   <div class="card"><h2>Extra incentives</h2>
     <p style="margin:0 0 4px;color:var(--mut);font-size:13px">Paid on top of the % incentive, on the payslip of the month of the date.</p>
@@ -29,7 +30,7 @@ import { Confirm } from '../shared/confirm';
       <input type="month" [ngModel]="month" (ngModelChange)="month = $event; load()"></div></div>
     <div class="wrap" style="margin-top:10px">
       <table><tr><th>Date</th><th>Therapist</th><th>Note</th><th class="num">Amount</th><th></th></tr>
-      @for (b of rows(); track b.id) {
+      @for (b of rows().slice((page() - 1) * pageSize(), page() * pageSize()); track b.id) {
         <tr><td>{{ b.on_date | dt: 'd' }}</td><td>{{ b.therapist }}</td><td>{{ b.note || '-' }}</td>
           <td class="num">{{ b.amount | number: '1.2-2' }}</td>
           <td><button class="s" (click)="remove(b)">Remove</button></td></tr>
@@ -37,6 +38,7 @@ import { Confirm } from '../shared/confirm';
       @if (rows().length) { <tr><th colspan="3">Total</th><th class="num">{{ total() | number: '1.2-2' }}</th><th></th></tr> }
       </table>
     </div>
+    <app-pagination [total]="rows().length" [page]="page()" [pageSize]="pageSize()" (pageChange)="page.set($event)" (sizeChange)="pageSize.set($event); page.set(1)" />
   </div>`,
 })
 export class Bonuses implements OnInit {
@@ -44,7 +46,7 @@ export class Bonuses implements OnInit {
   tOpts = computed(() => therapistOptions(this.therapists()));
   private api = inject(Api);
   therapists = input<Therapist[]>([]);
-  month = thisMonth(); rows = signal<Bonus[]>([]);
+  month = thisMonth(); rows = signal<Bonus[]>([]); page = signal(1); pageSize = signal(10);
   msg = signal(''); isErr = signal(false);
   f: { therapist_id?: number; on_date: string; amount: number | null; note: string } = { on_date: today(), amount: null, note: '' };
 
@@ -53,7 +55,7 @@ export class Bonuses implements OnInit {
 
   async load() {
     if (!this.month) return;
-    try { this.rows.set(await this.api.get<Bonus[]>('/bonuses', { month: this.month })); } catch (e) { this.say(errorText(e), true); }
+    try { this.rows.set(await this.api.get<Bonus[]>('/bonuses', { month: this.month })); this.page.set(1); } catch (e) { this.say(errorText(e), true); }
   }
 
   async add() {

@@ -101,15 +101,15 @@ type StatusFilter = 'all' | 'active' | 'inactive';
   <section class="panel">
     <div class="subhead"><h2>Inventory</h2><span class="hint">{{ filtered().length }} of {{ products().length }} products</span></div>
     <div class="toolbar">
-      <div><label>Search</label><input [ngModel]="query()" (ngModelChange)="query.set($event)" placeholder="Name, SKU or category"></div>
-      <div><label>Category</label><select [ngModel]="category()" (ngModelChange)="category.set($event)">
+      <div><label>Search</label><input [ngModel]="query()" (ngModelChange)="query.set($event); page.set(1)" placeholder="Name, SKU or category"></div>
+      <div><label>Category</label><select [ngModel]="category()" (ngModelChange)="category.set($event); page.set(1)">
         <option value="all">All categories</option>
         @for (c of categories(); track c) { <option [value]="c">{{ c }}</option> }
       </select></div>
-      <div><label>Stock</label><select [ngModel]="stockFilter()" (ngModelChange)="stockFilter.set($event)">
+      <div><label>Stock</label><select [ngModel]="stockFilter()" (ngModelChange)="stockFilter.set($event); page.set(1)">
         <option value="all">All stock</option><option value="low">Low stock</option><option value="out">Out of stock</option><option value="healthy">In stock</option>
       </select></div>
-      <div><label>Status</label><select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+      <div><label>Status</label><select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event); page.set(1)">
         <option value="all">All products</option><option value="active">Active</option><option value="inactive">Inactive</option>
       </select></div>
     </div>

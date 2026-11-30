@@ -189,7 +189,7 @@ interface Tender { method: PaymentMethod; amount: number; reference: string; not
         <div class="total-row"><span>Payment split</span><b>₹{{ tenderTotal() | number:'1.2-2' }} / ₹{{ total() | number:'1.2-2' }}</b></div>
         @if (cart.length && tenderError()) { <div class="message err">{{ tenderError() }}</div> }
         <button class="p" style="width:100%;margin-top:12px" [disabled]="!canCheckout()" (click)="checkout()">
-          {{ checkingOut() ? 'Processing checkout…' : 'Complete checkout · ₹' + total().toFixed(2) }}
+          {{ checkingOut() ? 'Processing checkout…' : 'Confirm & complete checkout · ₹' + total().toFixed(2) }}
         </button>
         @if (success(); as done) {
           <div class="message">
@@ -428,7 +428,12 @@ export class Pos implements OnInit {
     if (this.cart.some(x => x.type === 'membership') && !this.customerId) {
       this.error.set('Choose a customer before selling a membership.'); return;
     }
-    if (!(await this.confirm.ask('Complete this POS invoice?', 'Total ₹' + this.total().toFixed(2) + ' · ' + this.cart.length + ' line(s). Stock and payments will be recorded together.', 'Complete sale', false))) return;
+    const summary = this.cart.map(x => x.quantity + ' × ' + x.label).join(', ');
+    const split = this.tenders.filter(x => Number(x.amount) > 0)
+      .map(x => x.method.toUpperCase() + ' ₹' + this.money(Number(x.amount)).toFixed(2)).join(' + ');
+    if (!(await this.confirm.ask('Confirm POS sale?', summary + '. Total ₹' + this.total().toFixed(2) +
+      '. Payment: ' + (split || 'not entered') + '. Stock, membership and payment records will be committed together.',
+      'Confirm sale', false))) return;
     this.checkingOut.set(true);
     try {
       const payments = this.tenders.filter(x => Number(x.amount) > 0).map(x => ({

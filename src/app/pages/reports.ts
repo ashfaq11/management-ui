@@ -96,6 +96,8 @@ interface ShiftReport {
     <div class="figs">
       <div class="fig teal"><i class="ic">&#8377;</i><span>Service revenue</span><b>{{ inr(s.revenue) }}</b>
         <small>completed services</small></div>
+      <div class="fig blue"><i class="ic">&#128722;</i><span>Product Revenue</span><b>{{ inr(s.retail_sales ?? 0) }}</b>
+        <small>retail products sold · gross margin {{ inr(s.retail_gross_margin ?? 0) }}</small></div>
       <div class="fig blue"><i class="ic">&#10003;</i><span>Services done</span><b>{{ s.services_count }}</b>
         <small>{{ s.services_count ? inr(s.revenue / s.services_count) + ' avg' : '&nbsp;' }}</small></div>
       <div class="fig violet"><i class="ic">&#9719;</i><span>Service time</span><b>{{ hrs(s.minutes) }}</b>
@@ -131,7 +133,7 @@ interface ShiftReport {
           <div class="step minus"><span>&minus; Paid from plans</span><b>{{ inr(-(s.paid_by_plan ?? 0)) }}</b></div>
           <div class="step plus"><span>+ Plan sales</span><b>{{ inr(s.plan_sales ?? 0) }}</b>
             @if (s.plan_dues) { <small style="color:var(--gold)">{{ inr(s.plan_dues) }} pending ({{ s.plan_dues_count }})</small> }</div>
-          @if (s.retail_sales) { <div class="step plus"><span>+ Retail sales</span><b>{{ inr(s.retail_sales) }}</b></div> }
+          @if (s.retail_sales) { <div class="step plus"><span>+ Product Revenue</span><b>{{ inr(s.retail_sales) }}</b></div> }
           @if (s.pos_tax) { <div class="step"><span>Tax collected</span><b>{{ inr(s.pos_tax) }}</b></div> }
           @if (s.tips) { <div class="step"><span>Tips / gratuity</span><b>{{ inr(s.tips) }}</b></div> }
           <div class="step sum"><span>= Money collected</span><b>{{ inr(s.collected) }}</b></div>
@@ -184,6 +186,18 @@ interface ShiftReport {
       <tr><td>{{ x.service }}</td><td class="num">{{ x.count }}</td><td class="num">{{ hrs(x.minutes) }}</td><td class="num">{{ x.revenue | number: '1.2-2' }}</td></tr>
     } @empty { <tr><td colspan="4">No completed services this month</td></tr> }
     </table></div>
+    @if (s.product_lines?.length) {
+      <h3 style="margin-top:18px">Product sales</h3>
+      <div class="wrap"><table><tr><th>Product</th><th class="num">Quantity sold</th><th class="num">Product Revenue</th><th class="num">Cost</th><th class="num">Gross margin</th></tr>
+        @for (x of s.product_lines; track x.product) {
+          <tr><td>{{ x.product }}</td><td class="num">{{ x.quantity | number: '1.0-3' }}</td>
+            <td class="num">{{ inr(x.revenue) }}</td><td class="num">{{ inr(x.cost) }}</td><td class="num">{{ inr(x.gross_margin) }}</td></tr>
+        }
+        <tr><th>Total</th><th class="num">{{ productQuantity(s.product_lines) | number: '1.0-3' }}</th>
+          <th class="num">{{ inr(s.retail_sales ?? 0) }}</th><th class="num">{{ inr(s.retail_cost ?? 0) }}</th>
+          <th class="num">{{ inr(s.retail_gross_margin ?? 0) }}</th></tr>
+      </table></div>
+    } @else { <p class="hint">No product sales in this period.</p> }
 
     }
     @if (tab === 'visits') {
@@ -372,6 +386,7 @@ export class Reports implements OnInit {
   filtered() { return this.therapistId != null || this.customerId != null || this.serviceId != null || this.method != null; }
   clear() { this.therapistId = this.customerId = this.serviceId = null; this.method = null; void this.load(); }
   sumIn(rows: { services: number; plans: number }[]) { return rows.reduce((a, m) => a + m.services + m.plans, 0); }
+  productQuantity(rows: { quantity: number }[]) { return rows.reduce((a, x) => a + Number(x.quantity || 0), 0); }
   via(v?: string | null) {
     if (!v) return '—'; if (v === 'plan') return 'Plan'; if (v === 'unpaid') return 'Unpaid';
     return v.split(',').map((m) => this.methodLabel(m)).join(', ');

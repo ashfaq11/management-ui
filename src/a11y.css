@@ -1,0 +1,12 @@
+/* Accessibility polish: loaded after styles.css so it only adds to it. */
+:where(button, a, summary, select, input, textarea, [tabindex]):focus-visible{
+  outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline-offset:0}
+th.sortable:focus-visible,th.sort:focus-visible{outline-offset:-2px}
+.chips button,.tabs button,.rgroups button,.rsub button,.tbar button{min-height:32px}
+@media (pointer:coarse){
+  .chips button,.tabs button,.rgroups button,.rsub button,.rtabs button,.tbar button,button.s{min-height:44px}
+  .tbar .tsize,.tbar .tsearch{min-height:44px}
+}
+.fig span,.glance span,.dl div span,.step span{font-size:12px}
+.chart-foot{font-size:12px}

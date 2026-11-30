@@ -11,7 +11,7 @@ import { exportTable } from '../shared/export';
 import { Confirm } from '../shared/confirm';
 import { PaginationComponent } from '../shared/pagination';
 @Component({
-  selector: 'app-payments', imports: [DtPipe, FormsModule, DecimalPipe],
+  selector: 'app-payments', imports: [DtPipe, FormsModule, DecimalPipe, PaginationComponent],
   styles: [`
     .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
     .settle{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--card)}
@@ -74,6 +74,7 @@ import { PaginationComponent } from '../shared/pagination';
         }
       } @empty { <tr><td colspan="8">No payments were received on this date.</td></tr> }
     </table></div>
+    <app-pagination [total]="rows().length" [page]="page()" [pageSize]="pageSize()" (pageChange)="page.set($event)" (sizeChange)="pageSize.set($event); page.set(1)" />
   </div>
   `,
 })

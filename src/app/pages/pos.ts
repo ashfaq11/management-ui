@@ -5,6 +5,7 @@ import { Api, errorText } from '../core/api';
 import { Customer, PaymentMethod, PlanPackage } from '../core/models';
 import { today } from '../core/util';
 import { Confirm } from '../shared/confirm';
+import { PaginationComponent } from '../shared/pagination';
 
 interface Product {
   id: number; name: string; sku?: string | null; category?: string | null;
@@ -29,7 +30,7 @@ interface Tender { method: PaymentMethod; amount: number; reference: string; not
 
 @Component({
   selector: 'app-pos',
-  imports: [FormsModule, DecimalPipe],
+  imports: [PaginationComponent, FormsModule, DecimalPipe],
   styles: [`
     .pos-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(330px,.9fr);gap:14px;align-items:start}
     .pos-card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:15px;min-width:0;box-shadow:var(--shadow)}
@@ -207,12 +208,13 @@ interface Tender { method: PaymentMethod; amount: number; reference: string; not
   <section class="pos-card" style="margin-top:14px">
     <div class="section-head"><div><h2>Recent invoices</h2><small>Sales created today · {{ todayLabel }}</small></div><button class="s" (click)="loadSales()">Refresh</button></div>
     <div class="wrap"><table><tr><th>Invoice</th><th>Date / time</th><th>Customer</th><th class="num">Items</th><th class="num">Total</th><th></th></tr>
-      @for (sale of sales(); track sale.id) {
+      @for (sale of sales().slice((salesPage() - 1) * salesPageSize(), salesPage() * salesPageSize()); track sale.id) {
         <tr><td><b>{{ sale.invoice_number }}</b></td><td>{{ when(sale.created_at) }}</td>
           <td>{{ sale.customer || 'Walk-in customer' }}</td><td class="num">{{ sale.item_count }}</td><td class="num">₹{{ sale.total | number:'1.2-2' }}</td>
           <td><button class="s" (click)="invoice(sale.id)">Invoice PDF</button></td></tr>
       } @empty { <tr><td colspan="6">No invoices recorded today.</td></tr> }
     </table></div>
+    <app-pagination [total]="sales().length" [page]="salesPage()" [pageSize]="salesPageSize()" (pageChange)="salesPage.set($event)" (sizeChange)="salesPageSize.set($event); salesPage.set(1)" />
   </section>
   `,
 })
@@ -233,7 +235,7 @@ export class Pos implements OnInit {
   appointments = signal<PosAppointment[]>([]);
   products = signal<Product[]>([]);
   packages = signal<PlanPackage[]>([]);
-  sales = signal<PosSale[]>([]);
+  sales = signal<PosSale[]>([]); salesPage = signal(1); salesPageSize = signal(10);
   cart: CartLine[] = [];
   tenders: Tender[] = [this.blankTender()];
   discountType: 'none' | 'amount' | 'percent' = 'none';
@@ -484,7 +486,7 @@ export class Pos implements OnInit {
 
   newSale() { this.clearCart(); this.success.set(null); }
   async loadSales() {
-    try { this.sales.set(await this.api.get<PosSale[]>('/pos/sales', { received_on: today() })); }
+    try { this.sales.set(await this.api.get<PosSale[]>('/pos/sales', { received_on: today() })); this.salesPage.set(1); }
     catch (e) { this.error.set(errorText(e)); }
   }
 

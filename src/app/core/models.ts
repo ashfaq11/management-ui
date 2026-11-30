@@ -52,6 +52,7 @@ export interface DashboardData {
   monthly: { month: string; completed: number; revenue: number; new_customers: number }[];
   upcoming: Appointment[];
   today_shifts?: { therapist_id: number; therapist: string; phone?: string; shift: string; start_time: string; end_time: string; on_duty: boolean; bookings: number }[];
+  team_performance?: { therapist_id: number; therapist: string; booked: number; completed: number; cancelled: number; no_show: number; revenue: number }[];
 }
 export interface PaymentReport {
   date: string; gross: number; refunds: number; net: number;

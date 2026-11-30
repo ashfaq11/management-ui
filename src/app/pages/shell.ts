@@ -131,6 +131,10 @@ import { ConfirmHost } from '../shared/confirm';
       <a routerLink="/users" routerLinkActive="on" (click)="menu.set(false)" data-tour="users"><i>&#128273;</i>Users</a>
       @if (auth.hasSpa()) { <a routerLink="/audit" routerLinkActive="on" (click)="menu.set(false)"><i>&#128270;</i>Audit log</a> }
     }
+    @if (auth.isSuper() || auth.hasSpa()) {
+      <p class="grp">Help &amp; support</p>
+      <a routerLink="/support" routerLinkActive="on" (click)="menu.set(false)"><i>&#128172;</i>Support tickets</a>
+    }
     <div class="side-footer">
       <div class="side-identity">
         <b class="side-avatar">{{ initial() }}</b>

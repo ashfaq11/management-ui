@@ -10,7 +10,7 @@ const states = new WeakMap<HTMLTableElement, State>();
 function cellVal(tr: HTMLTableRowElement, i: number): string | number {
   const cell = tr.cells[i];
   const raw = (cell?.getAttribute('data-sort') ?? cell?.innerText ?? '').trim();
-  if (!raw) return '';
+  if (!raw || /^(?:—|–|-|n\\/?a)$/i.test(raw)) return '';
   // A raw ISO value supplied by a page is more reliable than its localized display.
   const iso = raw.match(/^(\\d{4})-(\\d{2})-(\\d{2})(?:[T ](\\d{2}):(\\d{2})(?::(\\d{2}))?)?/);
   if (iso) return new Date(+iso[1], +iso[2] - 1, +iso[3], +(iso[4] ?? 0), +(iso[5] ?? 0), +(iso[6] ?? 0)).getTime();
@@ -22,6 +22,13 @@ function cellVal(tr: HTMLTableRowElement, i: number): string | number {
     if (meridiem === 'AM' && hour === 12) hour = 0;
     if (meridiem === 'PM' && hour !== 12) hour += 12;
     return hour * 3600 + +clock[2] * 60 + +(clock[3] ?? 0);
+  }
+  // Indian-style numeric dates are day/month/year.
+  const localDate = raw.match(/^(\\d{1,2})[/-](\\d{1,2})[/-](\\d{2,4})$/);
+  if (localDate) {
+    let year = +localDate[3];
+    if (year < 100) year += year < 50 ? 2000 : 1900;
+    return new Date(year, +localDate[2] - 1, +localDate[1]).getTime();
   }
   const normalized = raw.replace(/[₹,$,%\\s]|Rs\\.?|hrs?|mins?/gi, '').replace(/,/g, '');
   if (/^-?\\d+(?:\\.\\d+)?$/.test(normalized)) return Number(normalized);

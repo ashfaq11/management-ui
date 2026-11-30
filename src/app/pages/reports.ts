@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { DurationPipe } from '../shared/duration.pipe';
 import { Insights } from './insights';
 import { ClosingSummary } from './closing';
+import { PaginationComponent } from '../shared/pagination';
 import { Api, errorText } from '../core/api';
 import { Customer, IncentiveReport, Service, Summary, Therapist } from '../core/models';
 import { thisMonth, today } from '../core/util';
@@ -43,7 +44,7 @@ interface ShiftReport {
 }
 
 @Component({
-  selector: 'app-reports', imports: [DtPipe, DurationPipe, FormsModule, DecimalPipe, Insights, ClosingSummary],
+  selector: 'app-reports', imports: [DtPipe, DurationPipe, FormsModule, DecimalPipe, Insights, ClosingSummary, PaginationComponent],
   template: `
   <nav class="rtabs">@for (g of groups; track g.name) { <button [class.on]="group().name === g.name" (click)="tab = g.tabs[0][0]">{{ g.name }}</button> }</nav>
   <nav class="rsub">@for (t of group().tabs; track t[0]) { <button [class.on]="tab === t[0]" (click)="tab = t[0]">{{ t[1] }}</button> }</nav>
@@ -170,11 +171,12 @@ interface ShiftReport {
     @if (s.plan_lines?.length) {
       <h3>Plan sales ({{ s.plan_lines!.length }})</h3>
       <div class="wrap"><table><tr><th>Date</th><th>Customer</th><th>Plan</th><th>Kind</th><th class="num">Amount</th><th class="num">Paid</th></tr>
-      @for (x of s.plan_lines; track $index) {
+      @for (x of s.plan_lines.slice((planLinesPage() - 1) * pageSize(), planLinesPage() * pageSize()); track $index) {
         <tr><td>{{ when(x.at) }}</td><td>{{ x.customer }}</td><td>{{ x.plan }}</td><td>{{ x.kind === 'topup' ? 'Top-up' : 'New' }}</td>
           <td class="num">{{ x.amount | number: '1.0-2' }} {{ x.plan_type === 'hours' ? 'hrs' : 'Rs' }}</td><td class="num">{{ x.price_paid | number: '1.2-2' }}</td></tr>
       }
       <tr><th colspan="5">Total</th><th class="num">{{ s.plan_sales | number: '1.2-2' }}</th></tr></table></div>
+      <app-pagination [total]="s.plan_lines.length" [page]="planLinesPage()" [pageSize]="pageSize()" (pageChange)="planLinesPage.set($event)" (sizeChange)="pageSize.set($event); resetPages()" />
       <p class="hint">Money collected includes service balances, membership sales, retail sales, tax and tips. Net profit deducts retail product cost, payroll and expenses; tax is excluded from profit.</p>
     }
     }
@@ -189,7 +191,7 @@ interface ShiftReport {
     @if (s.product_lines?.length) {
       <h3 style="margin-top:18px">Product sales</h3>
       <div class="wrap"><table><tr><th>Product</th><th class="num">Quantity sold</th><th class="num">Product Revenue</th><th class="num">Cost</th><th class="num">Gross margin</th></tr>
-        @for (x of s.product_lines; track x.product) {
+        @for (x of s.product_lines.slice((productsPage() - 1) * pageSize(), productsPage() * pageSize()); track x.product) {
           <tr><td>{{ x.product }}</td><td class="num">{{ x.quantity | number: '1.0-3' }}</td>
             <td class="num">{{ inr(x.revenue) }}</td><td class="num">{{ inr(x.cost) }}</td><td class="num">{{ inr(x.gross_margin) }}</td></tr>
         }
@@ -197,6 +199,7 @@ interface ShiftReport {
           <th class="num">{{ inr(s.retail_sales ?? 0) }}</th><th class="num">{{ inr(s.retail_cost ?? 0) }}</th>
           <th class="num">{{ inr(s.retail_gross_margin ?? 0) }}</th></tr>
       </table></div>
+      <app-pagination [total]="s.product_lines.length" [page]="productsPage()" [pageSize]="pageSize()" (pageChange)="productsPage.set($event)" (sizeChange)="pageSize.set($event); resetPages()" />
     } @else { <p class="hint">No product sales in this period.</p> }
 
     }
@@ -216,14 +219,16 @@ interface ShiftReport {
     </div></details>
     <details class="sec" open><summary>All services done ({{ s.lines.length }}) <small>every visit with customer and therapist</small></summary><div class="body">
     <div class="wrap"><table><tr><th>Date</th><th>Customer</th><th>Service</th><th>Therapist</th><th>Duration</th><th>Paid via</th><th class="num">Price</th></tr>
-    @for (x of s.lines; track x.id) {
+    @for (x of s.lines.slice((serviceLinesPage() - 1) * pageSize(), serviceLinesPage() * pageSize()); track x.id) {
       <tr><td>{{ when(x.start_at) }}</td><td>{{ x.customer }}</td><td>{{ x.service }}</td><td>{{ x.therapist }}</td><td>{{ x.duration_min | dur }}</td><td>{{ via(x.paid_via) }}</td>
         <td class="num">{{ x.price | number: '1.2-2' }}</td></tr>
     } @empty { <tr><td colspan="7">No completed services this month</td></tr> }
     @if (s.lines.length) {
       <tr><th colspan="4">Total</th><th>{{ s.minutes | dur }}</th><th></th><th class="num">{{ s.revenue | number: '1.2-2' }}</th></tr>
     }
-    </table></div></div></details>
+    </table></div>
+    <app-pagination [total]="s.lines.length" [page]="serviceLinesPage()" [pageSize]="pageSize()" (pageChange)="serviceLinesPage.set($event)" (sizeChange)="pageSize.set($event); resetPages()" />
+    </div></details>
     }
   }
   @if (tab === 'musage' && planReport(); as p) {
@@ -245,7 +250,7 @@ interface ShiftReport {
 
     <h3>Memberships sold in period</h3>
     <div class="wrap"><table><tr><th>Customer</th><th>Plan</th><th>Type</th><th class="num">Purchased</th><th class="num">Used</th><th class="num">Current balance</th><th>Expiry</th></tr>
-      @for (x of p.plans; track x.id) {
+      @for (x of p.plans.slice((plansPage() - 1) * pageSize(), plansPage() * pageSize()); track x.id) {
         <tr><td>{{ x.customer }}<br><small>{{ x.phone }}</small></td><td>{{ x.name }}</td>
           <td>{{ x.plan_type === 'hours' ? 'Hours' : 'Rupees' }}</td>
           <td class="num">{{ x.plan_type === 'hours' ? (x.purchased_amount | number: '1.2-2') + ' hrs' : ('Rs ' + (x.purchased_amount | number: '1.2-2')) }}</td>
@@ -254,16 +259,18 @@ interface ShiftReport {
           <td>{{ (x.expires_on | dt) || 'Never' }}</td></tr>
       } @empty { <tr><td colspan="7">No plans were added in this period.</td></tr> }
     </table></div>
+    <app-pagination [total]="p.plans.length" [page]="plansPage()" [pageSize]="pageSize()" (pageChange)="plansPage.set($event)" (sizeChange)="pageSize.set($event); resetPages()" />
 
     <h3 style="margin-top:16px">Plan deductions and reversals</h3>
     <div class="wrap"><table><tr><th>Appointment</th><th>Customer</th><th>Service</th><th>Therapist</th><th>Plan</th><th class="num">Amount</th><th>Deducted at</th><th>Reversed at</th></tr>
-      @for (x of p.redemptions; track x.id) {
+      @for (x of p.redemptions.slice((redemptionsPage() - 1) * pageSize(), redemptionsPage() * pageSize()); track x.id) {
         <tr><td>#{{ x.appointment_id }}<br><small>{{ when(x.start_at) }}</small></td>
           <td>{{ x.customer }}<br><small>{{ x.phone }}</small></td><td>{{ x.service }}</td><td>{{ x.therapist }}</td><td>{{ x.plan_name }}</td>
           <td class="num">{{ x.unit === 'hours' ? (x.amount | number: '1.2-2') + ' hrs' : ('Rs ' + (x.amount | number: '1.2-2')) }}</td>
           <td>{{ when(x.deducted_at) }}</td><td>{{ x.reversed_at ? when(x.reversed_at) : '—' }}</td></tr>
       } @empty { <tr><td colspan="8">No plan deductions or reversals in this period.</td></tr> }
     </table></div>
+    <app-pagination [total]="p.redemptions.length" [page]="redemptionsPage()" [pageSize]="pageSize()" (pageChange)="redemptionsPage.set($event)" (sizeChange)="pageSize.set($event); resetPages()" />
   }
 
   @if (shiftErr()) { <div class="msg">{{ shiftErr() }}</div> }
@@ -331,7 +338,7 @@ export class Reports implements OnInit {
   month = thisMonth(); therapistId: number | null = null;
   therapists = signal<Therapist[]>([]); customers = signal<Customer[]>([]); services = signal<Service[]>([]);
   customerId: number | null = null; serviceId: number | null = null;
-  busy = signal(false); sum = signal<Summary | null>(null); inc = signal<IncentiveReport | null>(null);
+  busy = signal(false); pageSize = signal(10); planLinesPage = signal(1); productsPage = signal(1); plansPage = signal(1); redemptionsPage = signal(1); serviceLinesPage = signal(1); sum = signal<Summary | null>(null); inc = signal<IncentiveReport | null>(null);
   planReport = signal<PlanReport | null>(null); shiftReport = signal<ShiftReport | null>(null);
   shiftErr = signal(''); err = signal('');
 
@@ -344,7 +351,10 @@ export class Reports implements OnInit {
     return this.load();
   }
 
+  resetPages() { this.planLinesPage.set(1); this.productsPage.set(1); this.plansPage.set(1); this.redemptionsPage.set(1); this.serviceLinesPage.set(1); }
+
   async load() {
+    this.resetPages();
     if (this.mode === 'month' ? !this.month : !(this.from && this.to)) return;
     this.api.get<any>('/reports/overview', this.period()).then((o) => this.ov.set(o)).catch(() => this.ov.set(null));
     try {

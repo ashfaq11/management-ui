@@ -80,7 +80,7 @@ interface Ticket {
               </button>
             }
           </div>
-          <app-pagination [total]="tickets().length" [page]="page()" [pageSize]="10" (pageChange)="page.set($event)" (sizeChange)="page.set(1)" />
+          <app-pagination [total]="tickets().length" [page]="page()" [pageSize]="pageSize()" (pageChange)="page.set($event)" (sizeChange)="pageSize.set($event); page.set(1)" />
         }
       </section>
 
@@ -137,12 +137,12 @@ export class Support implements OnInit {
   tickets = signal<Ticket[]>([]);
   selected = signal<Ticket | null>(null);
   loading = signal(false); saving = signal(false); error = signal('');
-  newTicket = signal(false); filter = signal('all'); page = signal(1);
+  newTicket = signal(false); filter = signal('all'); page = signal(1); pageSize = signal(10);
   subject = ''; category = 'technical'; priority = 'normal'; firstMessage = ''; reply = '';
   editStatus: TicketStatus = 'open'; editPriority = 'normal'; resolution = '';
 
   ngOnInit() { void this.load(); }
-  pageTickets() { return this.tickets().slice((this.page() - 1) * 10, this.page() * 10); }
+  pageTickets() { return this.tickets().slice((this.page() - 1) * this.pageSize(), this.page() * this.pageSize()); }
   statusLabel(s: TicketStatus) { return ({open:'Open',in_progress:'In progress',waiting_on_user:'Waiting on user',resolved:'Resolved',closed:'Closed'} as Record<TicketStatus,string>)[s]; }
 
   async load() {

@@ -10,12 +10,12 @@ const states = new WeakMap<HTMLTableElement, State>();
 function cellVal(tr: HTMLTableRowElement, i: number): string | number {
   const cell = tr.cells[i];
   const raw = (cell?.getAttribute('data-sort') ?? cell?.innerText ?? '').trim();
-  if (!raw || /^(?:—|–|-|n\\/?a)$/i.test(raw)) return '';
+  if (!raw || /^(?:—|–|-|n\/?a)$/i.test(raw)) return '';
   // A raw ISO value supplied by a page is more reliable than its localized display.
-  const iso = raw.match(/^(\\d{4})-(\\d{2})-(\\d{2})(?:[T ](\\d{2}):(\\d{2})(?::(\\d{2}))?)?/);
+  const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/);
   if (iso) return new Date(+iso[1], +iso[2] - 1, +iso[3], +(iso[4] ?? 0), +(iso[5] ?? 0), +(iso[6] ?? 0)).getTime();
   // Sort clock values numerically (e.g. 9:05 AM before 10:00 AM).
-  const clock = raw.match(/^(\\d{1,2}):(\\d{2})(?::(\\d{2}))?\\s*(AM|PM)?$/i);
+  const clock = raw.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/i);
   if (clock) {
     let hour = +clock[1];
     const meridiem = (clock[4] ?? '').toUpperCase();
@@ -24,16 +24,16 @@ function cellVal(tr: HTMLTableRowElement, i: number): string | number {
     return hour * 3600 + +clock[2] * 60 + +(clock[3] ?? 0);
   }
   // Indian-style numeric dates are day/month/year.
-  const localDate = raw.match(/^(\\d{1,2})[/-](\\d{1,2})[/-](\\d{2,4})$/);
+  const localDate = raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/);
   if (localDate) {
     let year = +localDate[3];
     if (year < 100) year += year < 50 ? 2000 : 1900;
     return new Date(year, +localDate[2] - 1, +localDate[1]).getTime();
   }
-  const normalized = raw.replace(/[₹,$,%\\s]|Rs\\.?|hrs?|mins?/gi, '').replace(/,/g, '');
-  if (/^-?\\d+(?:\\.\\d+)?$/.test(normalized)) return Number(normalized);
+  const normalized = raw.replace(/[₹,$,%\s]|Rs\.?|hrs?|mins?/gi, '').replace(/,/g, '');
+  if (/^-?\d+(?:\.\d+)?$/.test(normalized)) return Number(normalized);
   const date = Date.parse(raw);
-  if (/\\d/.test(raw) && !Number.isNaN(date) && /\\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\b|\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4}/i.test(raw)) return date;
+  if (/\d/.test(raw) && !Number.isNaN(date) && /\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b|\d{1,2}[/-]\d{1,2}[/-]\d{2,4}/i.test(raw)) return date;
   return raw.toLocaleLowerCase();
 }
 

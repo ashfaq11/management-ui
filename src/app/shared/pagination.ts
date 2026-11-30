@@ -13,10 +13,11 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
     <div class="pager" aria-label="Table pagination">
       <span>Showing {{ total ? (page - 1) * pageSize + 1 : 0 }}–{{ Math.min(page * pageSize, total) }} of {{ total }}</span>
       <div class="controls">
-        <label for="page-size">Rows</label>
-        <select id="page-size" [value]="pageSize" (change)="sizeChange.emit(+$any($event.target).value)">
+        <label>Rows
+          <select [value]="pageSize" (change)="sizeChange.emit(+$any($event.target).value)">
           <option [value]="10">10</option><option [value]="25">25</option><option [value]="50">50</option>
-        </select>
+          </select>
+        </label>
         <button class="s" [disabled]="page <= 1" (click)="pageChange.emit(page - 1)">Previous</button>
         <span>Page {{ page }} of {{ pages() }}</span>
         <button class="s" [disabled]="page >= pages()" (click)="pageChange.emit(page + 1)">Next</button>

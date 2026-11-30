@@ -227,3 +227,61 @@ th.sort-desc::after{content:'▼';opacity:1;color:var(--acc)}
 .chart-foot i{width:8px;height:8px;flex:0 0 8px;border-radius:3px;background:var(--acc);display:inline-block}
 .chart-foot .chart-legend{display:inline-flex;align-items:center;gap:7px;color:var(--ink);font-weight:650}
 .chart-foot .chart-note{display:inline-block}
+
+
+/* StudioDesk Pro · shared product-quality layer */
+:root{
+  --content-max:1600px;
+  --surface-raised:color-mix(in srgb,var(--card) 94%,var(--acc-soft));
+  --focus-ring:0 0 0 3px color-mix(in srgb,var(--acc) 24%,transparent);
+}
+body{min-width:320px}
+main,.main,.content,.page-content{min-width:0}
+:where(.page-head,.section-head){gap:14px}
+.page-head h1{font-size:clamp(21px,2vw,27px);letter-spacing:-.035em}
+.page-head p{max-width:72ch;line-height:1.55}
+:where(.card,.panel,.pos-card,.kpi,.fig,.flow){border-radius:16px}
+:where(button,.link,a,input,select,textarea){-webkit-tap-highlight-color:transparent}
+:where(button.p,button.s){font-weight:650;transition:background .16s,border-color .16s,box-shadow .16s,transform .16s}
+:where(button.p,a.button):focus-visible,:where(button.s):focus-visible{box-shadow:var(--focus-ring)}
+:where(input,select,textarea):hover:not(:disabled){border-color:color-mix(in srgb,var(--acc) 42%,var(--line))}
+:where(.wrap,.table-wrap){scrollbar-width:thin;scrollbar-color:var(--mut) transparent}
+:where(.wrap,.table-wrap) table{font-variant-numeric:tabular-nums}
+:where(.wrap,.table-wrap) th{white-space:nowrap}
+:where(.wrap,.table-wrap) td{overflow-wrap:anywhere}
+:where(.msg,.error){overflow-wrap:anywhere}
+:where(.empty,.empty-state){padding:28px 18px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:14px;background:var(--surface-raised)}
+:where(.tabs,.chips,.rtabs,.rsub){scrollbar-width:thin}
+:where(.badge){white-space:nowrap}
+:where(.kpis,.figs,.glance,.mcards){align-items:stretch}
+:where(.kpi,.fig,.metric){min-width:0}
+:where(.kpi b,.fig b,.metric b){font-variant-numeric:tabular-nums}
+:where(.card,.panel,.pos-card){min-width:0}
+:where(.card) :where(input,select,textarea){max-width:100%}
+:where(.card) :where(button.p,button.s){min-height:40px}
+@media(min-width:1500px){
+  .page-head,.kpis,.figs,.glance,.main-grid,.pos-grid{max-width:var(--content-max)}
+}
+@media(max-width:900px){
+  .page-head{align-items:flex-start}
+  .pos-grid{grid-template-columns:minmax(0,1fr)!important}
+}
+@media(max-width:700px){
+  body{font-size:14px}
+  .card{padding:14px;margin-bottom:12px}
+  .page-head{margin-bottom:12px}
+  .page-head h1{font-size:21px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .figs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .row{gap:8px}
+  .row>div{min-width:min(100%,140px)}
+  .wrap{border-radius:10px}
+  .tbar{gap:6px}
+}
+@media(max-width:420px){
+  .kpis,.figs{grid-template-columns:minmax(0,1fr)}
+  .page-head .p{width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}

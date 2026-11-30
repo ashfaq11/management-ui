@@ -2,7 +2,6 @@ import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, errorText } from '../core/api';
-import { Auth } from '../core/auth';
 import { Customer, PaymentMethod, PlanPackage } from '../core/models';
 import { today } from '../core/util';
 import { Confirm } from '../shared/confirm';
@@ -132,33 +131,6 @@ interface Tender { method: PaymentMethod; amount: number; reference: string; not
         } @else { <div class="empty">No active membership packages. Configure them in Membership Plans.</div> }
       </section>
 
-      @if (auth.isAdmin()) {
-        <section class="pos-card">
-          <h2>{{ productEditId ? 'Edit retail product' : 'Product catalogue management' }}</h2>
-          <div class="admin-form">
-            <div><label>Product name *</label><input [(ngModel)]="productForm.name" placeholder="e.g. Aroma oil"></div>
-            <div><label>SKU</label><input [(ngModel)]="productForm.sku" placeholder="Optional"></div>
-            <div><label>Category</label><input [(ngModel)]="productForm.category" placeholder="Skincare"></div>
-            <div><label>Selling price (₹) *</label><input type="number" min="0" step="0.01" [(ngModel)]="productForm.price"></div>
-            <div><label>Cost price (₹)</label><input type="number" min="0" step="0.01" [(ngModel)]="productForm.cost_price"></div>
-            <div><label>Stock quantity</label><input type="number" min="0" step="0.001" [(ngModel)]="productForm.stock_qty"></div>
-            <div><label>Low-stock alert at</label><input type="number" min="0" step="0.001" [(ngModel)]="productForm.low_stock_qty"></div>
-            <div style="display:flex;align-items:center;gap:7px;padding-top:18px"><input type="checkbox" style="width:auto" [(ngModel)]="productForm.is_active"><label style="margin:0">Active for sale</label></div>
-          </div>
-          <button class="p" style="margin-top:10px" (click)="saveProduct()" [disabled]="productSaving()">{{ productSaving() ? 'Saving…' : productEditId ? 'Save product' : 'Add product' }}</button>
-          @if (productEditId) { <button class="s" style="margin-left:8px" (click)="resetProduct()">Cancel</button> }
-          <div class="wrap" style="margin-top:12px">
-            <table><tr><th>Product</th><th class="num">Price</th><th class="num">Stock</th><th>State</th><th></th></tr>
-              @for (p of allProducts(); track p.id) {
-                <tr><td><b>{{ p.name }}</b><br><small>{{ p.sku || p.category || '—' }}</small></td>
-                  <td class="num">₹{{ p.price | number:'1.2-2' }}</td><td class="num" [class.stock-low]="p.low_stock">{{ p.stock_qty | number:'1.0-3' }}</td>
-                  <td>{{ p.is_active ? 'Active' : 'Hidden' }}{{ p.low_stock ? ' · Low stock' : '' }}</td>
-                  <td><button class="s" (click)="editProduct(p)">Edit</button></td></tr>
-              } @empty { <tr><td colspan="5">No products in the catalogue.</td></tr> }
-            </table>
-          </div>
-        </section>
-      }
     </div>
 
     <div style="display:grid;gap:14px;min-width:0">
@@ -247,11 +219,9 @@ interface Tender { method: PaymentMethod; amount: number; reference: string; not
 export class Pos implements OnInit {
   private api = inject(Api);
   private confirm = inject(Confirm);
-  auth = inject(Auth);
   todayLabel = today();
   loading = signal(false);
   customerLoading = signal(false);
-  productSaving = signal(false);
   checkingOut = signal(false);
   error = signal('');
   success = signal<{ id: number; invoice_number: string; total: number } | null>(null);
@@ -262,7 +232,6 @@ export class Pos implements OnInit {
   customers = signal<Customer[]>([]);
   appointments = signal<PosAppointment[]>([]);
   products = signal<Product[]>([]);
-  allProducts = signal<Product[]>([]);
   packages = signal<PlanPackage[]>([]);
   sales = signal<PosSale[]>([]);
   cart: CartLine[] = [];
@@ -273,12 +242,7 @@ export class Pos implements OnInit {
   tipAmount = 0;
   notes = '';
 
-  productEditId: number | null = null;
-  productForm = this.blankProduct();
-
   blankTender(): Tender { return { method: 'cash', amount: 0, reference: '', note: '' }; }
-  blankProduct() { return { name: '', sku: '', category: '', price: 0, cost_price: 0, stock_qty: 0, low_stock_qty: 0, is_active: true }; }
-
   async ngOnInit() { await Promise.all([this.loadAll(), this.searchCustomers('')]); }
 
   async loadAll() {
@@ -289,7 +253,6 @@ export class Pos implements OnInit {
         this.api.get<PlanPackage[]>('/plan-packages')
       ]);
       this.products.set(products.filter(p => p.is_active));
-      this.allProducts.set(this.auth.isAdmin() ? await this.api.get<Product[]>('/products', { include_inactive: 1 }) : products);
       this.packages.set(packages.filter(p => p.is_active));
       await this.loadSales();
       this.error.set('');
@@ -525,25 +488,5 @@ export class Pos implements OnInit {
     catch (e) { this.error.set(errorText(e)); }
   }
 
-  editProduct(p: Product) {
-    this.productEditId = p.id;
-    this.productForm = { name: p.name, sku: p.sku ?? '', category: p.category ?? '', price: Number(p.price),
-      cost_price: Number(p.cost_price), stock_qty: Number(p.stock_qty), low_stock_qty: Number(p.low_stock_qty), is_active: p.is_active };
-  }
-  resetProduct() { this.productEditId = null; this.productForm = this.blankProduct(); }
-  async saveProduct() {
-    const f = this.productForm;
-    if (!f.name.trim() || Number(f.price) < 0 || Number(f.stock_qty) < 0) { this.error.set('Enter a product name, selling price and valid stock quantity.'); return; }
-    this.productSaving.set(true);
-    try {
-      const body = { ...f, name: f.name.trim(), sku: f.sku.trim() || null, category: f.category.trim() || null,
-        price: Number(f.price), cost_price: Number(f.cost_price), stock_qty: Number(f.stock_qty), low_stock_qty: Number(f.low_stock_qty) };
-      if (this.productEditId) await this.api.put('/products/' + this.productEditId, body);
-      else await this.api.post('/products', body);
-      this.resetProduct();
-      await this.loadAll();
-      this.error.set('');
-    } catch (e) { this.error.set(errorText(e)); }
-    finally { this.productSaving.set(false); }
-  }
+
 }

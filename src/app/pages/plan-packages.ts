@@ -6,20 +6,22 @@ import { PlanPackage } from '../core/models';
 
 /** Admin: the plans the spa sells, at fixed prices. Staff assign these to customers. */
 import { Confirm } from '../shared/confirm';
+import { PaginationComponent } from '../shared/pagination';
 @Component({
-  selector: 'app-plan-packages', imports: [FormsModule, DecimalPipe],
+  selector: 'app-plan-packages', imports: [FormsModule, DecimalPipe, PaginationComponent],
   template: `
   <div class="page-head"><div><h1>Membership Plans</h1><p>Set up membership plans once; staff assign them to customers at these prices.</p></div></div>
   <div class="card"><h2>Membership plans</h2>
     <p class="hint">The membership plans you sell. Staff can only assign these to customers, at these prices.</p>
     <div class="wrap"><table><tr><th>Package</th><th>Gives</th><th class="num">Price</th><th>Valid for</th><th>Active</th><th></th></tr>
-      @for (k of list(); track k.id) {
+      @for (k of list().slice((page() - 1) * pageSize(), page() * pageSize()); track k.id) {
         <tr><td><b>{{ k.name }}</b></td><td>{{ k.plan_type === 'hours' ? (k.amount | number: '1.0-2') + ' hours' : '₹' + (k.amount | number: '1.0-2') + ' wallet' }}</td>
           <td class="num">₹{{ k.price | number: '1.0-2' }}</td><td>{{ k.validity_days ? k.validity_days + ' days' : 'No expiry' }}</td>
           <td><input #kc type="checkbox" [checked]="k.is_active" (change)="toggle(k, kc)"></td>
           <td><button class="s" (click)="edit(k)">Edit</button></td></tr>
       } @empty { <tr><td colspan="6">No packages yet. Add your first one below.</td></tr> }
     </table></div>
+    <app-pagination [total]="list().length" [page]="page()" [pageSize]="pageSize()" (pageChange)="page.set($event)" (sizeChange)="pageSize.set($event); page.set(1)" />
     <h3 style="margin-top:14px">{{ id() ? 'Edit membership plan' : 'Add membership plan' }}</h3>
     <div class="row">
       <div><label>Name *</label><input [(ngModel)]="f.name" placeholder="e.g. 10 Hours Gold"></div>
@@ -36,11 +38,11 @@ import { Confirm } from '../shared/confirm';
 export class PlanPackages implements OnInit {
   private confirm = inject(Confirm);
   private api = inject(Api);
-  list = signal<PlanPackage[]>([]); id = signal<number | null>(null); msg = signal(''); err = signal(false);
+  list = signal<PlanPackage[]>([]); page = signal(1); pageSize = signal(10); id = signal<number | null>(null); msg = signal(''); err = signal(false);
   f = this.blank();
   blank() { return { name: '', plan_type: 'hours' as 'hours' | 'rupees', amount: null as number | null, price: null as number | null, validity_days: null as number | null, is_active: true }; }
   async ngOnInit() { await this.load(); }
-  async load() { this.list.set(await this.api.get<PlanPackage[]>('/plan-packages')); }
+  async load() { this.list.set(await this.api.get<PlanPackage[]>('/plan-packages')); this.page.set(1); }
   edit(k: PlanPackage) { this.id.set(k.id); this.f = { name: k.name, plan_type: k.plan_type, amount: +k.amount, price: +k.price, validity_days: k.validity_days ?? null, is_active: k.is_active }; }
   reset() { this.id.set(null); this.f = this.blank(); }
   private body(k = this.f) {

@@ -10,7 +10,7 @@ interface TicketMessage { id: number; sender_id: number; sender_role: string; se
 interface Ticket {
   id: number; spa_id: number; spa_name?: string; requester?: string; subject: string; category: string;
   priority: string; status: TicketStatus; resolution?: string | null; created_at: string; updated_at: string;
-  contact_phone?: string | null; contact_email?: string | null; owner_name?: string | null; messages?: TicketMessage[];
+  contact_phone?: string | null; contact_email?: string | null; owner_name?: string | null; owner_phone?: string | null; messages?: TicketMessage[];
 }
 
 @Component({
@@ -94,7 +94,7 @@ interface Ticket {
             </div>
             @if (auth.isSuper()) {
               <div class="contact">
-                @if (selected()!.contact_phone) { <a [href]="'tel:' + selected()!.contact_phone">Call spa</a> }
+                @if (selected()!.contact_phone || selected()!.owner_phone) { <a [href]="'tel:' + (selected()!.contact_phone || selected()!.owner_phone)">Call spa</a> }
                 @if (selected()!.contact_email) { <a [href]="'mailto:' + selected()!.contact_email">Email spa</a> }
               </div>
             }
@@ -102,7 +102,7 @@ interface Ticket {
           @if (auth.isSuper()) {
             <p class="hint" style="margin:10px 0">Spa: <b>{{ selected()!.spa_name }}</b> · Requester: {{ selected()!.requester }}
               @if (selected()!.owner_name) { · Owner: {{ selected()!.owner_name }} }
-              @if (selected()!.contact_phone) { · {{ selected()!.contact_phone }} }
+              @if (selected()!.contact_phone || selected()!.owner_phone) { · {{ selected()!.contact_phone || selected()!.owner_phone }} }
             </p>
             <div class="form-grid" style="margin:12px 0">
               <div><label>Ticket status</label><select [(ngModel)]="editStatus"><option value="open">Open</option><option value="in_progress">In progress</option><option value="waiting_on_user">Waiting on user</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select></div>

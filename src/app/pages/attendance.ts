@@ -11,8 +11,9 @@ const KINDS: Record<string, string> = { leave: 'Leave', sick: 'Sick', absent: 'A
 
 import { exportTable } from '../shared/export';
 import { Confirm } from '../shared/confirm';
+import { PaginationComponent } from '../shared/pagination';
 @Component({
-  selector: 'app-attendance', imports: [DtPipe, SearchSelect, FormsModule],
+  selector: 'app-attendance', imports: [DtPipe, SearchSelect, FormsModule, PaginationComponent],
   template: `
   <div class="page-head"><div><h1>Attendance</h1><p>Mark only the days a therapist is away. Days present = shift days minus absences.</p></div></div>
   <div class="card pop"><h2>Mark absence</h2>
@@ -40,11 +41,12 @@ import { Confirm } from '../shared/confirm';
     <p class="hint">Shift days come from Team &amp; shifts and count up to today. A therapist with no shift assigned shows 0.</p>
     <h2 style="margin-top:14px">Absences this month</h2>
     <div class="wrap"><table><tr><th>Date</th><th>Therapist</th><th>Type</th><th>Note</th><th></th></tr>
-      @for (x of list(); track x.id) {
+      @for (x of list().slice((absencePage() - 1) * absencePageSize(), absencePage() * absencePageSize()); track x.id) {
         <tr><td>{{ x.on_date | dt: 'd' }}</td><td>{{ x.therapist }}</td><td>{{ label(x.kind) }}{{ x.half_day ? ' · half day' : '' }}</td><td>{{ x.note || '—' }}</td>
           <td><button class="s" (click)="remove(x)">Remove</button></td></tr>
       } @empty { <tr><td colspan="5">No absences this month.</td></tr> }
     </table></div>
+    <app-pagination [total]="list().length" [page]="absencePage()" [pageSize]="absencePageSize()" (pageChange)="absencePage.set($event)" (sizeChange)="absencePageSize.set($event); absencePage.set(1)" />
   </div>`,
 })
 export class Attendance implements OnInit {
@@ -53,7 +55,7 @@ export class Attendance implements OnInit {
   private api = inject(Api);
   kinds = Object.entries(KINDS);
   month = today().slice(0, 7);
-  team = signal<Att[]>([]); list = signal<Absence[]>([]); msg = signal(''); err = signal(false);
+  team = signal<Att[]>([]); list = signal<Absence[]>([]); absencePage = signal(1); absencePageSize = signal(10); msg = signal(''); err = signal(false);
   f = this.blank();
   blank() { return { therapist_id: null as number | null, on_date: today(), to_date: '', kind: 'leave', half_day: false, note: '' }; }
   label(k: string) { return KINDS[k] ?? k; }
@@ -61,7 +63,7 @@ export class Attendance implements OnInit {
   async load() {
     try {
       const r = await this.api.get<{ absences: Absence[]; attendance: Att[] }>('/absences', { month: this.month });
-      this.list.set(r.absences); this.team.set(r.attendance);
+      this.list.set(r.absences); this.absencePage.set(1); this.team.set(r.attendance);
     } catch (e) { this.err.set(true); this.msg.set(errorText(e)); }
   }
   async add() {

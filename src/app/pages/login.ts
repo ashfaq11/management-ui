@@ -14,6 +14,7 @@ import { Auth } from '../core/auth';
     <button class="p" [disabled]="busy()">Sign in</button>
     @if (error()) { <div class="msg err">{{ error() }}</div> }
     <p class="hint" style="margin-top:14px;text-align:center">New spa? <a routerLink="/signup">Start a free trial</a></p>
+    <p class="hint" style="margin-top:10px;text-align:center"><a routerLink="/legal">Terms · Privacy · Acceptable Use</a></p>
   </form>`,
 })
 export class Login {

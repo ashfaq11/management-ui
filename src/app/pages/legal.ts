@@ -21,138 +21,63 @@ import { RouterLink } from '@angular/router';
   template: `
   <div class="legal">
     <header class="legal-head">
-      <h1>StudioDesk · Legal &amp; Privacy</h1>
-      <p>Policies for using the StudioDesk spa and wellness business management platform.</p>
-      <p class="muted" style="color:#d7e7e8;margin-top:8px">Last reviewed: 30 November 2026 · India</p>
+      <h1>StudioDesk · Terms &amp; Privacy</h1>
+      <p>Basic terms for using the StudioDesk business management application.</p>
+      <p class="muted" style="color:#d7e7e8;margin-top:8px">India · Effective 30 November 2026</p>
     </header>
-    <div class="notice"><strong>Important:</strong> These are platform policy drafts for operational use, not a legal opinion or a certification of compliance. Before public launch, replace every [bracketed] field, confirm actual vendors, hosting locations, retention settings and business practices, and obtain review by an Indian technology/privacy lawyer.</div>
-    <nav class="legal-nav" aria-label="Legal documents">
-      <a href="#terms">Terms of Service</a><a href="#privacy">Privacy Policy</a><a href="#acceptable-use">Acceptable Use</a>
-      <a href="#data-processing">Data Processing</a><a href="#payments">Payments &amp; Refunds</a><a href="#security">Security</a><a href="#grievance">Grievance</a>
+    <div class="notice"><strong>About the operator:</strong> StudioDesk is currently an early-stage project and is not represented as a registered company, LLP or other incorporated entity. These basic policies identify the service and its intended use; they do not replace legal advice or any registration, tax, consumer-protection or privacy obligations that may apply to the person operating the service.</div>
+    <nav class="legal-nav" aria-label="Policies">
+      <a href="#terms">Terms of Use</a><a href="#privacy">Privacy</a><a href="#use">Acceptable Use</a><a href="#contact">Contact</a>
     </nav>
 
     <article id="terms">
-      <h2>1. Terms of Service</h2>
-      <p>These terms govern access to StudioDesk, a software platform for spa, salon, wellness and appointment-based businesses. The service operator is <strong>[LEGAL ENTITY NAME]</strong>, having its registered office at <strong>[REGISTERED ADDRESS]</strong> (“StudioDesk”, “we”, “us”). “Customer” means the business or individual subscribing to the platform. “Authorised User” means an owner, administrator or staff member whom the Customer permits to use its account.</p>
-      <h3>Account and access</h3>
+      <h2>1. Basic Terms of Use</h2>
+      <p>StudioDesk provides software tools to help spa, salon and wellness businesses manage appointments, customers, staff, memberships, products, point-of-sale transactions and reports. By accessing the application, you agree to use it lawfully and responsibly.</p>
       <ul>
-        <li>The Customer must provide accurate business and account information, keep login credentials confidential, promptly remove access for former staff and notify us of suspected account compromise.</li>
-        <li>The Customer is responsible for activity performed through its accounts and for selecting role-based permissions appropriate to each user.</li>
-        <li>Do not share accounts, bypass access controls, probe or disrupt the service, upload malware, scrape data without permission, or attempt to access another spa's tenant data.</li>
+        <li>Keep your login credentials private and give access only to people who need it for their work.</li>
+        <li>You are responsible for activity performed using your account and for keeping business records you enter accurate.</li>
+        <li>The business using StudioDesk is responsible for its services, staff, prices, customer communications, invoices, taxes, refunds, licences and compliance with laws applicable to its business.</li>
+        <li>Do not misuse the application, access another business's data, interfere with the service or upload unlawful, harmful or malicious content.</li>
+        <li>Features may be updated, unavailable or changed during maintenance. We will take reasonable steps to protect service availability but do not promise uninterrupted or error-free operation.</li>
+        <li>Access may be restricted where necessary for security, unlawful use, non-payment (if applicable) or a serious breach of these terms.</li>
       </ul>
-      <h3>Platform use and availability</h3>
-      <p>StudioDesk provides operational tools such as appointments, customer records, staff management, inventory, POS, memberships, receipts and reports. We may maintain, update or temporarily suspend features for security, maintenance or legal reasons. Unless a separate signed SLA says otherwise, the service is provided on an “as available” basis. We do not guarantee uninterrupted availability, error-free operation or a particular business outcome.</p>
-      <h3>Customer responsibilities</h3>
-      <ul>
-        <li>The Customer must have a lawful basis and provide required notices/consents before entering personal data of customers, employees or other individuals.</li>
-        <li>The Customer must ensure service descriptions, prices, taxes, product claims, appointment terms, refund rules and receipts are accurate and lawful.</li>
-        <li>The Customer remains responsible for professional qualifications, treatment safety, hygiene, consumer complaints, employment obligations, licences and regulatory approvals applicable to its business.</li>
-      </ul>
-      <h3>Fees, suspension and termination</h3>
-      <p>Subscription price, billing cycle, trial period, renewal, taxes and plan limits are those displayed at purchase or agreed in writing. We will provide notice of material price changes before the next affected renewal where reasonably practicable. We may suspend access for non-payment, serious security risk, unlawful use or material breach, giving notice and an opportunity to remedy where appropriate. On termination, the Customer should export required records before access ends; statutory records may need to be retained for the applicable period.</p>
-      <h3>Intellectual property and liability</h3>
-      <p>StudioDesk and its software, design and documentation remain our property or that of our licensors. The Customer retains rights in its business data and grants us a limited licence to host and process it to provide and secure the service. Nothing in these terms excludes liability that cannot lawfully be excluded. To the extent permitted by law, neither party is liable for indirect or consequential loss. Any monetary liability cap must be agreed in the applicable order form and cannot override mandatory law.</p>
-      <h3>Governing law</h3>
-      <p>These terms are governed by the laws of India. Courts at [CITY, STATE] shall have jurisdiction, subject to mandatory consumer and statutory jurisdiction rules. Disputes should first be raised through the grievance contact below.</p>
+      <p>StudioDesk software and branding remain the property of their respective owner. The business retains its rights in the business information it enters. The business permits StudioDesk to host and use that information only as reasonably needed to provide, maintain and secure the application.</p>
+      <p>These terms are governed by the laws of India, subject to rights and remedies that cannot legally be restricted. Nothing here excludes mandatory consumer rights or liability that cannot be excluded by law.</p>
     </article>
 
     <article id="privacy">
-      <h2>2. Privacy Policy</h2>
-      <p>This notice explains how StudioDesk handles personal data in connection with the platform. It applies to website visitors, account owners, authorised users and, where StudioDesk determines the purpose of processing, other individuals who contact us. A spa using StudioDesk is normally responsible for its own customer-facing privacy notice and lawful collection of its customers' information.</p>
-      <h3>Data we may process</h3>
+      <h2>2. Short Privacy Notice</h2>
+      <p>We aim to collect only information reasonably needed to operate StudioDesk. Depending on how the application is used, this may include:</p>
       <ul>
-        <li><strong>Account and business data:</strong> owner/admin name, username, contact details, spa name, address, business profile and subscription records.</li>
-        <li><strong>Customer records entered by a spa:</strong> name, phone/email, appointments, services purchased, membership, POS transactions, receipts, preferences and customer notes.</li>
-        <li><strong>Staff records:</strong> name, contact details, role, shifts, attendance and payroll information entered by the spa.</li>
-        <li><strong>Transaction data:</strong> invoice identifiers, payment status, amounts, payment method references and refund records. Full card numbers, CVV and online banking passwords should not be entered into StudioDesk.</li>
-        <li><strong>Technical data:</strong> IP address, device/browser information, access logs, timestamps, error diagnostics and security events.</li>
-        <li><strong>Support communications:</strong> information included in support requests and correspondence.</li>
+        <li>Account details such as username, name and contact information.</li>
+        <li>Business details such as spa name, address and service information.</li>
+        <li>Records entered by a business, such as customer contact details, appointments, memberships, sales, receipts, staff details and attendance.</li>
+        <li>Basic technical and security information such as login times, device/browser details, error logs and access activity.</li>
       </ul>
-      <h3>Purposes and permitted grounds</h3>
-      <p>We use data to create and administer accounts, provide bookings/POS/reporting features, process subscriptions, respond to support requests, maintain security, prevent fraud, meet legal obligations and enforce contracts. Where consent is the applicable ground, the relevant Data Fiduciary must give a clear notice and obtain valid consent before processing, and provide a practical way to withdraw it. We do not treat acceptance of these platform terms as blanket consent for every use of a spa customer's data.</p>
-      <h3>Roles: StudioDesk and the spa</h3>
-      <p>For account administration, subscription billing, platform security and our own support operations, StudioDesk may determine the purposes and means of processing. For customer, appointment, membership, POS and staff data that a spa uploads, the spa generally decides why the data is collected and how it is used; the spa is typically the Data Fiduciary and StudioDesk acts as its service provider/data processor under its instructions. The actual role depends on the facts and applicable law, not merely this label.</p>
-      <h3>Sharing and transfers</h3>
-      <p>We may disclose limited data to hosting/infrastructure providers, payment processors, email/SMS providers, support vendors and professional advisers only as needed to provide, secure or administer the service. We may disclose information when required by law or valid legal process, or to protect users and the platform. We do not sell personal data. Data may be processed in locations used by our service providers; the operator must publish the actual hosting/transfer locations and assess applicable Indian transfer restrictions before launch.</p>
-      <h3>Retention and deletion</h3>
-      <p>We retain personal data only for the purpose and period justified by the service, contract, security needs and applicable law. On account closure, data should be returned or deleted according to the subscription agreement, subject to backups, dispute holds and statutory retention duties. Financial, tax, employment and security records may need to be retained for legally required periods. The operator must configure and document a data-retention schedule; this policy does not promise immediate deletion from immutable backups.</p>
-      <h3>Your privacy choices and rights</h3>
-      <p>Depending on the applicable law and commencement of the relevant provisions, individuals may have rights to access information, correction, erasure, grievance redressal, withdraw consent and nominate another person. Requests about spa customer records should first be sent to the relevant spa, which controls those records. Requests about StudioDesk account data can be sent to the grievance contact below. We may verify identity before acting and may retain information where law requires it.</p>
-      <h3>Children's data</h3>
-      <p>The platform is intended for business use by adults. Spa operators must not knowingly enter a child's personal data unless they have assessed the applicable law and obtained any verifiable parental consent and safeguards required when the relevant provisions take effect. Do not use the platform to profile or target children.</p>
-      <h3>Cookies and local storage</h3>
-      <p>The application may use session storage or similar technologies to keep a user signed in and remember interface preferences. The operator must update this section if analytics, advertising or additional tracking technologies are enabled, and provide any notice or choice required by law.</p>
+      <p>We use this information to provide the application, maintain accounts, display business records and reports, provide support, protect the service, prevent misuse and meet applicable legal requirements.</p>
+      <p><strong>Business/customer records:</strong> The spa or business using StudioDesk decides what customer and staff information it collects and why. That business is responsible for informing the people concerned and obtaining any consent or other lawful permission required. StudioDesk processes those records to provide the service and should not use them for unrelated purposes.</p>
+      <p><strong>Sharing:</strong> We do not sell personal information. Information may be handled by infrastructure or service providers needed to run the application, or disclosed where required by law. The operator should keep access limited and use service providers with appropriate safeguards.</p>
+      <p><strong>Security:</strong> Reasonable safeguards are intended to protect information from unauthorised access, loss or misuse. No internet service can guarantee absolute security. Users should use strong passwords, protect devices and report suspected account compromise promptly.</p>
+      <p><strong>Retention and deletion:</strong> Information is kept while needed to provide the service, support the business or meet legal/security requirements. A business should export records it needs before closing its account. Requests to access, correct or delete information can be made to the business that entered the information or to the StudioDesk operator for account information. Some records may need to be retained where law requires it.</p>
+      <p><strong>Payment information:</strong> Do not enter card numbers, CVV, UPI PINs, passwords or OTPs into notes or customer fields. Where an external payment provider is used, its own privacy and security terms also apply.</p>
+      <p><strong>Children:</strong> The service is intended for business use. Businesses should avoid entering children's personal information unless they have confirmed the legal requirements and obtained any required parent/guardian permission.</p>
+      <p>We may update this notice when the application or applicable law changes. The latest version will be displayed on this page.</p>
     </article>
 
-    <article id="acceptable-use">
-      <h2>3. Acceptable Use Policy</h2>
-      <p>Users must use StudioDesk only for lawful business operations. You must not:</p>
-      <ul>
-        <li>enter personal data without authority, impersonate another person or misuse customer/staff records;</li>
-        <li>upload unlawful, defamatory, obscene, harassing, discriminatory, infringing or deceptive content;</li>
-        <li>use the service for fraud, money laundering, prohibited goods/services, unlawful medical claims or deceptive marketing;</li>
-        <li>attempt unauthorised access, exploit vulnerabilities, interfere with other tenants, reverse engineer except where law permits, or introduce malicious code;</li>
-        <li>misuse receipts, tax fields, reports or payment records to conceal transactions or evade statutory obligations;</li>
-        <li>send unsolicited bulk messages or use contact details for marketing without the permissions and compliance required by law;</li>
-        <li>export, disclose or sell another person's data without lawful authority.</li>
-      </ul>
-      <p>We may investigate credible reports, restrict access, preserve relevant records and cooperate with lawful authorities. We will take proportionate action and follow applicable legal process.</p>
+    <article id="use">
+      <h2>3. Acceptable Use</h2>
+      <p>Users must not use StudioDesk to commit fraud, evade taxes, send unlawful marketing, misuse personal data, impersonate others, infringe intellectual property, upload malware, probe security controls or access another account or business's information without permission. We may restrict access where there is a reasonable security or legal concern.</p>
     </article>
 
-    <article id="data-processing">
-      <h2>4. Data Processing Addendum (DPA) – operational terms</h2>
-      <p>Where a spa is the Data Fiduciary and StudioDesk processes personal data on its behalf, the parties should execute a written DPA before production use. At minimum it should record:</p>
-      <ul>
-        <li>subject matter, duration, nature and purpose of processing, categories of data and data principals;</li>
-        <li>documented instructions, confidentiality duties and least-privilege access for personnel;</li>
-        <li>technical and organisational safeguards, encryption, access logging, backup and vulnerability management;</li>
-        <li>approved sub-processors, hosting locations, change notification and flow-down obligations;</li>
-        <li>assistance with data-principal requests, security incidents, impact assessments and regulatory inquiries;</li>
-        <li>return/deletion of data at end of service, subject to statutory retention and secure backup expiry;</li>
-        <li>audit information, cooperation, and allocation of incident response responsibilities.</li>
-      </ul>
-      <p class="notice">This page is not a signed DPA. A separate DPA with named sub-processors, hosting regions, service levels and incident contacts must be completed for each enterprise/customer contract where required.</p>
+    <article id="contact">
+      <h2>4. Privacy Requests and Contact</h2>
+      <p>For a privacy question, correction/deletion request or complaint about StudioDesk account information, contact the person or business that provided you access to the application, or use the support/contact channel through which you received the service. Do not send passwords, OTPs, CVVs or other authentication secrets in a support request.</p>
+      <p>For information entered by a spa about its customers or staff, please contact that spa first because it controls those business records. StudioDesk will assist the business as appropriate for records processed on its behalf.</p>
     </article>
 
-    <article id="payments">
-      <h2>5. Payments, cancellations, refunds and consumer terms</h2>
-      <ul>
-        <li>Subscription fees, taxes, billing frequency, trial expiry and renewal conditions must be shown before purchase. The customer should be able to identify the contracting entity and support contact.</li>
-        <li>For spa services, products and memberships, the spa is the seller/service provider and is responsible for displaying its own prices, availability, validity, exclusions, cancellation/no-show rules, refund policy and complaint contact before payment.</li>
-        <li>Refund eligibility is governed by the terms disclosed at purchase and mandatory consumer law. Nothing here removes statutory consumer rights or remedies for defective goods, deficient services, unfair trade practices or misleading representations.</li>
-        <li>Refunds should be returned through the original payment route where practicable and processed within the time stated by the responsible seller/payment provider. StudioDesk is not the merchant of record for a spa's sale unless a separate written agreement expressly says so.</li>
-        <li>Each spa is responsible for determining its GST registration and tax treatment, issuing legally compliant invoices/bills of supply, maintaining books and filing returns. StudioDesk is a recordkeeping tool and does not provide tax advice.</li>
-      </ul>
-      <p>For GST-registered sellers, tax invoices must contain the particulars required by the CGST Act and Rules, including supplier details/GSTIN, serial number, date, description, quantity where applicable, taxable value and tax particulars. Configure the receipt/invoice only after review by the seller's tax adviser.</p>
-    </article>
-
-    <article id="security">
-      <h2>6. Security and incident response</h2>
-      <p>StudioDesk should apply security controls proportionate to the data and risk, including tenant isolation, role-based access, strong password handling, encrypted transport, protected secrets, access/audit logs, backups, patching and controlled production access. Customers must use unique credentials, restrict staff permissions and report suspected compromise promptly.</p>
-      <p>Where a security incident affects customer data, the parties will cooperate to contain, investigate, preserve evidence and make notifications required by applicable law. The operator must maintain an incident-response plan, a CERT-In point of contact and procedures for statutory reporting. CERT-In's 2022 directions include six-hour reporting for specified cyber incidents and a rolling 180-day log-retention requirement for covered entities; applicability and operational implementation must be confirmed for the actual operator and infrastructure.</p>
-      <p>Do not send passwords, OTPs, CVVs or full payment-card data to support. Never use production customer data in test environments unless appropriately authorised and protected.</p>
-    </article>
-
-    <article id="grievance">
-      <h2>7. Grievance redressal and legal contact</h2>
-      <p>For privacy requests, complaints, account concerns or policy questions, contact the designated grievance/privacy contact:</p>
-      <ul>
-        <li><strong>Legal entity:</strong> [LEGAL ENTITY NAME]</li>
-        <li><strong>Grievance Officer / Privacy Contact:</strong> [NAME / DESIGNATION]</li>
-        <li><strong>Email:</strong> [PRIVACY OR GRIEVANCE EMAIL]</li>
-        <li><strong>Postal address:</strong> [REGISTERED OFFICE ADDRESS]</li>
-        <li><strong>Complaint reference:</strong> Include your account/spa identifier, a description of the issue and the remedy requested. Do not include passwords or OTPs.</li>
-      </ul>
-      <p>We will acknowledge and handle complaints within the period required by applicable law and publish the operational response target once the contact owner and process are assigned. If a complaint concerns a spa's use of your data, contact that spa first; StudioDesk will assist the spa where it acts as processor.</p>
-    </article>
-
-    <article id="law">
-      <h2>8. Indian legal framework and commencement note</h2>
-      <p>These policies are designed with reference to applicable Indian law, including the Information Technology Act, 2000 and applicable rules/directions, the Digital Personal Data Protection Act, 2023 and DPDP Rules, 2025, the Consumer Protection Act, 2019 and, where online selling applies, the Consumer Protection (E-Commerce) Rules, 2020, the CGST Act, 2017 and Rules, and other laws relevant to the operator and spa business.</p>
-      <p>The DPDP Act and Rules have staggered commencement under Gazette notifications dated 13 November 2025. As at 30 November 2026, the one-year commencement tranche has begun; the main processing, notice, consent, security and data-principal-rights provisions in the eighteen-month tranche are scheduled to commence on 13 May 2027. The operator should implement these controls ahead of commencement and verify any later amendments/notifications before relying on this date.</p>
-      <p class="muted">Official references: <a href="https://egazette.gov.in/WriteReadData/2025/267647.pdf" target="_blank" rel="noopener">DPDP Act commencement notification G.S.R. 843(E)</a> · <a href="https://egazette.gov.in/WriteReadData/2025/267650.pdf" target="_blank" rel="noopener">DPDP Rules, 2025 G.S.R. 846(E)</a> · <a href="https://www.cert-in.org.in/PDF/CERT-In_Directions_70B_28.04.2022.pdf" target="_blank" rel="noopener">CERT-In Directions</a> · <a href="https://cbic-gst.gov.in/gst-invoice-rules.html" target="_blank" rel="noopener">CBIC GST Invoice Rules</a> · <a href="https://consumeraffairs.gov.in/public/upload/files/E%20commerce%20rules_1732703966.pdf" target="_blank" rel="noopener">Consumer Protection (E-Commerce) Rules</a>.</p>
-    </article>
+    <p class="muted">This is a deliberately short, interim notice for an early-stage service. Indian privacy, information-technology, consumer, tax and other laws may apply even if the operator has not incorporated or registered a company. The operator should confirm the applicable requirements and update this notice as the service, data practices and legal status develop. In particular, check the commencement and requirements of the Digital Personal Data Protection Act, 2023 and DPDP Rules, 2025 before relying on this notice.</p>
     <a class="back" routerLink="/login">← Back to sign in</a>
   </div>`
+
 })
 export class Legal {}

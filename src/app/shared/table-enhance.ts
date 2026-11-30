@@ -7,13 +7,27 @@ const PAGE_SIZES = [10, 25, 50, 100];
 interface State { sortCol: number; dir: 1 | -1; q: string; page: number; size: number; bar?: HTMLElement }
 const states = new WeakMap<HTMLTableElement, State>();
 
-function cellVal(tr: HTMLTableRowElement, i: number) {
-  const t = (tr.cells[i]?.innerText ?? '').trim();
-  const n = t.replace(/[₹,\s]|Rs|hrs?|min/gi, '');
-  if (/^-?\d+(\.\d+)?$/.test(n)) return Number(n);
-  const d = Date.parse(t);
-  if (/\d{4}-\d{2}-\d{2}|\d{1,2} \w{3}/.test(t) && !isNaN(d)) return d;
-  return t.toLowerCase();
+function cellVal(tr: HTMLTableRowElement, i: number): string | number {
+  const cell = tr.cells[i];
+  const raw = (cell?.getAttribute('data-sort') ?? cell?.innerText ?? '').trim();
+  if (!raw) return '';
+  // A raw ISO value supplied by a page is more reliable than its localized display.
+  const iso = raw.match(/^(\\d{4})-(\\d{2})-(\\d{2})(?:[T ](\\d{2}):(\\d{2})(?::(\\d{2}))?)?/);
+  if (iso) return new Date(+iso[1], +iso[2] - 1, +iso[3], +(iso[4] ?? 0), +(iso[5] ?? 0), +(iso[6] ?? 0)).getTime();
+  // Sort clock values numerically (e.g. 9:05 AM before 10:00 AM).
+  const clock = raw.match(/^(\\d{1,2}):(\\d{2})(?::(\\d{2}))?\\s*(AM|PM)?$/i);
+  if (clock) {
+    let hour = +clock[1];
+    const meridiem = (clock[4] ?? '').toUpperCase();
+    if (meridiem === 'AM' && hour === 12) hour = 0;
+    if (meridiem === 'PM' && hour !== 12) hour += 12;
+    return hour * 3600 + +clock[2] * 60 + +(clock[3] ?? 0);
+  }
+  const normalized = raw.replace(/[₹,$,%\\s]|Rs\\.?|hrs?|mins?/gi, '').replace(/,/g, '');
+  if (/^-?\\d+(?:\\.\\d+)?$/.test(normalized)) return Number(normalized);
+  const date = Date.parse(raw);
+  if (/\\d/.test(raw) && !Number.isNaN(date) && /\\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\b|\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4}/i.test(raw)) return date;
+  return raw.toLocaleLowerCase();
 }
 
 function parts(table: HTMLTableElement) {
@@ -35,7 +49,11 @@ function apply(table: HTMLTableElement) {
   if (st.sortCol >= 0) {
     rows = [...data].sort((a, b) => {
       const x = cellVal(a, st.sortCol), y = cellVal(b, st.sortCol);
-      return (x < y ? -1 : x > y ? 1 : 0) * st.dir;
+      // Keep empty values at the bottom in both sort directions.
+      if (x === '' && y !== '') return 1;
+      if (y === '' && x !== '') return -1;
+      if (typeof x === 'number' && typeof y === 'number') return (x - y) * st.dir;
+      return String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' }) * st.dir;
     });
     const parent = data[0]?.parentElement;
     const anchor = data[data.length - 1]?.nextSibling ?? null;

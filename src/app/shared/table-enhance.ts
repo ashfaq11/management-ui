@@ -97,7 +97,7 @@ function enhance(table: HTMLTableElement) {
     bar.innerHTML = `<input class="tsearch" type="search" placeholder="Filter rows…">
       <span class="tsp"></span><select class="tsize">${PAGE_SIZES.map((n) => `<option ${n === 25 ? 'selected' : ''}>${n}</option>`).join('')}</select>
       <span class="tinfo"></span><button type="button" class="s tprev">‹</button><button type="button" class="s tnext">›</button>`;
-    const host = table.closest('.wrap') ?? table;
+    const host = table.closest('.wrap, .table-wrap') ?? table;
     host.parentElement?.insertBefore(bar, host);
     bar.querySelector('.tsearch')!.addEventListener('input', (e) => { st!.q = (e.target as HTMLInputElement).value; st!.page = 1; apply(table); });
     bar.querySelector('.tsize')!.addEventListener('change', (e) => { st!.size = +(e.target as HTMLSelectElement).value; st!.page = 1; apply(table); });
@@ -130,8 +130,8 @@ let busy = false;
 export function startTableEnhancer(root: HTMLElement = document.body) {
   const run = () => {
     busy = true;
-    root.querySelectorAll<HTMLTableElement>('.wrap > table, table.enh').forEach(enhance);
-    root.querySelectorAll<HTMLTableElement>('.wrap > table').forEach(label);
+    root.querySelectorAll<HTMLTableElement>('.wrap > table, .table-wrap > table, table.enh').forEach(enhance);
+    root.querySelectorAll<HTMLTableElement>('.wrap > table, .table-wrap > table').forEach(label);
     // the bar of a table Angular removed goes with it
     root.querySelectorAll<HTMLElement>('.tbar').forEach((b) => { if (!b.nextElementSibling?.querySelector?.('table') && b.nextElementSibling?.tagName !== 'TABLE') b.remove(); });
     setTimeout(() => (busy = false));

@@ -32,6 +32,7 @@ type StatusFilter = 'all' | 'active' | 'inactive';
     td small{display:block;color:var(--mut);font-size:11px;margin-top:3px}
     .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     .product-name{font-weight:700;color:var(--ink)}
+    .stock-low{color:var(--bad)!important;font-weight:700}
     .badge{display:inline-flex;align-items:center;padding:4px 8px;border-radius:99px;font-size:10px;font-weight:700;white-space:nowrap}
     .good{background:var(--acc-soft);color:var(--acc)}
     .warn{background:var(--bad-soft);color:var(--bad)}
@@ -124,7 +125,7 @@ type StatusFilter = 'all' | 'active' | 'inactive';
               <td class="num"><b [class.stock-low]="p.low_stock">{{ p.stock_qty | number:'1.0-3' }}</b><small>Alert at {{ p.low_stock_qty | number:'1.0-3' }}</small></td>
               <td><span class="badge" [class.good]="p.is_active" [class.muted]="!p.is_active">{{ p.is_active ? 'Active' : 'Inactive' }}</span>
                 @if (p.low_stock) { <span class="badge warn" style="margin-top:4px">Low stock</span> }</td>
-              <td><div class="actions"><button class="s" type="button" (click)="edit(p)">Edit</button><button class="s" type="button" (click)="openStock(p)">Stock</button></div></td>
+              <td><div class="actions"><button class="s" type="button" (click)="edit(p)">Edit</button><button class="s" type="button" (click)="openStock(p)">Stock</button><button class="s" type="button" (click)="toggleStatus(p)">{{ p.is_active ? 'Deactivate' : 'Activate' }}</button></div></td>
             </tr>
           } @empty {
             <tr><td colspan="8" class="empty">{{ loading() ? 'Loading products…' : query() || category() !== 'all' || stockFilter() !== 'all' || statusFilter() !== 'all' ? 'No products match these filters.' : 'No products yet. Add your first retail product.' }}</td></tr>

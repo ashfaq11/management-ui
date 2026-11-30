@@ -172,7 +172,15 @@ export class Spas implements OnInit {
     this.busy.set(false);
   }
   async rename(s: Spa) {
-    try { await this.api.put(`/spas/${s.id}`, this.body(s, { name: this.editName.trim() })); this.editId.set(null); await this.load(); }
+    const name = this.editName.trim();
+    if (!name) { this.say('Enter a name.', true); return; }
+    if (name === s.name) { this.editId.set(null); return; }
+    if (!(await this.confirm.ask(`Rename ${s.name}?`, `New name: ${name}\nIt shows on receipts, payslips and every login of this spa.`, 'Rename', false))) return;
+    try {
+      await this.api.put(`/spas/${s.id}`, this.body(s, { name }));
+      if (this.auth.pick()?.id === s.id) this.auth.choose({ id: s.id, name });
+      this.editId.set(null); this.say(`Renamed ${s.name} to ${name}`); await this.load();
+    }
     catch (e) { this.say(errorText(e), true); }
   }
   async toggle(s: Spa) {

@@ -47,7 +47,7 @@ import { PaginationComponent } from '../shared/pagination';
         </div></td></tr>
       }
     }</table></div>
-    <app-pagination [total]="shownTherapists().length" [page]="therapistPage()" [pageSize]="pageSize()" (pageChange)="therapistPage.set($event)" (sizeChange)="pageSize.set($event); therapistPage.set(1)" />
+    <app-pagination [total]="shownTherapists().length" [page]="therapistPage()" [pageSize]="pageSize()" (pageChange)="therapistPage.set($event)" (sizeChange)="pageSize.set($event); therapistPage.set(1); servicePage.set(1)" />
     <h2 style="margin-top:18px" id="tform">{{ tId() ? 'Edit therapist' : 'Add therapist' }}</h2>
     <div class="row">
       <div><label>Name</label><input [(ngModel)]="t.name"></div>
@@ -150,7 +150,7 @@ import { PaginationComponent } from '../shared/pagination';
         <td><input type="checkbox" style="width:auto" #sc [checked]="!!x.is_active" (change)="toggleS(x, sc)"></td>
         <td><button class="s" (click)="editS(x)">Edit</button></td></tr>
     }</table></div>
-    <app-pagination [total]="services().length" [page]="servicePage()" [pageSize]="pageSize()" (pageChange)="servicePage.set($event)" (sizeChange)="pageSize.set($event); servicePage.set(1)" />
+    <app-pagination [total]="services().length" [page]="servicePage()" [pageSize]="pageSize()" (pageChange)="servicePage.set($event)" (sizeChange)="pageSize.set($event); servicePage.set(1); therapistPage.set(1)" />
     <h2 style="margin-top:14px">{{ sId() ? 'Edit service' : 'Add service' }}</h2>
     <div class="row">
       <div><label>Name</label><input [(ngModel)]="s.name"></div>

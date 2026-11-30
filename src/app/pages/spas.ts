@@ -9,8 +9,9 @@ import { Spa } from '../core/models';
 import { SpaProfileForm, blankProfile, profileBody, profileMissing } from '../shared/spa-profile-form';
 
 import { Confirm } from '../shared/confirm';
+import { PaginationComponent } from '../shared/pagination';
 @Component({
-  selector: 'app-spas', imports: [SpaProfileForm, FormsModule, DecimalPipe, DtPipe],
+  selector: 'app-spas', imports: [SpaProfileForm, FormsModule, DecimalPipe, DtPipe, PaginationComponent],
   styles: [`
     .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
     .grid-spas{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
@@ -54,7 +55,7 @@ import { Confirm } from '../shared/confirm';
   @if (msg()) { <div class="msg" [class.err]="err()">{{ msg() }}</div> }
 
   <div class="grid-spas">
-    @for (s of spas(); track s.id) {
+    @for (s of spas().slice((page() - 1) * pageSize(), page() * pageSize()); track s.id) {
       <div class="card spa" [class.off]="!s.is_active">
         <header><span class="ava">{{ s.name.charAt(0).toUpperCase() }}</span>
           <div style="flex:1;min-width:0">
@@ -90,6 +91,7 @@ import { Confirm } from '../shared/confirm';
       </div>
     } @empty { <div class="card"><p class="hint">No accounts yet.</p></div> }
   </div>
+  <app-pagination [total]="spas().length" [page]="page()" [pageSize]="pageSize()" (pageChange)="page.set($event)" (sizeChange)="pageSize.set($event); page.set(1)" />
 
   <div class="card" style="margin-top:16px"><h2>Renewal contact &amp; sign-up</h2>
     <p class="hint">Shown when an account's plan has ended. New accounts can sign up from the login page for a free trial.</p>
@@ -109,7 +111,7 @@ import { Confirm } from '../shared/confirm';
 export class Spas implements OnInit {
   private confirm = inject(Confirm);
   private api = inject(Api); private auth = inject(Auth); private router = inject(Router);
-  spas = signal<Spa[]>([]); msg = signal(''); err = signal(false); busy = signal(false);
+  spas = signal<Spa[]>([]); page = signal(1); pageSize = signal(10); msg = signal(''); err = signal(false); busy = signal(false);
   showNew = signal(false); editId = signal<number | null>(null); editName = '';
   n = this.blankN();
   blankN() { return { name: '', admin_username: '', admin_password: '', plan_start: new Date().toISOString().slice(0, 10), plan_end: '' }; }
@@ -150,7 +152,7 @@ export class Spas implements OnInit {
 
   async ngOnInit() { await this.load(); }
   async load() {
-    this.spas.set(await this.api.get<Spa[]>('/spas'));
+    this.spas.set(await this.api.get<Spa[]>('/spas')); this.page.set(1);
     try { const c = await this.api.get<typeof this.pc>('/platform/contact'); this.pc = { ...this.pc, ...Object.fromEntries(Object.entries(c).filter(([, v]) => v !== null)) }; } catch { /* ignore */ }
   }
   private say(t: string, e = false) { this.msg.set(t); this.err.set(e); }

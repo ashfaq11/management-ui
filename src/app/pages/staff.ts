@@ -18,8 +18,9 @@ const mask = (v?: string) => (v ? (v.length > 4 ? '•••• ' + v.slice(-4) 
 const blankS = () => ({ name: '', price: 0, duration_min: 60 });
 
 import { Confirm } from '../shared/confirm';
+import { PaginationComponent } from '../shared/pagination';
 @Component({
-  selector: 'app-staff', imports: [SearchSelect, FormsModule, DecimalPipe, Bonuses],
+  selector: 'app-staff', imports: [PaginationComponent, SearchSelect, FormsModule, DecimalPipe, Bonuses],
   styles: [`
     .shift-intro{color:var(--mut);margin:-4px 0 16px;max-width:720px;line-height:1.5}
     .shift-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
@@ -31,9 +32,9 @@ import { Confirm } from '../shared/confirm';
   @if (!svc) {
   <div class="page-head"><div><h1>Therapists</h1><p>Your team, their profiles, shifts and extra incentives.</p></div></div>
   <div class="card"><h2>Therapists</h2>
-    <input style="max-width:320px;margin-bottom:10px" placeholder="Search therapists by name, phone or speciality" [ngModel]="tq()" (ngModelChange)="tq.set($event)">
+    <input style="max-width:320px;margin-bottom:10px" placeholder="Search therapists by name, phone or speciality" [ngModel]="tq()" (ngModelChange)="tq.set($event); therapistPage.set(1)">
     <div class="wrap"><table><tr><th>Name</th><th>Phone</th><th>Specialities</th><th class="num">Fixed salary</th><th class="num">Incentive %</th><th>Active</th><th></th></tr>
-    @for (t of shownTherapists(); track t.id) {
+    @for (t of shownTherapists().slice((therapistPage() - 1) * pageSize(), therapistPage() * pageSize()); track t.id) {
       <tr [class.open]="viewId() === t.id"><td><button class="link" (click)="viewId.set(viewId() === t.id ? null : t.id)">{{ t.name }}</button></td>
         <td>{{ t.phone }}</td><td>{{ t.specialities }}</td>
         <td class="num">{{ t.fixed_salary | number: '1.2-2' }}</td><td class="num">{{ t.incentive_percent }}</td>
@@ -46,6 +47,7 @@ import { Confirm } from '../shared/confirm';
         </div></td></tr>
       }
     }</table></div>
+    <app-pagination [total]="shownTherapists().length" [page]="therapistPage()" [pageSize]="pageSize()" (pageChange)="therapistPage.set($event)" (sizeChange)="pageSize.set($event); therapistPage.set(1)" />
     <h2 style="margin-top:18px" id="tform">{{ tId() ? 'Edit therapist' : 'Add therapist' }}</h2>
     <div class="row">
       <div><label>Name</label><input [(ngModel)]="t.name"></div>
@@ -143,11 +145,12 @@ import { Confirm } from '../shared/confirm';
   <div class="page-head"><div><h1>Services</h1><p>The treatments you offer, with price and duration.</p></div></div>
   <div class="card"><h2>Services</h2>
     <div class="wrap"><table><tr><th>Name</th><th class="num">Price</th><th class="num">Minutes</th><th>Active</th><th></th></tr>
-    @for (x of services(); track x.id) {
+    @for (x of services().slice((servicePage() - 1) * pageSize(), servicePage() * pageSize()); track x.id) {
       <tr><td>{{ x.name }}</td><td class="num">{{ x.price | number: '1.2-2' }}</td><td class="num">{{ x.duration_min }}</td>
         <td><input type="checkbox" style="width:auto" #sc [checked]="!!x.is_active" (change)="toggleS(x, sc)"></td>
         <td><button class="s" (click)="editS(x)">Edit</button></td></tr>
     }</table></div>
+    <app-pagination [total]="services().length" [page]="servicePage()" [pageSize]="pageSize()" (pageChange)="servicePage.set($event)" (sizeChange)="pageSize.set($event); servicePage.set(1)" />
     <h2 style="margin-top:14px">{{ sId() ? 'Edit service' : 'Add service' }}</h2>
     <div class="row">
       <div><label>Name</label><input [(ngModel)]="s.name"></div>
@@ -169,7 +172,7 @@ export class Staff implements OnInit {
   private api = inject(Api);
   /** /services shows only the services card; /staff the therapists side. */
   svc = inject(ActivatedRoute).snapshot.data['section'] === 'services';
-  therapists = signal<Therapist[]>([]); services = signal<Service[]>([]);
+  therapists = signal<Therapist[]>([]); services = signal<Service[]>([]); therapistPage = signal(1); servicePage = signal(1); pageSize = signal(10);
   shifts = signal<Shift[]>([]); assignments = signal<ShiftAssignment[]>([]);
   shiftId = signal<number | null>(null);
   shiftMsg = signal(''); shiftErr = signal(false); shiftLoadError = signal(false);
@@ -194,7 +197,7 @@ export class Staff implements OnInit {
   async reload() {
     const [t, s] = await Promise.all([
       this.api.get<Therapist[]>('/therapists'), this.api.get<Service[]>('/services')]);
-    this.therapists.set(t); this.services.set(s);
+    this.therapists.set(t); this.services.set(s); this.therapistPage.set(1); this.servicePage.set(1);
     try {
       const [sh, a] = await Promise.all([
         this.api.get<Shift[]>('/shifts'), this.api.get<ShiftAssignment[]>('/shift-assignments')]);

@@ -85,10 +85,10 @@ interface ShiftReport {
         <option value="plan">Paid from plan</option><option value="unpaid">Unpaid</option>
       </select></div>
   </div></details>
-  <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <button class="p" (click)="download('pdf')" [disabled]="busy()">{{ busy() ? 'Preparing...' : 'Download PDF' }}</button>
-    <button class="p" (click)="download('xlsx')" [disabled]="busy()" style="background:var(--gold)">Export to Excel</button>
-    @if (filtered()) { <button class="s" style="margin-top:14px" (click)="clear()">Clear filters</button> }
+  <div class="report-export-actions" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;margin:0 0 14px">
+    <button class="p" style="margin:0;white-space:nowrap;flex:0 0 auto" (click)="download('pdf')" [disabled]="busy()">{{ busy() ? 'Preparing...' : 'Download PDF' }}</button>
+    <button class="p" style="background:var(--gold);margin:0;white-space:nowrap;flex:0 0 auto" (click)="download('xlsx')" [disabled]="busy()">Export to Excel</button>
+    @if (filtered()) { <button class="s" style="margin:0;white-space:nowrap;flex:0 0 auto" (click)="clear()">Clear filters</button> }
   </div>
   @if (err()) { <div class="msg err">{{ err() }}</div> }
   @if ((tab === 'revenue' || tab === 'visits') && sum(); as s) {

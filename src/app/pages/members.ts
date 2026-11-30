@@ -3,13 +3,14 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DtPipe } from '../shared/dt.pipe';
 import { RouterLink } from '@angular/router';
+import { PaginationComponent } from '../shared/pagination';
 import { Api, errorText } from '../core/api';
 
 type Row = (string | number | null)[];
 
 /** Every customer's membership plans: what they bought, used, have left, payment and expiry. */
 @Component({
-  selector: 'app-members', imports: [DtPipe, FormsModule, RouterLink],
+  selector: 'app-members', imports: [DtPipe, FormsModule, RouterLink, PaginationComponent],
   template: `
   <div class="page-head"><div><h1>Customer Memberships</h1><p>Customers and the membership plans they have opted for.</p></div></div>
   <div class="figs">
@@ -21,8 +22,8 @@ type Row = (string | number | null)[];
   </div>
   <div class="card">
     <div class="row" style="align-items:flex-end">
-      <div style="flex:2"><label>Search</label><input [ngModel]="q()" (ngModelChange)="q.set($event)" placeholder="Customer, plan…"></div>
-      <div style="flex:0 0 200px"><label>Show</label><select [ngModel]="show()" (ngModelChange)="show.set($event)">
+      <div style="flex:2"><label>Search</label><input [ngModel]="q()" (ngModelChange)="q.set($event); page.set(1)" placeholder="Customer, plan…"></div>
+      <div style="flex:0 0 200px"><label>Show</label><select [ngModel]="show()" (ngModelChange)="show.set($event); page.set(1)">
         <option value="all">All plans</option><option value="active">Active</option><option value="pending">Payment pending</option>
         <option value="ended">Expired / used up</option><option value="low">Low balance</option></select></div>
       <div style="flex:0 0 auto;display:flex;gap:8px"><button class="p" style="margin:0" (click)="file('pdf')">Download PDF</button>
@@ -31,7 +32,7 @@ type Row = (string | number | null)[];
     @if (err()) { <div class="msg err">{{ err() }}</div> }
     <div class="wrap" style="margin-top:10px"><table>
       <tr><th>Customer</th><th>Membership</th><th>Purchased</th><th class="num">Bought</th><th class="num">Used</th><th class="num">Left</th><th class="num">Price</th><th>Payment</th><th>Expires</th><th>Status</th><th></th></tr>
-      @for (r of shown(); track $index) {
+      @for (r of shown().slice((page() - 1) * pageSize(), page() * pageSize()); track $index) {
         <tr><td><b>{{ r[0] }}</b></td><td>{{ r[1] }}</td><td>{{ r[10] | dt: 'd' }}</td><td class="num">{{ unit(r, 3) }}</td><td class="num">{{ unit(r, 4) }}</td>
           <td class="num"><b>{{ unit(r, 5) }}</b></td><td class="num">₹{{ n(r[6]).toLocaleString('en-IN') }}</td>
           <td>@if (r[7] === 'Pending') { <span class="badge" style="background:var(--gold-soft);color:var(--gold)">Pending</span> }
@@ -45,12 +46,13 @@ type Row = (string | number | null)[];
             style="display:inline-block;padding:3px 9px;border-radius:99px;background:#25d366;color:#fff;font-size:12px;font-weight:600;text-decoration:none">WhatsApp offer</a> }</td></tr>
       } @empty { <tr><td colspan="11">No members match.</td></tr> }
     </table></div>
+    <app-pagination [total]="shown().length" [page]="page()" [pageSize]="pageSize()" (pageChange)="page.set($event)" (sizeChange)="pageSize.set($event); page.set(1)" />
     <p class="hint">To add or top up a membership, open the customer from <a routerLink="/customers">Customers</a>.</p>
   </div>`,
 })
 export class Members implements OnInit {
   private api = inject(Api); private waT = inject(Wa);
-  rows = signal<Row[]>([]); err = signal(''); q = signal(''); show = signal('all');
+  rows = signal<Row[]>([]); err = signal(''); q = signal(''); show = signal('all'); page = signal(1); pageSize = signal(10);
   private today = new Date().toISOString().slice(0, 10);
   n(v: unknown) { return Number(v ?? 0); }
   unit(r: Row, i: number) { return r[2] === 'hours' ? `${this.n(r[i])} hrs` : `₹${this.n(r[i]).toLocaleString('en-IN')}`; }

@@ -18,7 +18,7 @@ type Row = (string | number | null)[];
     <div class="fig blue"><span>Active plans</span><b>{{ active() }}</b><small>balance left, not expired</small></div>
     <div class="fig amber"><span>Payment pending</span><b>{{ pending() }}</b><small>plans not paid yet</small></div>
     <div class="fig red"><span>Expired / used up</span><b>{{ ended() }}</b><small>can be renewed</small></div>
-    <div class="fig amber" style="cursor:pointer" (click)="show.set('low')"><span>Low balance</span><b>{{ low() }}</b><small>offer a top-up</small></div>
+    <div class="fig amber" style="cursor:pointer" (click)="show.set('low'); page.set(1)"><span>Low balance</span><b>{{ low() }}</b><small>offer a top-up</small></div>
   </div>
   <div class="card">
     <div class="row" style="align-items:flex-end">

@@ -85,7 +85,7 @@ interface ShiftReport {
         <option value="plan">Paid from plan</option><option value="unpaid">Unpaid</option>
       </select></div>
   </div></details>
-  <div class="report-export-actions" style="display:flex;align-items:center;column-gap:16px;row-gap:12px;flex-wrap:wrap;min-width:0;margin:0 0 14px">
+  <div class="report-export-actions" style="display:flex;align-items:center;column-gap:16px;row-gap:12px;flex-wrap:wrap;min-width:0;margin:0 0 22px">
     <button class="p" style="margin:0;white-space:nowrap;flex:0 0 auto" (click)="download('pdf')" [disabled]="busy()">{{ busy() ? 'Preparing...' : 'Download PDF' }}</button>
     <button class="p" style="background:var(--gold);margin:0;white-space:nowrap;flex:0 0 auto" (click)="download('xlsx')" [disabled]="busy()">Export to Excel</button>
     @if (filtered()) { <button class="s" style="margin:0;white-space:nowrap;flex:0 0 auto" (click)="clear()">Clear filters</button> }

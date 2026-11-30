@@ -44,7 +44,7 @@ interface Ticket {
   template: `
     <div class="page-head">
       <div><h1>{{ auth.isSuper() ? 'Support desk' : 'Support' }}</h1>
-        <p>{{ auth.isSuper() ? 'Review spa requests, contact customers and manage resolutions.' : 'Raise a request and follow every response from the StudioDesk support team.' }}</p></div>
+        <p>{{ auth.isSuper() ? 'Review spa requests, contact spa teams and manage resolutions.' : 'Raise a request and follow every response from the StudioDesk support team.' }}</p></div>
       @if (!auth.isSuper()) { <button class="p" type="button" (click)="newTicket.set(!newTicket())">{{ newTicket() ? 'Cancel' : '+ Raise ticket' }}</button> }
     </div>
 

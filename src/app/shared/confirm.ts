@@ -1,4 +1,4 @@
-import { Component, Injectable, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, Injectable, effect, inject, signal, viewChild } from '@angular/core';
 
 interface Ask { title: string; detail?: string; ok: string; danger: boolean; resolve: (v: boolean) => void; }
 
@@ -7,6 +7,7 @@ interface Ask { title: string; detail?: string; ok: string; danger: boolean; res
 export class Confirm {
   current = signal<Ask | null>(null);
   ask(title: string, detail = '', ok = 'Yes, continue', danger = false): Promise<boolean> {
+    this.current()?.resolve(false); // a newer question replaces an unanswered one
     return new Promise((resolve) => this.current.set({ title, detail, ok, danger, resolve }));
   }
   close(v: boolean) { this.current()?.resolve(v); this.current.set(null); }
@@ -21,13 +22,49 @@ export class Confirm {
     .acts{display:flex;gap:8px;justify-content:flex-end}.acts .p{margin:0}.danger{background:var(--bad)!important}`],
   template: `
   @if (c.current(); as a) {
-    <div class="scrim" (click)="c.close(false)" (keydown.escape)="c.close(false)">
-      <div class="box" role="alertdialog" aria-modal="true" (click)="$event.stopPropagation()">
-        <h3>{{ a.title }}</h3>@if (a.detail) { <p>{{ a.detail }}</p> }
-        <div class="acts"><button class="s" (click)="c.close(false)">Cancel</button>
-          <button class="p" [class.danger]="a.danger" (click)="c.close(true)" autofocus>{{ a.ok }}</button></div>
+    <div class="scrim" (click)="c.close(false)">
+      <div #box class="box" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title"
+           [attr.aria-describedby]="a.detail ? 'confirm-detail' : null" (click)="$event.stopPropagation()">
+        <h3 id="confirm-title">{{ a.title }}</h3>@if (a.detail) { <p id="confirm-detail">{{ a.detail }}</p> }
+        <div class="acts"><button type="button" class="s" (click)="c.close(false)">Cancel</button>
+          <button #okBtn type="button" class="p" [class.danger]="a.danger" (click)="c.close(true)">{{ a.ok }}</button></div>
       </div>
     </div>
   }`,
 })
-export class ConfirmHost { c = inject(Confirm); }
+export class ConfirmHost {
+  c = inject(Confirm);
+  private box = viewChild<ElementRef<HTMLElement>>('box');
+  private okBtn = viewChild<ElementRef<HTMLButtonElement>>('okBtn');
+  private opener: HTMLElement | null = null;
+
+  constructor() {
+    // Move focus into the dialog when it opens (`autofocus` does not work on elements Angular adds later),
+    // and give it back to whatever opened it when it closes.
+    effect(() => {
+      const open = !!this.c.current();
+      const ok = this.okBtn();
+      if (open && ok) {
+        if (!this.opener) this.opener = document.activeElement as HTMLElement | null;
+        queueMicrotask(() => ok.nativeElement.focus());
+      } else if (!open && this.opener) {
+        const back = this.opener; this.opener = null;
+        queueMicrotask(() => back.isConnected && back.focus());
+      }
+    });
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onKey(e: KeyboardEvent) {
+    if (!this.c.current()) return;
+    if (e.key === 'Escape') { e.preventDefault(); this.c.close(false); return; }
+    if (e.key !== 'Tab') return;
+    // keep Tab inside the dialog
+    const items = Array.from(this.box()?.nativeElement.querySelectorAll<HTMLElement>('button') ?? []);
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1];
+    const inside = items.includes(document.activeElement as HTMLElement);
+    if (e.shiftKey && (document.activeElement === first || !inside)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (document.activeElement === last || !inside)) { e.preventDefault(); first.focus(); }
+  }
+}

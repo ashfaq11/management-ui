@@ -59,21 +59,21 @@ export class Bonuses implements OnInit {
   }
 
   async add() {
-    if (!(await this.confirm.ask('Add this extra incentive?', '', 'Add', false))) return;
+    const tid = this.f.therapist_id ?? this.therapists().find((t) => t.is_active)?.id;
+    if (!tid) { this.say('Pick a therapist', true); return; }
+    if (!this.f.amount || this.f.amount <= 0) { this.say('Enter an amount', true); return; }
+    const who = this.therapists().find((t) => t.id === tid)?.name ?? 'therapist';
+    if (!(await this.confirm.ask('Add this extra incentive?', `₹${this.f.amount} for ${who} on ${fmtDt(this.f.on_date, 'd')}`, 'Add', false))) return;
     try {
-      const tid = this.f.therapist_id ?? this.therapists().find((t) => t.is_active)?.id;
-      if (!tid) throw new Error('Pick a therapist');
-      if (!this.f.amount || this.f.amount <= 0) throw new Error('Enter an amount');
       await this.api.post('/bonuses', { therapist_id: tid, on_date: this.f.on_date, amount: this.f.amount, note: this.f.note || null });
-      this.say('Added'); this.month = this.f.on_date.slice(0, 7); this.f = { ...this.f, amount: null, note: '' };
+      this.say(`Added ₹${this.f.amount} incentive for ${who}`); this.month = this.f.on_date.slice(0, 7); this.f = { ...this.f, amount: null, note: '' };
       await this.load();
     } catch (e) { this.say(errorText(e), true); }
   }
 
   async remove(b: Bonus) {
-    if (!(await this.confirm.ask('Delete this extra incentive?', '', 'Delete', true))) return;
-    if (!confirm(`Remove Rs ${b.amount} for ${b.therapist} on ${fmtDt(b.on_date, 'd')}?`)) return;
-    try { await this.api.delete(`/bonuses/${b.id}`); await this.load(); } catch (e) { this.say(errorText(e), true); }
+    if (!(await this.confirm.ask('Delete this extra incentive?', `₹${b.amount} for ${b.therapist} on ${fmtDt(b.on_date, 'd')}`, 'Delete', true))) return;
+    try { await this.api.delete(`/bonuses/${b.id}`); this.say(`Deleted ₹${b.amount} incentive for ${b.therapist}`); await this.load(); } catch (e) { this.say(errorText(e), true); }
   }
 
   private say(t: string, err = false) { this.msg.set(t); this.isErr.set(err); }

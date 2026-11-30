@@ -96,8 +96,8 @@ export class Expenses implements OnInit {
   private say(t: string, e = false) { this.msg.set(t); this.err.set(e); }
 
   async add() {
-    if (!(await this.confirm.ask(this.editId() ? 'Save expense changes?' : 'Add this expense?', `₹${this.f.amount ?? ''} · ${this.f.note}`, 'Save', false))) return;
     if (!(Number(this.f.amount) > 0) || !this.f.note.trim()) { this.say('Enter the amount and the reason.', true); return; }
+    if (!(await this.confirm.ask(this.editId() ? 'Save expense changes?' : 'Add this expense?', `₹${this.f.amount ?? ''} · ${this.f.note}`, 'Save', false))) return;
     this.busy.set(true);
     try {
       const body = { ...this.f, amount: Number(this.f.amount), note: this.f.note.trim() };
@@ -124,8 +124,8 @@ export class Expenses implements OnInit {
   }
   resetR() { this.rId.set(null); this.rEnds = null; this.r = this.blankR(); }
   async saveR() {
-    if (!(await this.confirm.ask('Save this regular monthly expense?', '', 'Save', false))) return;
     if (!this.r.name.trim() || !(Number(this.r.amount) > 0)) { this.say('Enter a name and a monthly amount.', true); return; }
+    if (!(await this.confirm.ask('Save this regular monthly expense?', `${this.r.name.trim()} · ₹${Number(this.r.amount)} a month`, 'Save', false))) return;
     try {
       const body = { ...this.r, name: this.r.name.trim(), amount: Number(this.r.amount), ends_on: this.rEnds };
       const id = this.rId();
@@ -134,6 +134,7 @@ export class Expenses implements OnInit {
     } catch (e) { this.say(errorText(e), true); }
   }
   async stopR(x: Regular) {
+    if (!(await this.confirm.ask(`Stop ${x.name}?`, `₹${x.amount} a month stops from today. Past months keep it.`, 'Stop expense', true))) return;
     const end = today();
     try {
       await this.api.put(`/expenses/recurring/${x.id}`, { ...x, ends_on: end < x.starts_on ? x.starts_on : end });

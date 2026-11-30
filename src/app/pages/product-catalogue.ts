@@ -253,6 +253,9 @@ export class ProductCatalogue implements OnInit {
       this.notice.set('');
       return;
     }
+    const after = +(Number(p.stock_qty) + delta).toFixed(3);
+    if (!(await this.confirm.ask(`${delta > 0 ? 'Add' : 'Remove'} ${Math.abs(delta)} ${p.name}?`,
+      `Stock ${Number(p.stock_qty)} → ${after}\nReason: ${this.stockReason.trim()}`, delta > 0 ? 'Add stock' : 'Remove stock', delta < 0))) return;
     this.stockSaving.set(true);
     try {
       await this.api.post('/products/' + p.id + '/stock', { quantity_delta: delta, reason: this.stockReason.trim() });

@@ -18,6 +18,7 @@ const mask = (v?: string) => (v ? (v.length > 4 ? '•••• ' + v.slice(-4) 
 const blankS = () => ({ name: '', price: 0, duration_min: 60 });
 
 import { Confirm } from '../shared/confirm';
+import { Toast } from '../shared/toast';
 import { PaginationComponent } from '../shared/pagination';
 @Component({
   selector: 'app-staff', imports: [PaginationComponent, SearchSelect, FormsModule, DecimalPipe, Bonuses],
@@ -168,6 +169,7 @@ import { PaginationComponent } from '../shared/pagination';
 })
 export class Staff implements OnInit {
   private confirm = inject(Confirm);
+  private toast = inject(Toast);
   tOpts = computed(() => therapistOptions(this.therapists()));
   private api = inject(Api);
   /** /services shows only the services card; /staff the therapists side. */
@@ -230,12 +232,16 @@ export class Staff implements OnInit {
       if (body['bank_ifsc']) body['bank_ifsc'] = String(body['bank_ifsc']).toUpperCase();
       const id = this.tId();
       if (id) await this.api.put(`/therapists/${id}`, body); else await this.api.post('/therapists', body);
+      this.toast.ok(id ? `Saved ${this.t.name}` : `Added therapist ${this.t.name}`);
       this.resetT(); this.tm.set(''); await this.reload();
     } catch (e) { this.tm.set(errorText(e)); }
   }
   async toggleT(x: Therapist, el?: HTMLInputElement) {
     if (!(await this.confirm.ask(`${x.is_active ? 'Deactivate' : 'Activate'} ${x.name}?`, '', 'Yes', x.is_active))) { if (el) el.checked = !!x.is_active; await this.reload(); return; }
-    try { await this.api.put(`/therapists/${x.id}`, { ...x, is_active: !x.is_active }); } catch (e) { this.tm.set(errorText(e)); }
+    try {
+      await this.api.put(`/therapists/${x.id}`, { ...x, is_active: !x.is_active });
+      this.toast.ok(`${x.name} ${x.is_active ? 'deactivated' : 'activated'}`);
+    } catch (e) { this.tm.set(errorText(e)); }
     await this.reload();
   }
 
@@ -306,12 +312,16 @@ export class Staff implements OnInit {
       const body = { ...this.s, is_active: this.sActive };
       const id = this.sId();
       if (id) await this.api.put(`/services/${id}`, body); else await this.api.post('/services', body);
+      this.toast.ok(id ? `Saved ${this.s.name}` : `Added service ${this.s.name}`);
       this.resetS(); this.sm.set(''); await this.reload();
     } catch (e) { this.sm.set(errorText(e)); }
   }
   async toggleS(x: Service, el?: HTMLInputElement) {
     if (!(await this.confirm.ask(`${x.is_active ? 'Hide' : 'Show'} ${x.name}?`, '', 'Yes', false))) { if (el) el.checked = !!x.is_active; await this.reload(); return; }
-    try { await this.api.put(`/services/${x.id}`, { ...x, is_active: !x.is_active }); } catch (e) { this.sm.set(errorText(e)); }
+    try {
+      await this.api.put(`/services/${x.id}`, { ...x, is_active: !x.is_active });
+      this.toast.ok(`${x.name} is now ${x.is_active ? 'hidden from booking' : 'available for booking'}`);
+    } catch (e) { this.sm.set(errorText(e)); }
     await this.reload();
   }
 }

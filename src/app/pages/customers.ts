@@ -13,6 +13,7 @@ type Edit = { name: string; phone: string; email: string; gender: string; dob: s
 
 import { Router, RouterLink } from '@angular/router';
 import { Confirm } from '../shared/confirm';
+import { Toast } from '../shared/toast';
 import { exportTable } from '../shared/export';
 type PastRow = { used_on: string; amount: number | null; note: string; time: string; therapist_id: number | null; service_id: number | null };
 type PastVisitDraft = { on_date: string; time: string; therapist_id: number | null; service_id: number | null; duration_min: number | null; price: number | null; notes: string };
@@ -294,6 +295,7 @@ type Hist = { id: number; created_at: string; plan: string; service: string; amo
 })
 export class Customers implements OnInit {
   private confirm = inject(Confirm);
+  private toast = inject(Toast);
   private router = inject(Router);
   bookingCustomerId = signal<number | null>(null);
   pastVisitsOpen = false;
@@ -614,6 +616,9 @@ export class Customers implements OnInit {
     if (!p.name.trim() || !(Number(p.amount) > 0)) {
       this.planErr.set(true); this.planMsg.set('Enter a plan name and an amount greater than zero.'); return;
     }
+    const unit = p.plan_type === 'hours' ? `${Number(p.amount)} hours` : `₹${Number(p.amount)}`;
+    const paid = p.price_paid === null || String(p.price_paid) === '' ? '' : ` · price ₹${Number(p.price_paid)}`;
+    if (!(await this.confirm.ask(`Add membership "${p.name.trim()}"?`, `${unit}${paid}`, 'Add membership', false))) return;
     try {
       await this.api.post('/customers/' + id + '/plans', {
         name: p.name.trim(), plan_type: p.plan_type, amount: Number(p.amount),
@@ -664,6 +669,7 @@ export class Customers implements OnInit {
       await this.api.put(`/customers/${id}`, { name: f.name.trim(), phone: f.phone.trim(), email: f.email || null,
         gender: f.gender || null, dob: f.dob || null, address: f.address || null, notes: f.notes || null,
         preferred_payment_method: f.preferred_payment_method || null });
+      this.toast.ok(`Saved ${f.name.trim()}'s details`);
       await this.open(id); await this.load();
     } catch (e) { this.formErr.set(errorText(e)); }
   }

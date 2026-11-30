@@ -9,6 +9,7 @@ import { today } from '../core/util';
 
 import { exportTable } from '../shared/export';
 import { Confirm } from '../shared/confirm';
+import { Toast } from '../shared/toast';
 import { PaginationComponent } from '../shared/pagination';
 @Component({
   selector: 'app-payments', imports: [DtPipe, FormsModule, DecimalPipe, PaginationComponent],
@@ -80,6 +81,7 @@ import { PaginationComponent } from '../shared/pagination';
 })
 export class Payments implements OnInit {
   private confirm = inject(Confirm);
+  private toast = inject(Toast);
   private api = inject(Api);
   auth = inject(Auth);
   day = today();
@@ -136,11 +138,18 @@ export class Payments implements OnInit {
   }
 
   async refund(p: Payment) {
-    if (!(await this.confirm.ask('Refund this payment?', 'This cannot be undone from here.', 'Refund', true))) return;
+    const amount = Number(this.refundAmount);
+    const max = Number(p.amount) - Number(p.refunded_amount);
+    if (!(amount > 0)) { this.error.set('Enter a refund amount greater than zero.'); return; }
+    if (amount > max + 1e-9) { this.error.set(`You can refund at most ₹${max.toFixed(2)} on this payment.`); return; }
+    this.error.set('');
+    const detail = `₹${amount.toFixed(2)} back to ${p.customer} by ${this.methodName(p.method)}`
+      + (this.refundReason.trim() ? `\nReason: ${this.refundReason.trim()}` : '') + '\nThis cannot be undone from here.';
+    if (!(await this.confirm.ask(`Refund ₹${amount.toFixed(2)}?`, detail, `Refund ₹${amount.toFixed(2)}`, true))) return;
     try {
-      if (!(Number(this.refundAmount)>0)) throw new Error('Enter a refund amount greater than zero.');
-      await this.api.post('/payments/'+p.id+'/refunds',{amount:Number(this.refundAmount),reason:this.refundReason.trim()||null});
+      await this.api.post('/payments/'+p.id+'/refunds',{amount,reason:this.refundReason.trim()||null});
       this.refundId.set(null);
+      this.toast.ok(`Refunded ₹${amount.toFixed(2)} to ${p.customer}`);
       await this.load();
     } catch (e) { this.error.set(errorText(e)); }
   }

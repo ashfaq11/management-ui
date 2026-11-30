@@ -65,6 +65,11 @@ tr:hover td{background:var(--acc-soft)}
 .wrap>p{margin:0;padding:14px;color:var(--mut)}
 
 /* ---- page polish ---- */
+/* loading placeholder (dashboard and any page that waits for data) */
+.skeleton{min-height:96px;border-radius:17px;border:1px solid var(--line);background:linear-gradient(90deg,var(--line) 25%,var(--bg) 50%,var(--line) 75%);
+  background-size:200% 100%;animation:shimmer 1.2s linear infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.skeleton{animation:none}}
 @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .card{animation:rise .22s ease-out;transition:box-shadow .2s,transform .2s}
 .card.spa:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(31,42,39,.06),0 14px 30px rgba(31,42,39,.1)}

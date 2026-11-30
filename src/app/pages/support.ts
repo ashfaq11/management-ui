@@ -4,6 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { Api, errorText } from '../core/api';
 import { Auth } from '../core/auth';
 import { PaginationComponent } from '../shared/pagination';
+import { Confirm } from '../shared/confirm';
+import { Toast } from '../shared/toast';
+
+const STATUS_NAME: Record<TicketStatus, string> = {
+  open: 'Open', in_progress: 'In progress', waiting_on_user: 'Waiting on user', resolved: 'Resolved', closed: 'Closed',
+};
 
 type TicketStatus = 'open' | 'in_progress' | 'waiting_on_user' | 'resolved' | 'closed';
 interface TicketMessage { id: number; sender_id: number; sender_role: string; sender: string; message: string; created_at: string; }
@@ -134,6 +140,8 @@ interface Ticket {
 export class Support implements OnInit {
   readonly auth = inject(Auth);
   private api = inject(Api);
+  private confirm = inject(Confirm);
+  private toast = inject(Toast);
   tickets = signal<Ticket[]>([]);
   selected = signal<Ticket | null>(null);
   loading = signal(false); saving = signal(false); error = signal('');
@@ -174,6 +182,7 @@ export class Support implements OnInit {
     this.saving.set(true); this.error.set('');
     try {
       const t = await this.api.post<Ticket>('/support/tickets', {subject:this.subject,category:this.category,priority:this.priority,message:this.firstMessage});
+      this.toast.ok(`Ticket #${t.id} created. We'll reply here.`);
       this.subject=''; this.firstMessage=''; this.newTicket.set(false); await this.load(); await this.open(t);
     } catch (e) { this.error.set(errorText(e)); }
     finally { this.saving.set(false); }
@@ -185,6 +194,7 @@ export class Support implements OnInit {
     try {
       const t = await this.api.post<Ticket>(`/support/tickets/${this.selected()!.id}/messages`, {message:this.reply});
       this.selected.set(t); this.reply=''; this.editStatus=t.status;
+      this.toast.ok('Reply sent');
       await this.load();
     } catch (e) { this.error.set(errorText(e)); }
     finally { this.saving.set(false); }
@@ -193,10 +203,15 @@ export class Support implements OnInit {
   async updateTicket() {
     if (!this.selected()) return;
     if (this.editStatus === 'resolved' && !this.resolution.trim()) { this.error.set('Add a resolution summary before resolving.'); return; }
+    const cur = this.selected()!;
+    if (this.editStatus !== cur.status && (this.editStatus === 'resolved' || this.editStatus === 'closed')
+      && !(await this.confirm.ask(`Mark ticket #${cur.id} as ${STATUS_NAME[this.editStatus].toLowerCase()}?`,
+        `${cur.subject}\nThe spa is told the issue is ${this.editStatus === 'closed' ? 'closed' : 'resolved'}.`,
+        this.editStatus === 'closed' ? 'Close ticket' : 'Mark resolved', false))) return;
     this.saving.set(true); this.error.set('');
     try {
       const t = await this.api.patch<Ticket>(`/support/tickets/${this.selected()!.id}`, {status:this.editStatus,priority:this.editPriority,resolution:this.resolution});
-      this.selected.set(t); await this.load();
+      this.selected.set(t); this.toast.ok(`Ticket #${t.id}: ${STATUS_NAME[t.status]}`); await this.load();
     } catch (e) { this.error.set(errorText(e)); }
     finally { this.saving.set(false); }
   }

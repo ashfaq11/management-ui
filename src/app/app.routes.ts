@@ -20,6 +20,7 @@ export const routes: Routes = [
       { path: 'customers', canActivate: [spaGuard], loadComponent: () => import('./pages/customers').then((m) => m.Customers) },
       { path: 'account', loadComponent: () => import('./pages/account').then((m) => m.Account) },
       { path: 'spas', canActivate: [superGuard], loadComponent: () => import('./pages/spas').then((m) => m.Spas) },
+      { path: 'support', loadComponent: () => import('./pages/support').then((m) => m.Support) },
       { path: 'users', canActivate: [adminGuard], loadComponent: () => import('./pages/users').then((m) => m.Users) },
       { path: 'services', canActivate: [spaGuard, adminGuard], data: { section: 'services' }, loadComponent: () => import('./pages/staff').then((m) => m.Staff) },
       { path: 'staff', canActivate: [spaGuard, adminGuard], loadComponent: () => import('./pages/staff').then((m) => m.Staff) },

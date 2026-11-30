@@ -137,6 +137,7 @@ import { ConfirmHost } from '../shared/confirm';
         <span><strong>{{ auth.me()?.username }}</strong><small>{{ auth.me()?.role }}</small></span>
       </div>
       <a routerLink="/account" routerLinkActive="on" (click)="menu.set(false)"><i>&#9881;</i>Account settings</a>
+      <a routerLink="/legal" (click)="menu.set(false)"><i>&#9878;</i>Legal &amp; Privacy</a>
       <button class="logout" type="button" (click)="menu.set(false); auth.logout()"><i>&#10162;</i>Log out</button>
     </div>
   </aside>

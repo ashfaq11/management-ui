@@ -252,7 +252,12 @@ export class Shell implements OnInit {
     if (this.auth.isAdmin() && this.auth.hasSpa()) {
       let tourState = '';
       try { tourState = localStorage.getItem(this.tourKey()) ?? ''; } catch { /* storage may be unavailable */ }
-      if (!tourState) this.startTour();
+      if (!tourState) {
+        // Mark the automatic first-login prompt immediately so refreshes or
+        // leaving the page cannot make the tour pop up again unexpectedly.
+        try { localStorage.setItem(this.tourKey(), 'shown'); } catch { /* storage may be unavailable */ }
+        this.startTour();
+      }
     }
   }
   pick(v: string) {

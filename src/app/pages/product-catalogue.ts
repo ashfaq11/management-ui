@@ -4,13 +4,14 @@ import { FormsModule } from '@angular/forms';
 import { Api, errorText } from '../core/api';
 import { PosProduct } from '../core/models';
 import { Confirm } from '../shared/confirm';
+import { PaginationComponent } from '../shared/pagination';
 
 type StockFilter = 'all' | 'low' | 'out' | 'healthy';
 type StatusFilter = 'all' | 'active' | 'inactive';
 
 @Component({
   selector: 'app-product-catalogue',
-  imports: [FormsModule, DecimalPipe],
+  imports: [FormsModule, DecimalPipe, PaginationComponent],
   styles: [`
     .intro{color:var(--mut);margin:-5px 0 17px;line-height:1.5}
     .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
@@ -116,7 +117,7 @@ type StatusFilter = 'all' | 'active' | 'inactive';
       <table>
         <thead><tr><th>Product</th><th>SKU</th><th>Category</th><th class="num">Cost</th><th class="num">Selling price</th><th class="num">Stock</th><th>Status</th><th>Actions</th></tr></thead>
         <tbody>
-          @for (p of filtered(); track p.id) {
+          @for (p of filtered().slice((page() - 1) * pageSize(), page() * pageSize()); track p.id) {
             <tr>
               <td><span class="product-name">{{ p.name }}</span><small>Margin ₹{{ (p.price - p.cost_price) | number:'1.0-2' }} / unit</small></td>
               <td>{{ p.sku || '—' }}</td><td>{{ p.category || '—' }}</td>
@@ -133,6 +134,7 @@ type StatusFilter = 'all' | 'active' | 'inactive';
         </tbody>
       </table>
     </div>
+    <app-pagination [total]="filtered().length" [page]="page()" [pageSize]="pageSize()" (pageChange)="page.set($event)" (sizeChange)="pageSize.set($event); page.set(1)" />
   </section>
   `,
 })
@@ -150,6 +152,7 @@ export class ProductCatalogue implements OnInit {
   editingId = signal<number | null>(null);
   stockTarget = signal<PosProduct | null>(null);
 
+  page = signal(1); pageSize = signal(10);
   query = signal('');
   category = signal('all');
   stockFilter = signal<StockFilter>('all');

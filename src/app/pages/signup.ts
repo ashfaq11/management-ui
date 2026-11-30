@@ -19,14 +19,18 @@ import { SpaProfileForm, blankProfile, profileBody, profileMissing } from '../sh
     @if (password2 && password2 !== f.password) { <small style="color:var(--bad,#c33)">Passwords do not match</small> }
     <h3 style="margin-top:14px">Spa details</h3>
     <app-spa-profile-form [(profile)]="prof" />
-    <button class="p" [disabled]="busy() || closed()">Create my spa</button>
+    <label style="display:flex;align-items:flex-start;gap:9px;margin-top:16px;font-weight:500">
+      <input type="checkbox" name="legalAccepted" [(ngModel)]="legalAccepted" required style="width:18px;min-height:18px;margin:2px 0 0;flex:none">
+      <span>I have read and agree to the <a routerLink="/legal" fragment="terms">Terms of Service</a> and acknowledge the <a routerLink="/legal" fragment="privacy">Privacy Policy</a>.</span>
+    </label>
+    <button class="p" [disabled]="busy() || closed() || !legalAccepted">Create my spa</button>
     @if (error()) { <div class="msg err">{{ error() }}</div> }
     <p class="hint" style="margin-top:14px;text-align:center">Already have an account? <a routerLink="/login">Sign in</a></p>
   </form>`,
 })
 export class Signup implements OnInit {
   private auth = inject(Auth); private api = inject(Api); private router = inject(Router);
-  f = { spa_name: '', username: '', password: '' }; password2 = '';
+  f = { spa_name: '', username: '', password: '' }; password2 = ''; legalAccepted = false;
   prof = blankProfile();
   busy = signal(false); error = signal(''); days = signal(30); closed = signal(false);
   async ngOnInit() {
@@ -34,6 +38,7 @@ export class Signup implements OnInit {
     catch { /* defaults */ }
   }
   async go() {
+    if (!this.legalAccepted) { this.error.set('Please accept the Terms of Service and acknowledge the Privacy Policy.'); return; }
     const miss = profileMissing(this.prof);
     if (miss.length) { this.error.set('Please fill: ' + miss.join(', ')); return; }
     if (this.f.password.length < 8 || !/[A-Za-z]/.test(this.f.password) || !/\d/.test(this.f.password)) {

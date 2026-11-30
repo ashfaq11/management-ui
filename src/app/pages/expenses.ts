@@ -12,8 +12,9 @@ interface Month { total: number; lines: Line[]; by_category: { category: string;
 
 import { exportTable } from '../shared/export';
 import { Confirm } from '../shared/confirm';
+import { PaginationComponent } from '../shared/pagination';
 @Component({
-  selector: 'app-expenses', imports: [DtPipe, FormsModule, DecimalPipe],
+  selector: 'app-expenses', imports: [DtPipe, FormsModule, DecimalPipe, PaginationComponent],
   template: `
   <div class="page-head"><div><h1>Expenses</h1><p>Spa running costs. They reduce net profit in Reports.</p></div></div>
 
@@ -42,25 +43,27 @@ import { Confirm } from '../shared/confirm';
         <span class="badge mute" style="margin:0 6px 6px 0">{{ c.category }} &#8377;{{ c.amount | number: '1.0-0' }}</span> }</p>
     }
     <div class="wrap" style="margin-top:8px"><table><tr><th>Date</th><th>Reason</th><th>Type</th><th class="num">Amount</th><th></th></tr>
-      @for (x of data()?.lines ?? []; track x.kind + x.id + x.on_date) {
+      @for (x of (data()?.lines ?? []).slice((linePage() - 1) * pageSize(), linePage() * pageSize()); track x.kind + x.id + x.on_date) {
         <tr><td>{{ x.on_date | dt: 'd' }}</td><td>{{ x.name || '—' }} @if (x.kind === 'regular') { <span class="badge gold">monthly</span> }</td>
           <td>{{ x.category }}{{ x.payment_method ? ' · ' + ({cash:'Cash',upi:'UPI',card:'Card',bank_transfer:'Bank',other:'Other'}[x.payment_method] ?? x.payment_method) : '' }}</td><td class="num">{{ x.amount | number: '1.2-2' }}</td>
           <td style="white-space:nowrap">@if (x.kind === 'one-off') {
             <button class="s" (click)="edit(x)">Edit</button> <button class="s" (click)="remove(x)">Delete</button> }</td></tr>
       } @empty { <tr><td colspan="5">No expenses this month.</td></tr> }
     </table></div>
+    <app-pagination [total]="data()?.lines?.length ?? 0" [page]="linePage()" [pageSize]="pageSize()" (pageChange)="linePage.set($event)" (sizeChange)="pageSize.set($event); linePage.set(1); regularPage.set(1)" />
   </div>
 
   <details class="sec card" style="padding:0"><summary>Regular monthly expenses <small>rent, electricity, internet… added every month automatically</small></summary>
     <div class="body">
       <div class="wrap"><table><tr><th>Name</th><th>Type</th><th class="num">Monthly</th><th>Due day</th><th>From</th><th>Until</th><th></th></tr>
-        @for (r of data()?.regular ?? []; track r.id) {
+        @for (r of (data()?.regular ?? []).slice((regularPage() - 1) * pageSize(), regularPage() * pageSize()); track r.id) {
           <tr><td>{{ r.name }}</td><td>{{ r.category }}</td><td class="num">{{ r.amount | number: '1.2-2' }}</td><td>{{ r.day_of_month }}</td>
             <td>{{ r.starts_on | dt }}</td><td>{{ (r.ends_on | dt) || 'Ongoing' }}</td>
             <td style="white-space:nowrap"><button class="s" (click)="editR(r)">Edit</button>
               @if (!r.ends_on) { <button class="s" (click)="stopR(r)">Stop</button> }</td></tr>
         } @empty { <tr><td colspan="7">None yet.</td></tr> }
       </table></div>
+      <app-pagination [total]="data()?.regular?.length ?? 0" [page]="regularPage()" [pageSize]="pageSize()" (pageChange)="regularPage.set($event)" (sizeChange)="pageSize.set($event); linePage.set(1); regularPage.set(1)" />
       <div class="row">
         <div><label>Name *</label><input [(ngModel)]="r.name" placeholder="e.g. Shop rent"></div>
         <div style="flex:0 0 140px"><label>Monthly (Rs) *</label><input type="number" min="1" [(ngModel)]="r.amount"></div>
@@ -80,7 +83,7 @@ export class Expenses implements OnInit {
   private api = inject(Api);
   cats = CATS;
   month = today().slice(0, 7);
-  data = signal<Month | null>(null); msg = signal(''); err = signal(false); busy = signal(false);
+  data = signal<Month | null>(null); linePage = signal(1); regularPage = signal(1); pageSize = signal(10); msg = signal(''); err = signal(false); busy = signal(false);
   editId = signal<number | null>(null); rId = signal<number | null>(null);
   f = this.blank(); r = this.blankR(); private rEnds: string | null = null;
 
@@ -88,7 +91,7 @@ export class Expenses implements OnInit {
   blankR() { return { name: '', amount: null as number | null, category: 'Rent', day_of_month: 1, starts_on: today().slice(0, 8) + '01', payment_method: 'cash' }; }
   async ngOnInit() { await this.load(); }
   async load() {
-    try { this.data.set(await this.api.get<Month>('/expenses', { month: this.month })); } catch (e) { this.say(errorText(e), true); }
+    try { this.data.set(await this.api.get<Month>('/expenses', { month: this.month })); this.linePage.set(1); this.regularPage.set(1); } catch (e) { this.say(errorText(e), true); }
   }
   private say(t: string, e = false) { this.msg.set(t); this.err.set(e); }
 

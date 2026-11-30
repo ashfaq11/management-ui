@@ -25,21 +25,21 @@ import { Confirm } from '../shared/confirm';
     .facts b{display:block;font-size:17px}.facts span{font-size:11px;color:var(--mut)}
     .acts{display:flex;gap:6px;flex-wrap:wrap}.acts .p{margin:0;flex:1}`],
   template: `
-  <div class="page-head"><div><h1>Spas</h1><p>Every spa runs on its own data. Open one to work inside it.</p></div>
-    <button class="p" (click)="showNew.set(!showNew())">{{ showNew() ? 'Close' : '+ New spa' }}</button></div>
+  <div class="page-head"><div><h1>Accounts</h1><p>Manage accounts and open one to work inside it.</p></div>
+    <button class="p" (click)="showNew.set(!showNew())">{{ showNew() ? 'Close' : '+ Add new' }}</button></div>
 
   <div class="kpis">
-    <div class="kpi"><span>Spas</span><b>{{ active() }}<small> / {{ spas().length }}</small></b></div>
+    <div class="kpi"><span>Accounts</span><b>{{ active() }}<small> / {{ spas().length }}</small></b></div>
     <div class="kpi"><span>Customers</span><b>{{ totals().customers | number }}</b></div>
     <div class="kpi"><span>Staff logins</span><b>{{ totals().people | number }}</b></div>
     <div class="kpi"><span>Revenue this month</span><b>&#8377;{{ totals().revenue | number: '1.0-0' }}</b></div>
   </div>
 
   @if (showNew()) {
-    <div class="card pop"><h2>New spa</h2>
-      <p class="hint">Creates the spa and its first admin. That admin then adds the spa's staff.</p>
+    <div class="card pop"><h2>Add new</h2>
+      <p class="hint">Creates an account and its first admin. The admin can then add team members.</p>
       <div class="row">
-        <div><label>Spa name</label><input [(ngModel)]="n.name" placeholder="e.g. Lotus Wellness"></div>
+        <div><label>Business name</label><input [(ngModel)]="n.name" placeholder="e.g. Lotus Wellness"></div>
         <div><label>Admin username</label><input [(ngModel)]="n.admin_username" autocomplete="off"></div>
         <div><label>Admin password (8+, letters &amp; numbers)</label><input type="password" autocomplete="new-password" [(ngModel)]="n.admin_password"></div>
       </div>
@@ -48,7 +48,7 @@ import { Confirm } from '../shared/confirm';
         <div><label>Plan end (blank = no end)</label><input type="date" [(ngModel)]="n.plan_end"></div>
       </div>
       <app-spa-profile-form [(profile)]="prof" />
-      <button class="p" (click)="create()" [disabled]="busy()">Create spa</button>
+      <button class="p" (click)="create()" [disabled]="busy()">Create account</button>
     </div>
   }
   @if (msg()) { <div class="msg" [class.err]="err()">{{ msg() }}</div> }
@@ -88,11 +88,11 @@ import { Confirm } from '../shared/confirm';
           <button class="s" (click)="editPlan(s)">Plan dates</button>
         </div>
       </div>
-    } @empty { <div class="card"><p class="hint">No spas yet.</p></div> }
+    } @empty { <div class="card"><p class="hint">No accounts yet.</p></div> }
   </div>
 
   <div class="card" style="margin-top:16px"><h2>Renewal contact &amp; sign-up</h2>
-    <p class="hint">Shown to a spa whose plan has ended. New spas can sign up from the login page for a free trial.</p>
+    <p class="hint">Shown when an account's plan has ended. New accounts can sign up from the login page for a free trial.</p>
     <div class="row">
       <div><label>Contact name</label><input [(ngModel)]="pc.renewal_name"></div>
       <div><label>Phone / WhatsApp</label><input [(ngModel)]="pc.renewal_phone"></div>
@@ -156,7 +156,7 @@ export class Spas implements OnInit {
   private say(t: string, e = false) { this.msg.set(t); this.err.set(e); }
 
   async create() {
-    if (!(await this.confirm.ask('Create this spa and its admin?', this.n.name, 'Create', false))) return;
+    if (!(await this.confirm.ask('Create this account and its admin?', this.n.name, 'Create', false))) return;
     this.busy.set(true);
     try {
       const miss = profileMissing(this.prof);

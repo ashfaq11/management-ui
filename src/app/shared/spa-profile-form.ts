@@ -10,7 +10,7 @@ export const blankProfile = (): SpaProfile => ({ contact_phone: '', contact_emai
   therapist_count: null, license_number: '', gstin: '', owner_name: '', owner_phone: '', manager_name: '', manager_phone: '' });
 /** What is still missing before a profile can be saved. */
 export const profileMissing = (p: SpaProfile) => [
-  [!/^[0-9+ -]{10,20}$/.test(p.contact_phone.trim()), 'spa phone'], [p.address.trim().length < 5, 'address'],
+  [!/^[0-9+ -]{10,20}$/.test(p.contact_phone.trim()), 'business phone'], [p.address.trim().length < 5, 'address'],
   [!(Number(p.rooms) >= 1), 'rooms'], [p.therapist_count === null || String(p.therapist_count) === '', 'therapist count'],
   [p.owner_name.trim().length < 2, 'owner name'], [!/^[0-9+ -]{10,20}$/.test(p.owner_phone.trim()), 'owner phone'],
 ].filter(([miss]) => miss).map(([, n]) => n as string);
@@ -23,8 +23,8 @@ export const profileBody = (p: SpaProfile) => Object.fromEntries(Object.entries(
   selector: 'app-spa-profile-form', imports: [FormsModule],
   template: `
   <div class="row">
-    <div><label>Spa phone *</label><input [(ngModel)]="p().contact_phone" inputmode="tel"></div>
-    <div><label>Spa email</label><input type="email" [(ngModel)]="p().contact_email"></div>
+    <div><label>Business phone *</label><input [(ngModel)]="p().contact_phone" inputmode="tel"></div>
+    <div><label>Business email</label><input type="email" [(ngModel)]="p().contact_email"></div>
   </div>
   <div class="row">
     <div style="flex:3"><label>Address *</label><input [(ngModel)]="p().address" placeholder="Shop no, street, area"></div>

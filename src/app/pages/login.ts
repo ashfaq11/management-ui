@@ -92,7 +92,7 @@ import { Auth } from '../core/auth';
               <input id="login-password" name="password" [(ngModel)]="password"
                 [type]="showPassword() ? 'text' : 'password'" autocomplete="current-password"
                 required placeholder="Enter your password">
-              <button class="reveal" type="button" (click)="showPassword.update(v => !v)"
+              <button class="reveal" type="button" (click)="togglePassword()"
                 [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'">
                 {{ showPassword() ? 'Hide' : 'Show' }}
               </button>
@@ -123,6 +123,10 @@ export class Login {
   busy = signal(false);
   error = signal('');
   showPassword = signal(false);
+
+  togglePassword() {
+    this.showPassword.update(visible => !visible);
+  }
 
   async go() {
     if (!this.username.trim() || !this.password) {

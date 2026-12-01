@@ -244,6 +244,25 @@ export class Shell implements OnInit {
   closeTour() { this.tourOpen.set(false); this.clearTourTarget(); try { localStorage.setItem(this.tourKey(), 'skipped'); } catch { /* storage may be unavailable */ } }
   finishTour() { this.tourOpen.set(false); this.clearTourTarget(); try { localStorage.setItem(this.tourKey(), 'completed'); } catch { /* storage may be unavailable */ } }
 
+  /**
+   * A spa is considered unconfigured only when every core business collection
+   * is empty. Include inactive products so archived catalogue data also counts.
+   * If any request fails, do not guess that the spa is empty or consume the
+   * first-login prompt; a later login can safely retry the check.
+   */
+  private async isSpaEmpty(): Promise<boolean> {
+    const [customers, appointments, therapists, services, plans, products] = await Promise.all([
+      this.api.get<unknown[]>('/customers'),
+      this.api.get<unknown[]>('/appointments'),
+      this.api.get<unknown[]>('/therapists'),
+      this.api.get<unknown[]>('/services'),
+      this.api.get<unknown[]>('/plan-packages'),
+      this.api.get<unknown[]>('/products', { include_inactive: 'true' }),
+    ]);
+    return [customers, appointments, therapists, services, plans, products]
+      .every((records) => Array.isArray(records) && records.length === 0);
+  }
+
   async ngOnInit() {
     startTableEnhancer();
     if (this.auth.isSuper()) this.spas.set(await this.api.get<Spa[]>('/spas'));
@@ -255,10 +274,21 @@ export class Shell implements OnInit {
       let tourState = '';
       try { tourState = localStorage.getItem(this.tourKey()) ?? ''; } catch { /* storage may be unavailable */ }
       if (!tourState) {
-        // Mark the automatic first-login prompt immediately so refreshes or
-        // leaving the page cannot make the tour pop up again unexpectedly.
-        try { localStorage.setItem(this.tourKey(), 'shown'); } catch { /* storage may be unavailable */ }
-        this.startTour();
+        try {
+          if (await this.isSpaEmpty()) {
+            // Consume the automatic prompt before opening it so refreshes or
+            // navigation cannot cause the tour to reopen unexpectedly.
+            try { localStorage.setItem(this.tourKey(), 'shown'); } catch { /* storage may be unavailable */ }
+            this.startTour();
+          } else {
+            // Existing business data means setup is already underway or done.
+            // The guide remains available manually from the top bar.
+            try { localStorage.setItem(this.tourKey(), 'not-needed'); } catch { /* storage may be unavailable */ }
+          }
+        } catch (error) {
+          // Fail closed: never show a setup tour merely because the data check failed.
+          console.warn('Could not verify spa setup data; automatic setup tour deferred.', error);
+        }
       }
     }
   }

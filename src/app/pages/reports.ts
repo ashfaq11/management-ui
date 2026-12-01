@@ -381,17 +381,17 @@ export class Reports implements OnInit {
   async load() {
     this.resetPages();
     if (this.mode === 'month' ? !this.month : this.mode === 'year' ? !this.year : !(this.from && this.to)) return;
-    if (this.mode === 'year') {
-      const [annual, previous] = await Promise.all([
-        this.api.get<any>('/reports/yearly', { year: this.year, basis: this.basis }),
-        this.api.get<any>('/reports/yearly', { year: this.year - 1, basis: this.basis })]);
-      this.yearly.set(annual); this.priorYearly.set(previous); this.sum.set(annual); this.ov.set(null);
-      this.from = annual.from; this.to = annual.to;
-    } else {
-      this.yearly.set(null); this.priorYearly.set(null);
-      this.api.get<any>('/reports/overview', this.period()).then((o) => this.ov.set(o)).catch(() => this.ov.set(null));
-    }
     try {
+      if (this.mode === 'year') {
+        const [annual, previous] = await Promise.all([
+          this.api.get<any>('/reports/yearly', { year: this.year, basis: this.basis }),
+          this.api.get<any>('/reports/yearly', { year: this.year - 1, basis: this.basis })]);
+        this.yearly.set(annual); this.priorYearly.set(previous); this.sum.set(annual); this.ov.set(null);
+        this.from = annual.from; this.to = annual.to;
+      } else {
+        this.yearly.set(null); this.priorYearly.set(null);
+        this.api.get<any>('/reports/overview', this.period()).then((o) => this.ov.set(o)).catch(() => this.ov.set(null));
+      }
       const [s, i, p] = await Promise.all([
         this.mode === 'year' ? Promise.resolve(this.yearly() as Summary) : this.api.get<Summary>('/reports/summary', this.query()),
         this.api.get<IncentiveReport>('/reports/incentives', { month: this.month }),
@@ -427,7 +427,6 @@ export class Reports implements OnInit {
       a.href = URL.createObjectURL(res.blob);
       a.download = res.name || `report.${kind}`;
       a.click(); URL.revokeObjectURL(a.href);
-      }
     } catch (e) { this.err.set(errorText(e)); }
     this.busy.set(false);
   }

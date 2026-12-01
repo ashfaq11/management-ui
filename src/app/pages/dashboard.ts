@@ -245,7 +245,8 @@ interface OperationsAlerts {
 export class Dashboard implements OnInit {
   private api = inject(Api);
   auth = inject(Auth);
-  data = signal<DashboardData | null>(null);\n  opsAlerts = signal<OperationsAlerts | null>(null);
+  data = signal<DashboardData | null>(null);
+  opsAlerts = signal<OperationsAlerts | null>(null);
   loading = signal(false);
   error = signal('');
   period = signal<3 | 6>(6);

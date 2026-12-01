@@ -26,6 +26,16 @@ export function errorText(e: unknown): string {
 export class Api {
   private http = inject(HttpClient);
   private pending = 0;
+  // Keep the same key after a network failure so a retry can replay a committed financial mutation.
+  private readonly idempotencyKeys = new Map<string, string>();
+  private canonical(value: unknown): string {
+    if (Array.isArray(value)) return `[${value.map((item) => this.canonical(item)).join(',')}]`;
+    if (value && typeof value === 'object') {
+      const record = value as Record<string, unknown>;
+      return `{${Object.keys(record).sort().map((key) => `${JSON.stringify(key)}:${this.canonical(record[key])}`).join(',')}}`;
+    }
+    return JSON.stringify(value) ?? 'null';
+  }
   /** While a save is in flight: a top progress bar, and buttons can't be pressed twice. */
   private track<T>(p: Promise<T>): Promise<T> {
     document.body.classList.toggle('busy', ++this.pending > 0);
@@ -38,7 +48,15 @@ export class Api {
     return firstValueFrom(this.http.get<T>(config.apiBase + path, { params: p }));
   }
   post<T>(path: string, body: unknown): Promise<T> {
-    return this.track(firstValueFrom(this.http.post<T>(config.apiBase + path, body)));
+    const signature = path + ':' + this.canonical(body);
+    const key = this.idempotencyKeys.get(signature) ?? crypto.randomUUID();
+    this.idempotencyKeys.set(signature, key);
+    return this.track(firstValueFrom(this.http.post<T>(config.apiBase + path, body, {
+      headers: { 'Idempotency-Key': key }
+    }))).then((result) => {
+      if (this.idempotencyKeys.get(signature) === key) this.idempotencyKeys.delete(signature);
+      return result;
+    });
   }
   put<T>(path: string, body: unknown): Promise<T> {
     return this.track(firstValueFrom(this.http.put<T>(config.apiBase + path, body)));

@@ -32,6 +32,20 @@ interface Tender { method: PaymentMethod; amount: number; reference: string; not
   selector: 'app-pos',
   imports: [PaginationComponent, FormsModule, DecimalPipe],
   styles: [`
+    /* Pro POS refinements */
+    .pos-grid{gap:16px}
+    .pos-card{border-radius:16px;box-shadow:var(--shadow)}
+    .pos-card h2{font-size:16px;letter-spacing:-.02em}
+    .catalog-item{background:var(--card);transition:transform .15s,border-color .15s,box-shadow .15s}
+    .catalog-item:hover{transform:translateY(-2px);border-color:var(--acc);box-shadow:var(--shadow)}
+    .catalog-item button{min-height:38px}
+    .cart-table th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+    .totals{border-top:1px solid var(--line);padding-top:12px}
+    .grand{border-radius:12px;background:var(--acc-soft);padding:12px 14px}
+    .tender{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+    @media(min-width:901px){.pos-grid>.pos-card:last-child{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto}}
+    @media(max-width:600px){.catalog{grid-template-columns:repeat(2,minmax(0,1fr))}.pos-card{padding:12px}.pos-fields{grid-template-columns:1fr 1fr}}
+
     .pos-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(330px,.9fr);gap:14px;align-items:start}
     .pos-card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:15px;min-width:0;box-shadow:var(--shadow)}
     .pos-card h2{font-size:15px;margin:0 0 12px}

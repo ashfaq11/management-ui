@@ -38,7 +38,7 @@ import { PaginationComponent } from '../shared/pagination';
           <td class="num"><b style="color:var(--ok)">{{ a.present }}</b></td></tr>
       } @empty { <tr><td colspan="4">No therapists.</td></tr> }
     </table></div>
-    <p class="hint">Shift days come from Team &amp; shifts and count up to today. A therapist with no shift assigned shows 0.</p>
+    <p class="hint">Shift days count up to today. Therapists without weekly assignments use the same 09:00–21:00 default shift as utilisation reports; historical staff with appointments remain visible.</p>
     <h2 style="margin-top:14px">Absences this month</h2>
     <div class="wrap"><table><tr><th>Date</th><th>Therapist</th><th>Type</th><th>Note</th><th></th></tr>
       @for (x of list().slice((absencePage() - 1) * absencePageSize(), absencePage() * absencePageSize()); track x.id) {

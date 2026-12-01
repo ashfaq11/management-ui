@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { DtPipe } from './dt.pipe';
 import { Component, computed, input, output } from '@angular/core';
 
@@ -5,7 +6,7 @@ interface Appt { id: number; start_at: string; duration_min: number; customer: s
 
 /** One day as a grid: a column per therapist, 9:00–21:00, each booking drawn at its time and length. */
 @Component({
-  selector: 'app-day-board', imports: [DtPipe],
+  selector: 'app-day-board', imports: [DtPipe, DecimalPipe],
   styles: [`
     .board{display:grid;overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
     .col{position:relative;border-left:1px solid var(--line);min-width:150px}
@@ -28,14 +29,14 @@ interface Appt { id: number; start_at: string; duration_min: number; customer: s
       <div class="col"><div class="head">{{ c.name }}</div>
         @for (h of hours; track h) { <div class="slot"></div> }
         @for (a of c.items; track a.id) {
-          <button type="button" class="b" [class]="'b ' + a.status" [class.conflict]="hasConflict(a,c.items)"
+          <button type="button" class="b" [class]="'b ' + a.status" [class.conflict]="hasConflict(a)"
             [style.top.px]="34 + top(a)" [style.height.px]="height(a)" (click)="pick.emit(a.id)"
             [title]="a.customer + ' · ' + a.service + ' · Select to edit or reschedule'"
-            [attr.aria-label]="'Edit appointment for ' + a.customer + ', ' + a.service + ', ' + (a.start_at | dt: 't') + (hasConflict(a,c.items) ? ', scheduling conflict' : '')">
+            [attr.aria-label]="'Edit appointment for ' + a.customer + ', ' + a.service + ', ' + (a.start_at | dt: 't') + (hasConflict(a) ? ', scheduling conflict' : '')">
             <b>{{ a.start_at | dt: 't' }} · {{ a.customer }}</b>
             <span class="meta">{{ a.service }} · {{ a.duration_min }} min</span>
             @if ((a.balance_due ?? 0) > 0) { <span class="meta">₹{{ a.balance_due | number:'1.0-0' }} due</span> }
-            @if (hasConflict(a,c.items)) { <span class="conflict-flag">Time conflict</span> }
+            @if (hasConflict(a)) { <span class="conflict-flag">Time conflict</span> }
           </button>
         }
       </div>
@@ -44,6 +45,7 @@ interface Appt { id: number; start_at: string; duration_min: number; customer: s
 })
 export class DayBoard {
   appointments = input<Appt[]>([]);
+  allAppointments = input<Appt[]>([]);
   therapists = input<{ id: number; name: string; is_active?: boolean }[]>([]);
   pick = output<number>();
   open = 9; close = 21;
@@ -53,10 +55,11 @@ export class DayBoard {
   private mins(a: Appt) { const [h, m] = a.start_at.slice(11, 16).split(':').map(Number); return h * 60 + m; }
   top(a: Appt) { return Math.max(0, this.mins(a) - this.open * 60); }
   height(a: Appt) { return Math.max(22, Math.min(Number(a.duration_min), this.close * 60 - this.mins(a))); }
-  hasConflict(a: Appt, items: Appt[]) {
+  hasConflict(a: Appt) {
     if (a.status !== 'booked' && a.status !== 'completed') return false;
     const from = this.mins(a), to = from + Number(a.duration_min);
-    return items.some((other) => other.id !== a.id
+    return this.allAppointments().some((other) => other.id !== a.id
+      && other.therapist_id === a.therapist_id
       && (other.status === 'booked' || other.status === 'completed')
       && from < this.mins(other) + Number(other.duration_min)
       && this.mins(other) < to);

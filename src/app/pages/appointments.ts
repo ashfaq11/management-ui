@@ -246,13 +246,13 @@ import { Confirm } from '../shared/confirm';
       }
       <span class="spacer"></span>
       <div class="appt-filters">
-        <input aria-label="Search appointments" type="search" placeholder="Search customer, phone, service or ID…" [ngModel]="searchTerm" (ngModelChange)="searchTerm = $event">
-        <select aria-label="Filter by appointment status" [(ngModel)]="statusFilter">
+        <input aria-label="Search appointments" type="search" placeholder="Search customer, phone, service or ID…" [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)">
+        <select aria-label="Filter by appointment status" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
           <option value="all">All statuses</option>
           @for (s of statuses; track s) { <option [value]="s">{{ s.replace('_', ' ') }}</option> }
         </select>
       </div>
-      @if (searchTerm || statusFilter !== 'all') { <button class="s" type="button" (click)="clearFilters()">Clear filters</button> }
+      @if (searchTerm() || statusFilter() !== 'all') { <button class="s" type="button" (click)="clearFilters()">Clear filters</button> }
       <span class="filter-count">{{ visibleRows().length }} of {{ rows().length }}</span>
       <select style="max-width:200px" [(ngModel)]="therapistFilter" (ngModelChange)="load()">
         <option [ngValue]="null">All therapists</option>
@@ -331,12 +331,12 @@ import { Confirm } from '../shared/confirm';
 export class Appointments implements OnInit {
   private confirm = inject(Confirm);
   tOpts = computed(() => therapistOptions(this.therapists()));
-  searchTerm = '';
-  statusFilter: 'all' | Status = 'all';
+  searchTerm = signal('');
+  statusFilter = signal<'all' | Status>('all');
   visibleRows = computed(() => {
-    const q = this.searchTerm.trim().toLocaleLowerCase();
+    const q = this.searchTerm().trim().toLocaleLowerCase();
     return this.rows().filter((a) => {
-      if (this.statusFilter !== 'all' && a.status !== this.statusFilter) return false;
+      if (this.statusFilter() !== 'all' && a.status !== this.statusFilter()) return false;
       if (!q) return true;
       return [a.id, a.customer, a.phone, a.service, a.therapist]
         .some((value) => String(value ?? '').toLocaleLowerCase().includes(q));
@@ -351,7 +351,7 @@ export class Appointments implements OnInit {
       due: items.reduce((sum, a) => sum + ((a.status === 'booked' || a.status === 'completed') ? Math.max(0, Number(a.balance_due ?? 0)) : 0), 0),
     };
   });
-  clearFilters() { this.searchTerm = ''; this.statusFilter = 'all'; }
+  clearFilters() { this.searchTerm.set(''); this.statusFilter.set('all'); }
   private api = inject(Api); private waT = inject(Wa);
   statuses = STATUSES;
   customers = signal<Customer[]>([]); customerSearch = ''; private customerSearchSequence = 0;

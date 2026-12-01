@@ -311,12 +311,13 @@ export class Dashboard implements OnInit {
   async load() {
     this.loading.set(true);
     try {
-      const [dashboard, alerts] = await Promise.all([
-        this.api.get<DashboardData>('/dashboard'),
-        this.auth.isAdmin() ? this.api.get<OperationsAlerts>('/operations/alerts') : Promise.resolve(null)
-      ]);
-      this.data.set(dashboard);
-      this.opsAlerts.set(alerts);
+      this.data.set(await this.api.get<DashboardData>('/dashboard'));
+      if (this.auth.isAdmin()) {
+        try { this.opsAlerts.set(await this.api.get<OperationsAlerts>('/operations/alerts')); }
+        catch { this.opsAlerts.set(null); } // Keep the core dashboard available if the optional alert query is unavailable.
+      } else {
+        this.opsAlerts.set(null);
+      }
       this.error.set('');
     } catch (e) {
       this.error.set(errorText(e));

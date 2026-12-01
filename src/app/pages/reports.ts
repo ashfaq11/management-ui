@@ -384,8 +384,8 @@ export class Reports implements OnInit {
     try {
       if (this.mode === 'year') {
         const [annual, previous] = await Promise.all([
-          this.api.get<any>('/reports/yearly', { year: this.year, basis: this.basis }),
-          this.api.get<any>('/reports/yearly', { year: this.year - 1, basis: this.basis })]);
+          this.api.get<any>('/reports/yearly', { year: this.year, basis: this.basis, therapist_id: this.therapistId ?? undefined, customer_id: this.customerId ?? undefined, service_id: this.serviceId ?? undefined, method: this.method ?? undefined }),
+          this.api.get<any>('/reports/yearly', { year: this.year - 1, basis: this.basis, therapist_id: this.therapistId ?? undefined, customer_id: this.customerId ?? undefined, service_id: this.serviceId ?? undefined, method: this.method ?? undefined })]);
         this.yearly.set(annual); this.priorYearly.set(previous); this.sum.set(annual); this.ov.set(null);
         this.from = annual.from; this.to = annual.to;
       } else {

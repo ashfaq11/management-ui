@@ -17,6 +17,15 @@ import { Confirm } from '../shared/confirm';
   selector: 'app-appointments', imports: [DtPipe, DayBoard, DurationPipe, SearchSelect, FormsModule, DecimalPipe, WhenPicker],
   styles: [`
     .cal-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+    .appt-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+    .appt-metric{min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+    .appt-metric small{display:block;color:var(--mut);font-size:11px;font-weight:650}
+    .appt-metric strong{display:block;margin-top:4px;font-size:22px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+    .appt-filters{display:flex;gap:8px;flex:1;min-width:min(100%,280px)}
+    .appt-filters input{min-width:140px;flex:1}
+    .appt-filters select{max-width:170px}
+    .filter-count{font-size:11px;color:var(--mut);white-space:nowrap}
+    @media(max-width:650px){.appt-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.appt-filters{order:3;flex-basis:100%}.filter-count{display:none}}
     .cal-toolbar .spacer{flex:1}
     .mode-switch{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:10px}
     .mode-switch button{border:0;background:transparent;border-radius:8px;padding:7px 12px;color:var(--mut)}
@@ -216,6 +225,12 @@ import { Confirm } from '../shared/confirm';
     </div>
   }
   <div class="card">
+    <div class="appt-metrics" aria-label="Appointment summary">
+      <div class="appt-metric"><small>Appointments</small><strong>{{ appointmentSummary().total }}</strong></div>
+      <div class="appt-metric"><small>Booked</small><strong>{{ appointmentSummary().booked }}</strong></div>
+      <div class="appt-metric"><small>Completed</small><strong>{{ appointmentSummary().completed }}</strong></div>
+      <div class="appt-metric"><small>Outstanding</small><strong>₹{{ appointmentSummary().due | number:'1.0-0' }}</strong></div>
+    </div>
     <div class="cal-toolbar">
       <div class="mode-switch">
         <button type="button" [class.active]="calendarMode() === 'day'" (click)="setMode('day')">Day</button>
@@ -230,6 +245,15 @@ import { Confirm } from '../shared/confirm';
         <button type="button" class="s" [class.active]="board()" (click)="board.set(!board())">{{ board() ? 'List view' : 'Therapist board' }}</button>
       }
       <span class="spacer"></span>
+      <div class="appt-filters">
+        <input aria-label="Search appointments" type="search" placeholder="Search customer, phone, service or ID…" [ngModel]="searchTerm" (ngModelChange)="searchTerm = $event">
+        <select aria-label="Filter by appointment status" [(ngModel)]="statusFilter">
+          <option value="all">All statuses</option>
+          @for (s of statuses; track s) { <option [value]="s">{{ s.replace('_', ' ') }}</option> }
+        </select>
+      </div>
+      @if (searchTerm || statusFilter !== 'all') { <button class="s" type="button" (click)="clearFilters()">Clear filters</button> }
+      <span class="filter-count">{{ visibleRows().length }} of {{ rows().length }}</span>
       <select style="max-width:200px" [(ngModel)]="therapistFilter" (ngModelChange)="load()">
         <option [ngValue]="null">All therapists</option>
         @for (t of therapists(); track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }
@@ -261,12 +285,12 @@ import { Confirm } from '../shared/confirm';
         }
       </div>
     } @else if (board()) {
-      <app-day-board [appointments]="$any(rows())" [therapists]="therapists()" (pick)="openFromBoard($event)" />
+      <app-day-board [appointments]="$any(visibleRows())" [therapists]="therapists()" (pick)="openFromBoard($event)" />
     } @else {
       <div class="wrap">
-        @if (rows().length) {
+        @if (visibleRows().length) {
           <table><tr><th>Time</th><th>Customer</th><th>Therapist</th><th>Service</th><th>Duration</th><th class="num">Price</th><th class="num">Paid</th><th class="num">Due</th><th>Payment status</th><th>Appointment status</th><th>Actions</th></tr>
-          @for (a of rows(); track a.id) {
+          @for (a of visibleRows(); track a.id) {
             <tr [id]="'appt-' + a.id"><td [attr.data-sort]="a.start_at">{{ a.start_at | dt: 't' }}</td><td>{{ a.customer }}<br><small>{{ a.phone }}</small></td>
               <td>{{ a.therapist }}</td><td>{{ a.service }}</td><td>{{ a.duration_min | dur }}</td><td class="num">{{ a.price | number:'1.2-2' }}@if ($any(a).discount > 0) {<br><small style="color:var(--mut)">−₹{{ +$any(a).discount }}{{ $any(a).discount_type === 'percent' ? ' (' + (+$any(a).discount_value) + '%)' : '' }}</small>}</td>
               <td class="num">{{ a.paid_amount || 0 | number:'1.2-2' }}</td><td class="num"><strong>{{ a.balance_due || 0 | number:'1.2-2' }}</strong></td>
@@ -293,7 +317,7 @@ import { Confirm } from '../shared/confirm';
               </td></tr>
           }
           </table>
-        } @else { <p>No appointments for this day.</p> }
+        } @else { <p>{{ rows().length ? 'No appointments match these filters.' : 'No appointments for this period.' }}</p> }
       </div>
     }
     @if (calendarMode() !== 'day') {
@@ -307,6 +331,27 @@ import { Confirm } from '../shared/confirm';
 export class Appointments implements OnInit {
   private confirm = inject(Confirm);
   tOpts = computed(() => therapistOptions(this.therapists()));
+  searchTerm = '';
+  statusFilter: 'all' | Status = 'all';
+  visibleRows = computed(() => {
+    const q = this.searchTerm.trim().toLocaleLowerCase();
+    return this.rows().filter((a) => {
+      if (this.statusFilter !== 'all' && a.status !== this.statusFilter) return false;
+      if (!q) return true;
+      return [a.id, a.customer, a.phone, a.service, a.therapist]
+        .some((value) => String(value ?? '').toLocaleLowerCase().includes(q));
+    });
+  });
+  appointmentSummary = computed(() => {
+    const items = this.rows();
+    return {
+      total: items.length,
+      booked: items.filter((a) => a.status === 'booked').length,
+      completed: items.filter((a) => a.status === 'completed').length,
+      due: items.reduce((sum, a) => sum + ((a.status === 'booked' || a.status === 'completed') ? Math.max(0, Number(a.balance_due ?? 0)) : 0), 0),
+    };
+  });
+  clearFilters() { this.searchTerm = ''; this.statusFilter = 'all'; }
   private api = inject(Api); private waT = inject(Wa);
   statuses = STATUSES;
   customers = signal<Customer[]>([]); customerSearch = ''; private customerSearchSequence = 0;
@@ -489,7 +534,7 @@ export class Appointments implements OnInit {
     const d = new Date(from + 'T12:00:00');
     return Array.from({length:count},(_,i)=>{ const x=new Date(d); x.setDate(x.getDate()+i); return x.toISOString().slice(0,10); });
   }
-  appointmentsFor(date: string) { return this.rows().filter(a=>a.start_at.slice(0,10)===date); }
+  appointmentsFor(date: string) { return this.visibleRows().filter(a=>a.start_at.slice(0,10)===date); }
   dayNumber(date: string) { return Number(date.slice(8,10)); }
   weekday(date: string) { return new Date(date+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short'}); }
   periodLabel() {

@@ -45,6 +45,7 @@ import { Confirm } from '../shared/confirm';
     .cal-week h4{font-size:12px;margin:0 0 8px;color:var(--mut)}
     .cal-week .cal-item{font-size:11px;white-space:normal}
     .collection{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end}
+    .appointments-board{display:block}
     .mobile-agenda{display:none}
     .mobile-appt{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px;min-width:0}
     .mobile-appt-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
@@ -58,7 +59,7 @@ import { Confirm } from '../shared/confirm';
     .mobile-appt-status select{max-width:160px}
     @media(max-width:760px){
       .cal-cell{min-height:74px;padding:4px}.cal-item{font-size:9px}.cal-week{grid-template-columns:repeat(2,minmax(0,1fr))}
-      .appointments-table{display:none}.mobile-agenda{display:grid;gap:9px}
+      .appointments-table{display:none}.appointments-board{display:none}.mobile-agenda{display:grid;gap:9px}
       .mobile-appt-actions .s{flex:1 1 auto}
     }
   `],
@@ -300,7 +301,7 @@ import { Confirm } from '../shared/confirm';
         }
       </div>
     } @else if (board()) {
-      <app-day-board [appointments]="$any(visibleRows())" [allAppointments]="$any(rows())" [therapists]="therapists()" (pick)="openFromBoard($event)" />
+      <div class="appointments-board"><app-day-board [appointments]="$any(visibleRows())" [allAppointments]="$any(rows())" [therapists]="therapists()" (pick)="openFromBoard($event)" /></div>
     } @else {
       <div class="wrap appointments-table">
         @if (visibleRows().length) {

@@ -112,10 +112,14 @@ interface Tender { method: PaymentMethod; amount: number; reference: string; not
       </section>
 
       <section class="pos-card">
-        <div class="section-head"><h2>Retail products</h2><span class="badge mute">{{ products().length }} active</span></div>
-        @if (products().length) {
+        <div class="section-head"><h2>Retail products</h2><span class="badge mute">{{ filteredProducts().length }} shown · {{ products().length }} active</span></div>
+        <div class="pos-fields" style="margin-bottom:12px">
+          <div><label>Search products</label><input [(ngModel)]="productQuery" placeholder="Name, SKU or category"></div>
+          <div><label>Category</label><select [(ngModel)]="productCategory"><option value="all">All categories</option>@for (category of productCategories(); track category) { <option [value]="category">{{ category }}</option> }</select></div>
+        </div>
+        @if (filteredProducts().length) {
           <div class="catalog">
-            @for (p of products(); track p.id) {
+            @for (p of filteredProducts(); track p.id) {
               <div class="catalog-item">
                 <b>{{ p.name }}</b>
                 <small>{{ p.category || p.sku || 'Retail product' }}</small>
@@ -125,7 +129,7 @@ interface Tender { method: PaymentMethod; amount: number; reference: string; not
               </div>
             }
           </div>
-        } @else { <div class="empty">No active retail products yet. Admins can add products below.</div> }
+        } @else { <div class="empty">{{ products().length ? 'No products match these filters.' : 'No active retail products yet. Admins can add products below.' }}</div> }
       </section>
 
       <section class="pos-card">
@@ -220,7 +224,13 @@ interface Tender { method: PaymentMethod; amount: number; reference: string; not
   </div>
 
   <section class="pos-card" style="margin-top:14px">
-    <div class="section-head"><div><h2>Recent invoices</h2><small>Sales created today · {{ todayLabel }}</small></div><button class="s" (click)="loadSales()">Refresh</button></div>
+    <div class="section-head"><div><h2>Invoice history</h2><small>Search invoices by number or customer across a date range</small></div><button class="s" (click)="resetSalesFilters()">Reset filters</button></div>
+    <div class="pos-fields" style="margin-bottom:12px">
+      <div><label>Search invoice / customer</label><input [(ngModel)]="salesQuery" (keyup.enter)="loadSales()" placeholder="Invoice number or customer name"></div>
+      <div><label>From date</label><input type="date" [(ngModel)]="salesFrom"></div>
+      <div><label>To date</label><input type="date" [(ngModel)]="salesTo"></div>
+      <div style="display:flex;align-items:end"><button class="p" style="width:100%" (click)="loadSales()">Search invoices</button></div>
+    </div>
     <div class="wrap"><table><tr><th>Invoice</th><th>Date / time</th><th>Customer</th><th class="num">Items</th><th class="num">Total</th><th></th></tr>
       @for (sale of sales().slice((salesPage() - 1) * salesPageSize(), salesPage() * salesPageSize()); track sale.id) {
         <tr><td><b>{{ sale.invoice_number }}</b></td><td>{{ when(sale.created_at) }}</td>
@@ -250,6 +260,11 @@ export class Pos implements OnInit {
   products = signal<Product[]>([]);
   packages = signal<PlanPackage[]>([]);
   sales = signal<PosSale[]>([]); salesPage = signal(1); salesPageSize = signal(10);
+  productQuery = '';
+  productCategory = 'all';
+  salesQuery = '';
+  salesFrom = today();
+  salesTo = today();
   cart: CartLine[] = [];
   tenders: Tender[] = [this.blankTender()];
   discountType: 'none' | 'amount' | 'percent' = 'none';
@@ -259,6 +274,19 @@ export class Pos implements OnInit {
   notes = '';
 
   blankTender(): Tender { return { method: 'cash', amount: 0, reference: '', note: '' }; }
+  productCategories(): string[] {
+    return [...new Set(this.products().map(p => (p.category || 'Uncategorised').trim()).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b));
+  }
+  filteredProducts(): Product[] {
+    const q = this.productQuery.trim().toLowerCase();
+    return this.products().filter(p => {
+      const category = (p.category || 'Uncategorised').trim();
+      const matchesCategory = this.productCategory === 'all' || category === this.productCategory;
+      const matchesQuery = !q || [p.name, p.sku || '', category].some(v => v.toLowerCase().includes(q));
+      return matchesCategory && matchesQuery;
+    });
+  }
   async ngOnInit() { await Promise.all([this.loadAll(), this.searchCustomers('')]); }
 
   async loadAll() {
@@ -505,8 +533,25 @@ export class Pos implements OnInit {
 
   newSale() { this.clearCart(); this.success.set(null); }
   async loadSales() {
-    try { this.sales.set(await this.api.get<PosSale[]>('/pos/sales', { received_on: today() })); this.salesPage.set(1); }
-    catch (e) { this.error.set(errorText(e)); }
+    if (this.salesFrom && this.salesTo && this.salesFrom > this.salesTo) {
+      this.error.set('The invoice date range is invalid: From date must be on or before To date.');
+      return;
+    }
+    try {
+      this.sales.set(await this.api.get<PosSale[]>('/pos/sales', {
+        from_date: this.salesFrom || undefined,
+        to_date: this.salesTo || undefined,
+        q: this.salesQuery.trim() || undefined
+      }));
+      this.salesPage.set(1);
+      this.error.set('');
+    } catch (e) { this.error.set(errorText(e)); }
+  }
+  resetSalesFilters() {
+    this.salesQuery = '';
+    this.salesFrom = today();
+    this.salesTo = today();
+    void this.loadSales();
   }
 
 

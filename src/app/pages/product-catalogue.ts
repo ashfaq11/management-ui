@@ -8,6 +8,11 @@ import { PaginationComponent } from '../shared/pagination';
 
 type StockFilter = 'all' | 'low' | 'out' | 'healthy';
 type StatusFilter = 'all' | 'active' | 'inactive';
+type StockMovement = {
+  id: number; movement_type: 'opening' | 'sale' | 'adjustment'; quantity_delta: number;
+  reference?: string | null; note?: string | null; created_at: string; created_by: string;
+  balance_after: number; total_count: number;
+};
 
 @Component({
   selector: 'app-product-catalogue',
@@ -98,6 +103,45 @@ type StatusFilter = 'all' | 'active' | 'inactive';
     </section>
   }
 
+  @if (ledgerProduct()) {
+    <section class="panel" aria-labelledby="ledger-title">
+      <div class="subhead">
+        <div><h2 id="ledger-title">Stock movement history · {{ ledgerProduct()!.name }}</h2>
+          <p class="hint">Running stock balance includes all earlier movements, including those before the selected date range.</p></div>
+        <button class="s" type="button" (click)="closeLedger()">Close</button>
+      </div>
+      <div class="toolbar" style="grid-template-columns:repeat(2,minmax(0,1fr));max-width:520px">
+        <div><label>From</label><input type="date" [(ngModel)]="ledgerFrom"></div>
+        <div><label>To</label><input type="date" [(ngModel)]="ledgerTo"></div>
+      </div>
+      <div class="actions" style="margin:10px 0">
+        <button class="s" type="button" (click)="loadLedger()" [disabled]="ledgerLoading()">{{ ledgerLoading() ? 'Loading…' : 'Apply dates' }}</button>
+        <button class="s" type="button" (click)="clearLedgerDates()">Clear dates</button>
+      </div>
+      @if (ledgerError()) { <div class="msg err" role="alert">{{ ledgerError() }}</div> }
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Movement</th><th class="num">Change</th><th class="num">Balance after</th><th>Reason / reference</th><th>Recorded by</th></tr></thead>
+          <tbody>
+            @for (m of ledgerRows(); track m.id) {
+              <tr>
+                <td>{{ m.created_at.replace('T',' ').slice(0,16) }}</td>
+                <td>{{ m.movement_type.replace('_',' ') }}</td>
+                <td class="num">{{ m.quantity_delta > 0 ? '+' : '' }}{{ m.quantity_delta | number:'1.0-3' }}</td>
+                <td class="num"><b>{{ m.balance_after | number:'1.0-3' }}</b></td>
+                <td>{{ m.note || '—' }}<small>{{ m.reference || '' }}</small></td>
+                <td>{{ m.created_by || 'System' }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="empty">{{ ledgerLoading() ? 'Loading stock movements…' : 'No stock movements for this period.' }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (ledgerRows().length) { <p class="hint">Showing {{ ledgerRows().length }} of {{ ledgerRows()[0].total_count }} movements (latest first).</p> }
+    </section>
+  }
+
   <section class="panel">
     <div class="subhead"><h2>Inventory</h2><span class="hint">{{ filtered().length }} of {{ products().length }} products</span></div>
     <div class="toolbar">
@@ -126,7 +170,7 @@ type StatusFilter = 'all' | 'active' | 'inactive';
               <td class="num"><b [class.stock-low]="p.low_stock">{{ p.stock_qty | number:'1.0-3' }}</b><small>Alert at {{ p.low_stock_qty | number:'1.0-3' }}</small></td>
               <td><span class="badge" [class.good]="p.is_active" [class.muted]="!p.is_active">{{ p.is_active ? 'Active' : 'Inactive' }}</span>
                 @if (p.low_stock) { <span class="badge warn" style="margin-top:4px">Low stock</span> }</td>
-              <td><div class="actions"><button class="s" type="button" (click)="edit(p)">Edit</button><button class="s" type="button" (click)="openStock(p)">Stock</button><button class="s" type="button" (click)="toggleStatus(p)">{{ p.is_active ? 'Deactivate' : 'Activate' }}</button></div></td>
+              <td><div class="actions"><button class="s" type="button" (click)="edit(p)">Edit</button><button class="s" type="button" (click)="openStock(p)">Stock</button><button class="s" type="button" (click)="openLedger(p)">History</button><button class="s" type="button" (click)="toggleStatus(p)">{{ p.is_active ? 'Deactivate' : 'Activate' }}</button></div></td>
             </tr>
           } @empty {
             <tr><td colspan="8" class="empty">{{ loading() ? 'Loading products…' : query() || category() !== 'all' || stockFilter() !== 'all' || statusFilter() !== 'all' ? 'No products match these filters.' : 'No products yet. Add your first retail product.' }}</td></tr>
@@ -151,6 +195,12 @@ export class ProductCatalogue implements OnInit {
   formOpen = signal(false);
   editingId = signal<number | null>(null);
   stockTarget = signal<PosProduct | null>(null);
+  ledgerProduct = signal<PosProduct | null>(null);
+  ledgerRows = signal<StockMovement[]>([]);
+  ledgerLoading = signal(false);
+  ledgerError = signal('');
+  ledgerFrom = '';
+  ledgerTo = '';
 
   page = signal(1); pageSize = signal(10);
   query = signal('');
@@ -265,6 +315,47 @@ export class ProductCatalogue implements OnInit {
       this.error.set('');
     } catch (e) { this.error.set(errorText(e)); this.notice.set(''); }
     finally { this.stockSaving.set(false); }
+  }
+
+  async openLedger(p: PosProduct) {
+    this.ledgerProduct.set(p);
+    this.ledgerFrom = '';
+    this.ledgerTo = '';
+    await this.loadLedger();
+  }
+
+  closeLedger() {
+    this.ledgerProduct.set(null);
+    this.ledgerRows.set([]);
+    this.ledgerError.set('');
+  }
+
+  clearLedgerDates() {
+    this.ledgerFrom = '';
+    this.ledgerTo = '';
+    void this.loadLedger();
+  }
+
+  async loadLedger() {
+    const p = this.ledgerProduct();
+    if (!p) return;
+    if (this.ledgerFrom && this.ledgerTo && this.ledgerFrom > this.ledgerTo) {
+      this.ledgerError.set('From date must be on or before to date.');
+      return;
+    }
+    this.ledgerLoading.set(true);
+    this.ledgerError.set('');
+    try {
+      const rows = await this.api.get<StockMovement[]>('/products/' + p.id + '/stock-movements', {
+        from: this.ledgerFrom || undefined, to: this.ledgerTo || undefined, limit: 100, offset: 0
+      });
+      this.ledgerRows.set(rows);
+    } catch (e) {
+      this.ledgerError.set(errorText(e));
+      this.ledgerRows.set([]);
+    } finally {
+      this.ledgerLoading.set(false);
+    }
   }
 
   async toggleStatus(p: PosProduct) {

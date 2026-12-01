@@ -62,7 +62,7 @@ interface ShiftReport {
         <option value="financial">Financial year (Apr–Mar)</option><option value="calendar">Calendar year (Jan–Dec)</option></select></div>
       <div><label>{{ basis === 'financial' ? 'Financial year ending' : 'Calendar year' }}</label>
         <input type="number" min="2000" max="2100" [ngModel]="year" (ngModelChange)="year = +$event; changeYear()"></div>
-      <div><label>Date range</label><strong>{{ period().from }} – {{ period().to }}</strong></div>
+      <div><label>Date range</label><strong>{{ period()['from'] }} – {{ period()['to'] }}</strong></div>
     } @else {
       <div><label>From</label><input type="date" [max]="to" [ngModel]="from" (ngModelChange)="from = $event; load()"></div>
       <div><label>To</label><input type="date" [min]="from" [ngModel]="to" (ngModelChange)="to = $event; load()"></div>

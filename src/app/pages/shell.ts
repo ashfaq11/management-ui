@@ -10,6 +10,19 @@ import { ToastHost } from '../shared/toast';
 @Component({
   selector: 'app-shell', imports: [ConfirmHost, ToastHost, RouterOutlet, RouterLink, RouterLinkActive],
   styles: [`
+    /* Pro shell refinements */
+    .top{gap:12px;padding-inline:clamp(12px,2vw,24px)}
+    .brand{letter-spacing:-.02em}
+    .layout{min-width:0}
+    .side{scrollbar-width:thin;overscroll-behavior:contain}
+    .grp{border-radius:12px}
+    .grp a{border-radius:9px;transition:background .15s,color .15s,transform .15s}
+    .grp a:hover{transform:translateX(2px)}
+    .grp a.on{font-weight:700}
+    .burger{min-width:42px;min-height:42px}
+    .scrim{backdrop-filter:blur(3px)}
+    @media(max-width:760px){.top{min-height:56px}.brand small{display:none}.me span{display:none}}
+
     header{position:sticky;top:0;z-index:10;background:linear-gradient(120deg,var(--hdr1) 0%,var(--hdr2) 55%,var(--hdr3) 100%);color:#fff;
       box-shadow:0 4px 18px rgba(0,0,0,.16)}
     .top{display:flex;align-items:center;gap:10px;padding:10px 16px;min-height:58px;box-sizing:border-box}

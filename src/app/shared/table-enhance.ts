@@ -49,8 +49,10 @@ function apply(table: HTMLTableElement) {
   const { head, data } = parts(table);
   if (!head) return;
   head.querySelectorAll('th').forEach((th, i) => {
-    th.classList.toggle('sort-asc', st.sortCol === i && st.dir === 1);
-    th.classList.toggle('sort-desc', st.sortCol === i && st.dir === -1);
+    const active = st.sortCol === i;
+    th.classList.toggle('sort-asc', active && st.dir === 1);
+    th.classList.toggle('sort-desc', active && st.dir === -1);
+    th.setAttribute('aria-sort', active ? (st.dir === 1 ? 'ascending' : 'descending') : 'none');
   });
   let rows = data;
   if (st.sortCol >= 0) {
@@ -99,6 +101,13 @@ function enhance(table: HTMLTableElement) {
     head.querySelectorAll('th').forEach((th, i) => {
       if (!th.innerText.trim()) return;
       th.classList.add('sortable');
+      th.setAttribute('tabindex', '0');
+      th.setAttribute('role', 'columnheader');
+      th.setAttribute('aria-label', 'Sort by ' + th.innerText.trim());
+      th.addEventListener('keydown', (event) => {
+        const key = (event as KeyboardEvent).key;
+        if (key === 'Enter' || key === ' ') { event.preventDefault(); th.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+      });
       th.addEventListener('click', () => {
         st!.dir = st!.sortCol === i ? (st!.dir === 1 ? -1 : 1) : 1; st!.sortCol = i; apply(table);
       });

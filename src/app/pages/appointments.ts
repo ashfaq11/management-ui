@@ -16,6 +16,20 @@ import { Confirm } from '../shared/confirm';
 @Component({
   selector: 'app-appointments', imports: [DtPipe, DayBoard, DurationPipe, SearchSelect, FormsModule, DecimalPipe, WhenPicker],
   styles: [`
+    /* Pro appointment planner refinements */
+    .cal-toolbar{position:sticky;top:58px;z-index:3;padding:8px 0;background:var(--bg)}
+    .cal-cell{transition:border-color .14s,background .14s,box-shadow .14s}
+    .cal-cell:hover{border-color:var(--acc);box-shadow:var(--shadow)}
+    .cal-item{font-size:11px;line-height:1.4}
+    .cal-week>section{min-height:120px}
+    @media(max-width:700px){
+      .cal-toolbar{top:54px}
+      .cal-grid{grid-template-columns:repeat(7,minmax(72px,1fr));overflow-x:auto;padding-bottom:6px}
+      .cal-cell{min-height:88px}
+      .cal-week{grid-template-columns:1fr}
+      .cal-week>section{min-height:0}
+    }
+
     .cal-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
     .appt-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
     .appt-metric{min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}

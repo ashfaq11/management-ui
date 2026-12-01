@@ -10,3 +10,10 @@ th.sortable:focus-visible,th.sort:focus-visible{outline-offset:-2px}
 }
 .fig span,.glance span,.dl div span,.step span{font-size:12px}
 .chart-foot{font-size:12px}
+
+/* Production accessibility: consistent focus, readable controls and motion preferences. */
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:2px solid var(--acc);outline-offset:3px;box-shadow:var(--focus-ring)}
+:where(button,a,[role=button]){touch-action:manipulation}
+:where([aria-disabled=true],:disabled){cursor:not-allowed}
+::selection{background:var(--acc-soft);color:var(--ink)}
+@media(prefers-contrast:more){:root{--line:color-mix(in srgb,var(--ink) 36%,var(--bg))}.badge{border:1px solid currentColor}}

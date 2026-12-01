@@ -285,7 +285,7 @@ import { Confirm } from '../shared/confirm';
         }
       </div>
     } @else if (board()) {
-      <app-day-board [appointments]="$any(visibleRows())" [therapists]="therapists()" (pick)="openFromBoard($event)" />
+      <app-day-board [appointments]="$any(visibleRows())" [allAppointments]="$any(rows())" [therapists]="therapists()" (pick)="openFromBoard($event)" />
     } @else {
       <div class="wrap">
         @if (visibleRows().length) {
@@ -731,7 +731,12 @@ export class Appointments implements OnInit {
   private auth = inject(Auth);
   planOnly = signal(false);
   board = signal(false);
-  openFromBoard(id: number) { this.board.set(false); setTimeout(() => document.getElementById('appt-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'center' })); }
+  openFromBoard(id: number) {
+    const appointment = this.rows().find((item) => item.id === id);
+    if (!appointment) return;
+    this.board.set(false);
+    this.edit(appointment);
+  }
   /** Give the hours / rupees back and leave the booking unpaid. */
   async dropPlan(a: Appointment) {
     if (!(await this.confirm.ask('Remove the membership deduction?', 'The hours / rupees go back to the membership and the booking becomes unpaid.', 'Remove', true))) return;

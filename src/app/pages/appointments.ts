@@ -45,7 +45,23 @@ import { Confirm } from '../shared/confirm';
     .cal-week h4{font-size:12px;margin:0 0 8px;color:var(--mut)}
     .cal-week .cal-item{font-size:11px;white-space:normal}
     .collection{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end}
-    @media(max-width:760px){.cal-cell{min-height:74px;padding:4px}.cal-item{font-size:9px}.cal-week{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    .appointments-board{display:block}
+    .mobile-agenda{display:none}
+    .mobile-appt{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px;min-width:0}
+    .mobile-appt-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+    .mobile-appt-time{font-size:18px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+    .mobile-appt-name{font-weight:750;overflow-wrap:anywhere}
+    .mobile-appt-meta{font-size:12px;color:var(--mut);margin-top:3px}
+    .mobile-appt-money{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:12px}
+    .mobile-appt-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+    .mobile-appt-actions button,.mobile-appt-actions a{min-height:36px}
+    .mobile-appt-status{display:flex;gap:8px;align-items:center;margin-top:10px}
+    .mobile-appt-status select{max-width:160px}
+    @media(max-width:760px){
+      .cal-cell{min-height:74px;padding:4px}.cal-item{font-size:9px}.cal-week{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .appointments-table{display:none}.appointments-board{display:none}.mobile-agenda{display:grid;gap:9px}
+      .mobile-appt-actions .s{flex:1 1 auto}
+    }
   `],
   template: `
   <div class="card"><h2>{{ editId() ? "Edit appointment #" + editId() : "Book appointment" }}</h2>
@@ -285,9 +301,9 @@ import { Confirm } from '../shared/confirm';
         }
       </div>
     } @else if (board()) {
-      <app-day-board [appointments]="$any(visibleRows())" [allAppointments]="$any(rows())" [therapists]="therapists()" (pick)="openFromBoard($event)" />
+      <div class="appointments-board"><app-day-board [appointments]="$any(visibleRows())" [allAppointments]="$any(rows())" [therapists]="therapists()" (pick)="openFromBoard($event)" /></div>
     } @else {
-      <div class="wrap">
+      <div class="wrap appointments-table">
         @if (visibleRows().length) {
           <table><tr><th>Time</th><th>Customer</th><th>Therapist</th><th>Service</th><th>Duration</th><th class="num">Price</th><th class="num">Paid</th><th class="num">Due</th><th>Payment status</th><th>Appointment status</th><th>Actions</th></tr>
           @for (a of visibleRows(); track a.id) {
@@ -318,6 +334,61 @@ import { Confirm } from '../shared/confirm';
           }
           </table>
         } @else { <p>{{ rows().length ? 'No appointments match these filters.' : 'No appointments for this period.' }}</p> }
+      </div>
+    }
+    @if (calendarMode() === 'day') {
+      <div class="mobile-agenda" aria-label="Appointments agenda">
+        @for (a of visibleRows(); track a.id) {
+          <article class="mobile-appt" [id]="'mobile-appt-' + a.id">
+            <div class="mobile-appt-head">
+              <div style="min-width:0">
+                <div class="mobile-appt-time">{{ a.start_at | dt: 't' }}</div>
+                <div class="mobile-appt-name">{{ a.customer }}</div>
+                <div class="mobile-appt-meta">{{ a.phone || 'No phone number' }} · {{ a.service }}</div>
+                <div class="mobile-appt-meta">{{ a.therapist }} · {{ a.duration_min | dur }}</div>
+              </div>
+              <span class="pay-state" [class.pay-pending]="paymentState(a)==='pending'"
+                [class.pay-partial]="paymentState(a)==='partial'" [class.pay-paid]="paymentState(a)==='paid'"
+                [class.pay-prepaid]="paymentState(a)==='prepaid'">{{ paymentLabel(a) }}</span>
+            </div>
+            <div class="mobile-appt-money">
+              <span>Price <b>₹{{ a.price | number:'1.0-2' }}</b></span>
+              <span>Paid <b>₹{{ a.paid_amount || 0 | number:'1.0-2' }}</b></span>
+              <span>Due <b>₹{{ a.balance_due || 0 | number:'1.0-2' }}</b></span>
+            </div>
+            <div class="mobile-appt-status">
+              <label [attr.for]="'mobile-status-' + a.id">Appointment</label>
+              <select [id]="'mobile-status-' + a.id" #mobileStatus [ngModel]="a.status"
+                (ngModelChange)="setStatus(a, $event, mobileStatus)">
+                @for (s of statuses; track s) { <option [value]="s">{{ s.replace('_', ' ') }}</option> }
+              </select>
+            </div>
+            <div class="mobile-appt-actions">
+              @if (a.status === 'booked') {
+                <button class="s" type="button" (click)="edit(a)">Edit / reschedule</button>
+                @if (a.phone) { <a class="s" [href]="wa(a)" target="_blank" rel="noopener">WhatsApp reminder</a> }
+              }
+              @if ((a.balance_due ?? 0) > 0 && (a.status === 'booked' || a.status === 'completed')) {
+                <button class="p" type="button" (click)="startPayment(a)">Collect ₹{{ a.balance_due | number:'1.0-2' }}</button>
+              }
+              @if (a.status === 'completed' && (a.paid_amount ?? 0) > 0) {
+                <button class="s" type="button" (click)="receiptPdf(a)">Receipt PDF</button>
+              }
+              @if (a.status === 'completed' && a.phone) {
+                <a class="s" [href]="thanks(a)" target="_blank" rel="noopener">Thank you</a>
+              }
+              @if (a.status === 'booked' && a.payment_status === 'prepaid') {
+                <button class="s" type="button" (click)="usePlan(a)">Change membership</button>
+                <button class="s" type="button" (click)="dropPlan(a)">Remove membership</button>
+              }
+              @if (a.status === 'booked' && !a.paid_amount && a.payment_status !== 'prepaid') {
+                <button class="s" type="button" (click)="usePlan(a)">Use membership</button>
+              }
+            </div>
+          </article>
+        } @empty {
+          <p>{{ rows().length ? 'No appointments match these filters.' : 'No appointments for this day.' }}</p>
+        }
       </div>
     }
     @if (calendarMode() !== 'day') {

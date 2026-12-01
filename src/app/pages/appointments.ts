@@ -285,7 +285,7 @@ import { Confirm } from '../shared/confirm';
         }
       </div>
     } @else if (board()) {
-      <app-day-board [appointments]="$any(visibleRows())" [therapists]="therapists()" (pick)="openFromBoard($event)" />
+      <app-day-board [appointments]="$any(visibleRows())" [allAppointments]="$any(rows())" [therapists]="therapists()" (pick)="openFromBoard($event)" />
     } @else {
       <div class="wrap">
         @if (visibleRows().length) {

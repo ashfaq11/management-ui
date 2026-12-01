@@ -53,10 +53,16 @@ interface ShiftReport {
   <div class="card"><div class="row">
     <div><label>Period</label>
       <select [ngModel]="mode" (ngModelChange)="mode = $event; load()">
-        <option value="month">Month</option><option value="range">Date range</option></select></div>
+        <option value="month">Month</option><option value="range">Date range</option><option value="year">Yearly financial report</option></select></div>
     @if (mode === 'month') {
       <div><label>Month</label>
         <input type="month" [ngModel]="month" (ngModelChange)="month = $event; load()"></div>
+    } @else if (mode === 'year') {
+      <div><label>Year basis</label><select [ngModel]="basis" (ngModelChange)="basis = $event; changeBasis()">
+        <option value="financial">Financial year (Apr–Mar)</option><option value="calendar">Calendar year (Jan–Dec)</option></select></div>
+      <div><label>{{ basis === 'financial' ? 'Financial year ending' : 'Calendar year' }}</label>
+        <input type="number" min="2000" max="2100" [ngModel]="year" (ngModelChange)="year = +$event; changeYear()"></div>
+      <div><label>Date range</label><strong>{{ period().from }} – {{ period().to }}</strong></div>
     } @else {
       <div><label>From</label><input type="date" [max]="to" [ngModel]="from" (ngModelChange)="from = $event; load()"></div>
       <div><label>To</label><input type="date" [min]="from" [ngModel]="to" (ngModelChange)="to = $event; load()"></div>
@@ -92,6 +98,24 @@ interface ShiftReport {
     @if (filtered()) { <button class="s" style="margin:0;white-space:nowrap;flex:0 0 auto" (click)="clear()">Clear filters</button> }
   </div>
   @if (err()) { <div class="msg err">{{ err() }}</div> }
+  @if (yearly(); as annual) {
+    <section class="card" style="margin:16px 0">
+      <h3>Year-over-year comparison</h3>
+      <div class="glance">
+        <div><span>Collections</span><b>{{ inr(annual.collected) }}</b><small>{{ delta(annual.collected, priorYearly()?.collected ?? 0) }} vs previous year</small></div>
+        <div><span>Expenses</span><b>{{ inr(annual.expenses) }}</b><small>{{ delta(annual.expenses, priorYearly()?.expenses ?? 0) }} vs previous year</small></div>
+        <div><span>Payroll</span><b>{{ inr(annual.payroll) }}</b><small>{{ delta(annual.payroll, priorYearly()?.payroll ?? 0) }} vs previous year</small></div>
+        <div><span>Net profit</span><b>{{ inr(annual.profit) }}</b><small>{{ delta(annual.profit, priorYearly()?.profit ?? 0) }} vs previous year</small></div>
+      </div>
+      <h3>Monthly financial breakdown</h3>
+      <div class="wrap"><table><tr><th>Month</th><th class="num">Collections</th><th class="num">Expenses</th><th class="num">Payroll</th><th class="num">Net profit</th></tr>
+        @for (m of annual.monthly; track m.month) {
+          <tr><td>{{ m.month }}</td><td class="num">{{ inr(m.collected) }}</td><td class="num">{{ inr(m.expenses) }}</td><td class="num">{{ inr(m.payroll) }}</td><td class="num">{{ inr(m.profit) }}</td></tr>
+        }
+        <tr><th>Total</th><th class="num">{{ inr(annual.collected) }}</th><th class="num">{{ inr(annual.expenses) }}</th><th class="num">{{ inr(annual.payroll) }}</th><th class="num">{{ inr(annual.profit) }}</th></tr>
+      </table></div>
+    </section>
+  }
   @if ((tab === 'revenue' || tab === 'visits') && sum(); as s) {
     @if (tab === 'revenue') {
     <div class="figs">
@@ -334,8 +358,9 @@ export class Reports implements OnInit {
   hr(h: number) { return `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`; }
   group() { return this.groups.find((g) => g.tabs.some((t) => t[0] === this.tab)) ?? this.groups[0]; }
   private api = inject(Api);
-  mode: 'month' | 'range' = 'month'; from = thisMonth() + '-01'; to = today();
-  month = thisMonth(); therapistId: number | null = null;
+  mode: 'month' | 'range' | 'year' = 'month'; from = thisMonth() + '-01'; to = today();
+  month = thisMonth(); year = new Date().getFullYear() + (new Date().getMonth() >= 3 ? 1 : 0); basis: 'financial' | 'calendar' = 'financial';
+  yearly = signal<any>(null); priorYearly = signal<any>(null); therapistId: number | null = null;
   therapists = signal<Therapist[]>([]); customers = signal<Customer[]>([]); services = signal<Service[]>([]);
   customerId: number | null = null; serviceId: number | null = null;
   busy = signal(false); pageSize = signal(10); planLinesPage = signal(1); productsPage = signal(1); plansPage = signal(1); redemptionsPage = signal(1); serviceLinesPage = signal(1); sum = signal<Summary | null>(null); inc = signal<IncentiveReport | null>(null);
@@ -355,11 +380,20 @@ export class Reports implements OnInit {
 
   async load() {
     this.resetPages();
-    if (this.mode === 'month' ? !this.month : !(this.from && this.to)) return;
-    this.api.get<any>('/reports/overview', this.period()).then((o) => this.ov.set(o)).catch(() => this.ov.set(null));
+    if (this.mode === 'month' ? !this.month : this.mode === 'year' ? !this.year : !(this.from && this.to)) return;
+    if (this.mode === 'year') {
+      const [annual, previous] = await Promise.all([
+        this.api.get<any>('/reports/yearly', { year: this.year, basis: this.basis }),
+        this.api.get<any>('/reports/yearly', { year: this.year - 1, basis: this.basis })]);
+      this.yearly.set(annual); this.priorYearly.set(previous); this.sum.set(annual); this.ov.set(null);
+      this.from = annual.from; this.to = annual.to;
+    } else {
+      this.yearly.set(null); this.priorYearly.set(null);
+      this.api.get<any>('/reports/overview', this.period()).then((o) => this.ov.set(o)).catch(() => this.ov.set(null));
+    }
     try {
       const [s, i, p] = await Promise.all([
-        this.api.get<Summary>('/reports/summary', this.query()),
+        this.mode === 'year' ? Promise.resolve(this.yearly() as Summary) : this.api.get<Summary>('/reports/summary', this.query()),
         this.api.get<IncentiveReport>('/reports/incentives', { month: this.month }),
         this.api.get<PlanReport>('/reports/plans', { ...this.period(), customer_id: this.customerId ?? undefined })]);
       this.sum.set(s); this.inc.set(i); this.planReport.set(p); this.err.set('');
@@ -377,13 +411,23 @@ export class Reports implements OnInit {
   async download(kind: 'pdf' | 'xlsx') {
     this.busy.set(true);
     try {
-      const q = Object.entries(this.query()).filter(([, v]) => v !== undefined)
-        .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join('&');
-      const res = await this.api.download(`/reports/summary/${kind}?${q}`);
+      let res: { blob: Blob; name: string | null };
+      if (this.mode === 'year' && this.yearly()) {
+        const annual = this.yearly();
+        const rows = annual.monthly.map((m: any) => [m.month, m.revenue, m.plan_sales, m.retail_sales, m.collected, m.expenses, m.payroll, m.profit]);
+        rows.push(['TOTAL', annual.revenue, annual.plan_sales, annual.retail_sales, annual.collected, annual.expenses, annual.payroll, annual.profit]);
+        res = await this.api.postBlob(`/export/${kind}`, { title: 'Yearly Financial Report', period: `${annual.from} to ${annual.to}`,
+          columns: ['Month', 'Service revenue', 'Membership sales', 'Retail sales', 'Collections', 'Expenses', 'Payroll', 'Net profit'], rows });
+      } else {
+        const q = Object.entries(this.query()).filter(([, v]) => v !== undefined)
+          .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join('&');
+        res = await this.api.download(`/reports/summary/${kind}?${q}`);
+      }
       const a = document.createElement('a');
       a.href = URL.createObjectURL(res.blob);
       a.download = res.name || `report.${kind}`;
       a.click(); URL.revokeObjectURL(a.href);
+      }
     } catch (e) { this.err.set(errorText(e)); }
     this.busy.set(false);
   }
@@ -404,8 +448,15 @@ export class Reports implements OnInit {
 
   /** Query for the chosen period: a month, or a from/to range (both days included). */
   period(): Record<string, string> {
-    return this.mode === 'month' ? { month: this.month } : { from: this.from, to: this.to };
+    if (this.mode === 'month') return { month: this.month };
+    if (this.mode === 'year') return this.basis === 'financial'
+      ? { from: `${this.year - 1}-04-01`, to: `${this.year}-03-31` }
+      : { from: `${this.year}-01-01`, to: `${this.year}-12-31` };
+    return { from: this.from, to: this.to };
   }
+  changeYear() { void this.load(); }
+  changeBasis() { void this.load(); }
+  delta(current: number, previous: number) { return previous === 0 ? (current === 0 ? '0%' : '—') : `${current >= previous ? '+' : ''}${((current - previous) / Math.abs(previous) * 100).toFixed(1)}%`; }
 
   incRows(i: IncentiveReport) {
     return this.therapistId == null ? i.therapists : i.therapists.filter((t) => t.therapist_id === this.therapistId);

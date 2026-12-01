@@ -108,11 +108,11 @@ interface ShiftReport {
         <div><span>Net profit</span><b>{{ inr(annual.profit) }}</b><small>{{ delta(annual.profit, priorYearly()?.profit ?? 0) }} vs previous year</small></div>
       </div>
       <h3>Monthly financial breakdown</h3>
-      <div class="wrap"><table><tr><th>Month</th><th class="num">Collections</th><th class="num">Expenses</th><th class="num">Payroll</th><th class="num">Net profit</th></tr>
+      <div class="wrap"><table><tr><th>Month</th><th class="num">Service revenue</th><th class="num">Membership sales</th><th class="num">Retail sales</th><th class="num">Retail cost</th><th class="num">Tax</th><th class="num">Tips</th><th class="num">Collections</th><th class="num">Expenses</th><th class="num">Payroll</th><th class="num">Net profit</th></tr>
         @for (m of annual.monthly; track m.month) {
-          <tr><td>{{ m.month }}</td><td class="num">{{ inr(m.collected) }}</td><td class="num">{{ inr(m.expenses) }}</td><td class="num">{{ inr(m.payroll) }}</td><td class="num">{{ inr(m.profit) }}</td></tr>
+          <tr><td>{{ m.month }}</td><td class="num">{{ inr(m.revenue) }}</td><td class="num">{{ inr(m.plan_sales) }}</td><td class="num">{{ inr(m.retail_sales) }}</td><td class="num">{{ inr(m.retail_cost) }}</td><td class="num">{{ inr(m.pos_tax) }}</td><td class="num">{{ inr(m.tips) }}</td><td class="num">{{ inr(m.collected) }}</td><td class="num">{{ inr(m.expenses) }}</td><td class="num">{{ inr(m.payroll) }}</td><td class="num">{{ inr(m.profit) }}</td></tr>
         }
-        <tr><th>Total</th><th class="num">{{ inr(annual.collected) }}</th><th class="num">{{ inr(annual.expenses) }}</th><th class="num">{{ inr(annual.payroll) }}</th><th class="num">{{ inr(annual.profit) }}</th></tr>
+        <tr><th>Total</th><th class="num">{{ inr(annual.revenue) }}</th><th class="num">{{ inr(annual.plan_sales) }}</th><th class="num">{{ inr(annual.retail_sales) }}</th><th class="num">{{ inr(annual.retail_cost) }}</th><th class="num">{{ inr(annual.pos_tax) }}</th><th class="num">{{ inr(annual.tips) }}</th><th class="num">{{ inr(annual.collected) }}</th><th class="num">{{ inr(annual.expenses) }}</th><th class="num">{{ inr(annual.payroll) }}</th><th class="num">{{ inr(annual.profit) }}</th></tr>
       </table></div>
     </section>
   }
@@ -414,10 +414,10 @@ export class Reports implements OnInit {
       let res: { blob: Blob; name: string | null };
       if (this.mode === 'year' && this.yearly()) {
         const annual = this.yearly();
-        const rows = annual.monthly.map((m: any) => [m.month, m.revenue, m.plan_sales, m.retail_sales, m.collected, m.expenses, m.payroll, m.profit]);
-        rows.push(['TOTAL', annual.revenue, annual.plan_sales, annual.retail_sales, annual.collected, annual.expenses, annual.payroll, annual.profit]);
+        const rows = annual.monthly.map((m: any) => [m.month, m.revenue, m.plan_sales, m.retail_sales, m.retail_cost, m.pos_tax, m.tips, m.collected, m.expenses, m.payroll, m.profit]);
+        rows.push(['TOTAL', annual.revenue, annual.plan_sales, annual.retail_sales, annual.retail_cost, annual.pos_tax, annual.tips, annual.collected, annual.expenses, annual.payroll, annual.profit]);
         res = await this.api.postBlob(`/export/${kind}`, { title: 'Yearly Financial Report', period: `${annual.from} to ${annual.to}`,
-          columns: ['Month', 'Service revenue', 'Membership sales', 'Retail sales', 'Collections', 'Expenses', 'Payroll', 'Net profit'], rows });
+          columns: ['Month', 'Service revenue', 'Membership sales', 'Retail sales', 'Retail cost', 'Tax collected', 'Tips', 'Collections', 'Expenses', 'Payroll', 'Net profit'], rows });
       } else {
         const q = Object.entries(this.query()).filter(([, v]) => v !== undefined)
           .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join('&');

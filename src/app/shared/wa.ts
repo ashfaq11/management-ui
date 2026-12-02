@@ -32,8 +32,9 @@ export class Wa {
     return t.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
   }
   link(phone: string | null | undefined, key: WaKey, vars: Record<string, string | number | null | undefined>) {
-    const n = (phone ?? '').replace(/\D/g, '');
-    if (!n) return '';
+    // Phones are free text: drop spaces/+/dashes and any trunk 0 ("098450 11122"); a bare 10-digit number is Indian.
+    const n = (phone ?? '').replace(/\D/g, '').replace(/^0+/, '');
+    if (n.length < 10) return '';
     return `https://wa.me/${n.length === 10 ? '91' + n : n}?text=${encodeURIComponent(this.text(key, vars))}`;
   }
 }

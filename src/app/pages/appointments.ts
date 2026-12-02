@@ -330,7 +330,7 @@ import { Confirm } from '../shared/confirm';
               <td><select #st [ngModel]="a.status" (ngModelChange)="setStatus(a, $event, st)">
                 @for (s of statuses; track s) { <option [value]="s">{{ s }}</option> }</select> @if (auth.isAdmin()) { <a [href]="'/audit?ref=appointment:' + a.id" title="Change history" style="font-size:11px;margin-left:4px">history</a> }</td>
               <td style="white-space:nowrap">
-                @if (a.status === 'booked' && a.phone) { <a [href]="wa(a)" target="_blank" rel="noopener" title="Send WhatsApp reminder"
+                @if (a.status === 'booked' && wa(a)) { <a [href]="wa(a)" target="_blank" rel="noopener" title="Send WhatsApp reminder"
                   style="display:inline-block;padding:4px 10px;border-radius:8px;background:#25d366;color:#fff;font-size:12.5px;font-weight:600;text-decoration:none;margin-right:4px">WhatsApp</a> }
                 @if (a.status === 'completed') {
                   @if ((a.paid_amount ?? 0) > 0) { <button class="s" title="Download receipt PDF" (click)="receiptPdf(a)">🧾 Receipt</button> }
@@ -380,7 +380,7 @@ import { Confirm } from '../shared/confirm';
             <div class="mobile-appt-actions">
               @if (a.status === 'booked') {
                 <button class="s" type="button" (click)="edit(a)">Edit / reschedule</button>
-                @if (a.phone) { <a class="s" [href]="wa(a)" target="_blank" rel="noopener">WhatsApp reminder</a> }
+                @if (wa(a)) { <a class="s" [href]="wa(a)" target="_blank" rel="noopener">WhatsApp reminder</a> }
               }
               @if ((a.balance_due ?? 0) > 0 && (a.status === 'booked' || a.status === 'completed')) {
                 <button class="p" type="button" (click)="startPayment(a)">Collect ₹{{ a.balance_due | number:'1.0-2' }}</button>

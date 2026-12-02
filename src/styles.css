@@ -199,18 +199,25 @@ th.sort-desc::after{content:'▼';opacity:1;color:var(--acc)}
 .glance span{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);font-weight:600}
 .glance b{font-size:22px;line-height:1.2}
 .glance small{color:var(--mut);font-size:12px}
-/* phones: tables become cards */
+/* phones: tables become cards. Selectors start at the .wrap/.table-wrap host so they outrank
+   page-scoped table styles (min-width, borders, padding) that would keep a table wide. */
 @media (max-width: 700px){
-  .wrap{max-height:none;overflow:visible}
-  table.cardable, table.cardable tbody{display:block;width:100%;border:0}
-  table.cardable tr:first-child:has(th):not(:has(td)){display:none}
-  table.cardable tr{display:block;border:1px solid var(--line);border-radius:12px;margin:0 0 10px;padding:8px 12px;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.04)}
-  table.cardable tr td, table.cardable tr th{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:5px 0;text-align:right;background:none !important;position:static}
-  table.cardable td[data-label]:not([data-label=""])::before{content:attr(data-label);font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);font-weight:600;text-align:left;flex:0 0 auto}
-  table.cardable td:first-child{font-weight:650;font-size:15px;border-bottom:1px solid var(--line);padding-bottom:7px;margin-bottom:3px}
-  table.cardable td:first-child::before{display:none}
-  table.cardable td:empty{display:none}
-  table.cardable td select, table.cardable td input{max-width:60%}
+  .wrap,.table-wrap{max-height:none;overflow:visible}
+  :is(.wrap,.table-wrap) > table.cardable{display:block;width:100%;min-width:0;border:0}
+  :is(.wrap,.table-wrap) > table.cardable :is(thead,tbody,tfoot){display:block;width:100%}
+  :is(.wrap,.table-wrap) > table.cardable tr:first-child:has(th):not(:has(td)){display:none}
+  :is(.wrap,.table-wrap) > table.cardable tr{display:block;border:1px solid var(--line);border-radius:12px;margin:0 0 10px;padding:8px 12px;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  :is(.wrap,.table-wrap) > table.cardable tr:hover td{background:none}
+  :is(.wrap,.table-wrap) > table.cardable :is(td,th){display:flex;justify-content:space-between;align-items:center;gap:12px;width:auto;min-width:0;border:0;padding:5px 0;text-align:right;white-space:normal;background:none !important;position:static}
+  :is(.wrap,.table-wrap) > table.cardable td[data-label]:not([data-label=""])::before{content:attr(data-label);font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);font-weight:600;text-align:left;flex:0 0 auto;max-width:45%}
+  :is(.wrap,.table-wrap) > table.cardable td:first-child{font-weight:650;font-size:15px;text-align:left;border-bottom:1px solid var(--line);padding-bottom:7px;margin-bottom:3px}
+  :is(.wrap,.table-wrap) > table.cardable td:first-child::before{display:none}
+  :is(.wrap,.table-wrap) > table.cardable td:only-child{justify-content:center;text-align:center;border:0;margin:0}
+  :is(.wrap,.table-wrap) > table.cardable td:empty{display:none}
+  /* action buttons sit together at the foot of the card; their confirm popups are unchanged */
+  :is(.wrap,.table-wrap) > table.cardable td:last-child:not(:first-child):has(button,a){justify-content:flex-end;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);margin-top:4px;padding-top:9px}
+  :is(.wrap,.table-wrap) > table.cardable td:last-child:not(:first-child):has(button,a)::before{margin-right:auto}
+  :is(.wrap,.table-wrap) > table.cardable td :is(select,input){max-width:60%}
   .tbar .tsearch{max-width:none;flex:1 1 100%}
 }
 .mcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:6px 0 12px}

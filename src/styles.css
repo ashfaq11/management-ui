@@ -266,3 +266,108 @@ main,.main,.content,.page-content{min-width:0}
 @media(max-width:700px){body{font-size:14px}.card{padding:14px;margin-bottom:12px}.page-head{margin-bottom:12px}.page-head h1{font-size:21px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.row{gap:8px}.row>div{min-width:min(100%,140px)}.wrap{border-radius:10px}.tbar{gap:6px}}
 @media(max-width:420px){.kpis,.figs{grid-template-columns:minmax(0,1fr)}.page-head .p{width:100%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* StudioDesk visual system — cross-module consistency pass.
+   Presentation-only rules: no selectors alter data, routing, permissions or form behavior. */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --control-height: 42px;
+  --radius-control: 10px;
+  --radius-panel: 16px;
+  --shadow-panel: 0 1px 2px rgba(15,28,46,.035), 0 10px 28px rgba(15,28,46,.055);
+}
+html { scroll-behavior: smooth; }
+body { letter-spacing: -.006em; }
+:where(h1,h2,h3,h4,p) { overflow-wrap: anywhere; }
+:where(h1) { font-size: clamp(1.35rem, 2vw, 1.8rem); line-height: 1.2; letter-spacing: -.04em; }
+:where(h2) { line-height: 1.3; letter-spacing: -.025em; }
+:where(.page-head,.section-head) { align-items: center; }
+:where(.page-head p,.section-head p) { color: var(--mut); }
+:where(.card,.panel,.pos-card,.flow,.fig,.kpi,.glance>div,.mcard) {
+  box-shadow: var(--shadow-panel);
+  border-color: color-mix(in srgb,var(--line) 88%,transparent);
+}
+:where(.card,.panel,.pos-card,.flow) { padding: clamp(14px,1.5vw,22px); }
+:where(.card,.panel,.pos-card) > :first-child { margin-top: 0; }
+:where(.card,.panel,.pos-card) > :last-child { margin-bottom: 0; }
+:where(input,select,textarea) {
+  min-height: var(--control-height);
+  border-radius: var(--radius-control);
+  border-color: var(--line);
+  background-color: var(--card);
+}
+:where(input,select,textarea):disabled { opacity: .68; background: var(--bg); }
+:where(button.p,button.s) { min-height: 40px; border-radius: 10px; }
+:where(button.p) { box-shadow: 0 2px 7px color-mix(in srgb,var(--acc) 18%,transparent); }
+:where(button.p:hover:not(:disabled)) { box-shadow: 0 5px 14px color-mix(in srgb,var(--acc) 22%,transparent); }
+:where(button.s) { background: var(--card); }
+:where(button.s:hover:not(:disabled)) { background: var(--acc-soft); }
+:where(.badge) { padding: 3px 9px; line-height: 1.45; }
+:where(.msg,.error) { border: 1px solid color-mix(in srgb,currentColor 16%,transparent); }
+:where(.wrap,.table-wrap) { border-radius: 13px; background: var(--card); }
+:where(.wrap,.table-wrap) table { min-width: 100%; }
+:where(.wrap,.table-wrap) th { padding: 12px 13px; font-size: 11px; letter-spacing: .055em; }
+:where(.wrap,.table-wrap) td { padding: 11px 13px; }
+:where(.wrap,.table-wrap) tbody tr:last-child td { border-bottom: 0; }
+:where(.wrap,.table-wrap) td :where(button,a) { margin-block: 2px; }
+:where(.tbar) { padding: 4px 0; }
+:where(.tbar input,.tbar select) { min-height: 38px; }
+:where(.tabs button,.chips button,.rsub button,.rgroups button) { border-radius: 9px; }
+:where(.tabs button.on,.chips button.on,.rsub button.on,.rgroups button.on) { box-shadow: 0 2px 6px color-mix(in srgb,var(--acc) 18%,transparent); }
+:where(.empty,.empty-state) { margin-block: 10px; }
+:where(.kpis,.figs,.glance,.mcards) { gap: 12px; }
+:where(.kpi,.fig) { padding: 16px; }
+:where(.kpi b,.fig b,.glance b) { letter-spacing: -.035em; }
+:where(.dl) { gap: 14px 22px; }
+:where(.dl div) { min-width: 0; }
+:where(.dl div b) { overflow-wrap: anywhere; }
+:where(.page-head .p) { align-self: center; }
+:where(.section-head) { display: flex; justify-content: space-between; flex-wrap: wrap; }
+:where(.card) :where(.grid,.row) { min-width: 0; }
+:where(.card) :where(input,select,textarea) { box-shadow: none; }
+:where(.card) :where(input,select,textarea):focus { box-shadow: var(--focus-ring); }
+:where(.wrap) { overscroll-behavior: contain; }
+:where(.fig,.kpi,.mcard,.step) { transition: border-color .16s ease, box-shadow .16s ease; }
+:where(.fig,.kpi,.mcard,.step):hover { border-color: color-mix(in srgb,var(--acc) 28%,var(--line)); }
+:where(.link) { text-underline-offset: 3px; }
+:where(a:not(.brand):not(.link)) { text-underline-offset: 3px; }
+:where(button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible) { scroll-margin: 12px; }
+
+/* Wide workspaces use the available viewport without stretching dense forms indefinitely. */
+app-shell .layout { grid-template-columns: 248px minmax(0,1fr); }
+app-shell aside { padding: 16px 12px 24px; }
+app-shell main { max-width: 1560px; padding: clamp(18px,2vw,30px) clamp(16px,2.2vw,34px) 52px; }
+app-shell aside .grp { margin-top: 18px; }
+app-shell aside a { min-height: 40px; padding: 9px 11px; }
+app-shell aside a.on { box-shadow: inset 3px 0 0 var(--acc); }
+app-shell header { backdrop-filter: saturate(1.15); }
+app-shell .top { min-height: 64px; padding-inline: clamp(14px,2vw,28px); }
+app-shell .brand i, app-shell .brand img { width: 36px; height: 36px; }
+app-shell .out, app-shell .tour-launch { min-height: 38px; }
+@media (max-width: 900px) {
+  app-shell .layout { grid-template-columns: minmax(0,1fr); }
+  app-shell main { max-width: 100%; padding: 18px 16px 42px; }
+}
+@media (max-width: 700px) {
+  :where(.card,.panel,.pos-card,.flow) { border-radius: 13px; }
+  :where(.page-head) { gap: 10px; }
+  :where(.page-head .p) { width: auto; }
+  :where(.wrap,.table-wrap) { border-radius: 11px; }
+  app-shell main { padding: 14px 12px 32px; }
+  app-shell .top { gap: 8px; }
+}
+@media (max-width: 420px) {
+  :where(.page-head .p) { width: 100%; }
+  :where(.row>div) { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  :where(.fig,.kpi,.mcard,.step) { transition: none; }
+}

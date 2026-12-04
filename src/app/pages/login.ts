@@ -63,7 +63,7 @@ import { Auth } from '../core/auth';
         <div class="story-copy">
           <span class="eyebrow">The business of wellbeing</span>
           <h1>More care.<br>Less admin.</h1>
-          <p>One calm workspace for your spa operations. Keep appointments, customers, payments and your team moving together.</p>
+          <p>One calm workspace for your business operations. Keep appointments, customers, payments and your team moving together.</p>
           <div class="feature-list">
             <div class="feature"><span class="feature-icon">▦</span>Appointment management</div>
             <div class="feature"><span class="feature-icon">♙</span>Customer relationships</div>
@@ -79,7 +79,7 @@ import { Auth } from '../core/auth';
           <div class="mobile-brand"><span class="brand-mark">✦</span><span>StudioDesk</span></div>
           <div class="form-eyebrow">Welcome back</div>
           <h2 id="login-title">Sign in to your workspace</h2>
-          <p class="intro">Enter your account details to continue to your spa dashboard.</p>
+          <p class="intro">Enter your account details to continue to your dashboard.</p>
 
           <div class="field">
             <label for="login-username">Username</label>

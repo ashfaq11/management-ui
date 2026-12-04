@@ -173,7 +173,7 @@ export class Payments implements OnInit {
       try {
         await navigator.share({
           files: [file],
-          title: 'Spa payment receipt',
+          title: 'Payment receipt',
           text: 'Payment receipt ' + fileName
         });
         return;

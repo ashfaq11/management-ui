@@ -493,7 +493,7 @@ export class Customers implements OnInit {
       if (this.sel()?.id === cid) this.sel.set(fresh);
     } catch (e) { this.err.set(errorText(e)); }
   }
-  /** The customer's visits, narrowed by the history filters (dates are the spa's local days, both included). */
+  /** The customer's visits, narrowed by the history filters (dates are the business's local days, both included). */
   history(c: Customer) {
     const f = this.hf;
     return (c.appointments ?? []).filter((a) => {
@@ -561,7 +561,7 @@ export class Customers implements OnInit {
       try {
         await navigator.share({
           files: [file],
-          title: 'Spa payment receipt',
+          title: 'Payment receipt',
           text: 'Payment receipt ' + fileName
         });
         return;
@@ -595,7 +595,7 @@ export class Customers implements OnInit {
       if (action === 'share') {
         const file = new File([res.blob], fileName, { type: 'application/pdf' });
         if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
-          await navigator.share({ files: [file], title: 'Spa payment receipt', text: 'Payment receipt for ' + (kind === 'topup' ? 'membership top-up' : 'membership plan') });
+          await navigator.share({ files: [file], title: 'Payment receipt', text: 'Payment receipt for ' + (kind === 'topup' ? 'membership top-up' : 'membership plan') });
         } else {
           const shareUrl = URL.createObjectURL(res.blob); const a = document.createElement('a'); a.href = shareUrl; a.download = fileName; a.click(); setTimeout(() => URL.revokeObjectURL(shareUrl), 30000);
           const message = 'Payment receipt ' + fileName + ' has been downloaded. Please attach the PDF to this WhatsApp chat.';

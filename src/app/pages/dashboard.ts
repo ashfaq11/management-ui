@@ -96,7 +96,7 @@ interface OperationsAlerts {
       @if (auth.isAdmin() && opsAlerts(); as alerts) {
         <section class="panel" style="margin-top:14px" aria-label="Operational exceptions and financial reconciliation">
           <div class="panel-head">
-            <div><h2>Operational control centre</h2><p>Exceptions requiring attention · live from your spa ledger</p></div>
+            <div><h2>Operational control centre</h2><p>Exceptions requiring attention · live from your business ledger</p></div>
             <span class="insight-note">Refreshes with dashboard</span>
           </div>
           <div class="ops-grid">

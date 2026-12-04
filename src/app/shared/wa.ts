@@ -8,14 +8,14 @@ export const WA_LABELS: Record<WaKey, string> = {
   renew: 'Membership ended · renew', hello: 'General message (customer list)',
 };
 export const WA_DEFAULTS: Record<WaKey, string> = {
-  reminder: 'Hi {name}, a reminder of your {service} at {spa} on {when} with {therapist}. See you soon!',
-  receipt: 'Hi {name}, thank you for visiting {spa}! {service} done.{used}{due}',
+  reminder: 'Hi {name}, a reminder of your {service} at {business} on {when} with {therapist}. See you soon!',
+  receipt: 'Hi {name}, thank you for visiting {business}! {service} done.{used}{due}',
   topup: 'Hi {name}, your {plan} membership has only {left} left. Top up now and keep enjoying your sessions!',
   renew: 'Hi {name}, your {plan} membership has ended. Renew today and continue your sessions with us!',
   hello: 'Hi {name}, ',
 };
 
-/** The spa's WhatsApp texts (Settings page), with {placeholders} filled in. */
+/** The business's WhatsApp texts (Settings page), with {placeholders} filled in. */
 @Injectable({ providedIn: 'root' })
 export class Wa {
   private api = inject(Api);
@@ -29,6 +29,7 @@ export class Wa {
   text(key: WaKey, vars: Record<string, string | number | null | undefined>) {
     this.load();
     const t = this.saved()[key] || WA_DEFAULTS[key];
+    vars = { ...vars, business: vars['business'] ?? vars['spa'] }; // {spa} kept for messages saved earlier
     return t.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
   }
   link(phone: string | null | undefined, key: WaKey, vars: Record<string, string | number | null | undefined>) {

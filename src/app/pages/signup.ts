@@ -10,20 +10,20 @@ import { SpaProfileForm, blankProfile, profileBody, profileMissing } from '../sh
   template: `
   <form class="card" style="max-width:760px;margin:5vh auto" (ngSubmit)="go()">
     <h2>Start your free trial</h2>
-    <p class="hint" style="margin-top:-6px">{{ days() }} days free, no card needed. You get your own spa and an admin login.</p>
+    <p class="hint" style="margin-top:-6px">{{ days() }} days free, no card needed. You get your own workspace and an admin login.</p>
     @if (closed()) { <div class="msg err">Sign-up is closed right now. Please contact us.</div> }
-    <label>Spa name *</label><input name="s" [(ngModel)]="f.spa_name" placeholder="e.g. Lotus Wellness">
+    <label>Business name *</label><input name="s" [(ngModel)]="f.spa_name" placeholder="e.g. Lotus Wellness">
     <label>Your username *</label><input name="u" [(ngModel)]="f.username" autocomplete="username">
     <label>Password * (8+ characters, letters and numbers)</label><input name="p" type="password" [(ngModel)]="f.password" autocomplete="new-password">
     <label>Repeat password *</label><input name="p2" type="password" [(ngModel)]="password2" autocomplete="new-password">
     @if (password2 && password2 !== f.password) { <small style="color:var(--bad,#c33)">Passwords do not match</small> }
-    <h3 style="margin-top:14px">Spa details</h3>
+    <h3 style="margin-top:14px">Business details</h3>
     <app-spa-profile-form [(profile)]="prof" />
     <label style="display:flex;align-items:flex-start;gap:9px;margin-top:16px;font-weight:500">
       <input type="checkbox" name="legalAccepted" [(ngModel)]="legalAccepted" required style="width:18px;min-height:18px;margin:2px 0 0;flex:none">
       <span>I have read and agree to the <a routerLink="/legal" fragment="terms">Terms of Service</a> and acknowledge the <a routerLink="/legal" fragment="privacy">Privacy Policy</a>.</span>
     </label>
-    <button class="p" [disabled]="busy() || closed() || !legalAccepted">Create my spa</button>
+    <button class="p" [disabled]="busy() || closed() || !legalAccepted">Create my account</button>
     @if (error()) { <div class="msg err">{{ error() }}</div> }
     <p class="hint" style="margin-top:14px;text-align:center">Already have an account? <a routerLink="/login">Sign in</a></p>
   </form>`,

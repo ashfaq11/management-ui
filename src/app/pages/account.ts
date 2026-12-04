@@ -11,17 +11,17 @@ import { SpaProfile, SpaProfileForm, blankProfile, profileBody, profileMissing }
   template: `
   @if (auth.isAdmin() && auth.hasSpa()) {
     <section class="card" [class.pop]="!profileOk()" style="margin-bottom:16px">
-      <h2>Spa profile</h2>
-      <p class="hint">Details kept for audits. Fields marked * are required.{{ profileOk() ? '' : ' Please complete your spa profile.' }}</p>
+      <h2>Business profile</h2>
+      <p class="hint">Details kept for audits. Fields marked * are required.{{ profileOk() ? '' : ' Please complete your business profile.' }}</p>
       <app-spa-profile-form [(profile)]="prof" />
-      <button class="p" (click)="saveProfile()">Save spa profile</button>
+      <button class="p" (click)="saveProfile()">Save business profile</button>
       @if (pmsg()) { <div class="msg" [class.err]="perr()">{{ pmsg() }}</div> }
     </section>
   }
   @if (auth.isAdmin() && auth.hasSpa()) {
     <section class="card" style="margin-bottom:16px">
       <h2>WhatsApp messages</h2>
-      <p class="hint">Texts used by the WhatsApp buttons. Placeholders: {{ '{' }}name{{ '}' }}, {{ '{' }}service{{ '}' }}, {{ '{' }}when{{ '}' }}, {{ '{' }}date{{ '}' }}, {{ '{' }}time{{ '}' }}, {{ '{' }}therapist{{ '}' }}, {{ '{' }}spa{{ '}' }}, {{ '{' }}plan{{ '}' }}, {{ '{' }}left{{ '}' }}, {{ '{' }}used{{ '}' }}, {{ '{' }}due{{ '}' }}. Leave blank for the default.</p>
+      <p class="hint">Texts used by the WhatsApp buttons. Placeholders: {{ '{' }}name{{ '}' }}, {{ '{' }}service{{ '}' }}, {{ '{' }}when{{ '}' }}, {{ '{' }}date{{ '}' }}, {{ '{' }}time{{ '}' }}, {{ '{' }}therapist{{ '}' }}, {{ '{' }}business{{ '}' }}, {{ '{' }}plan{{ '}' }}, {{ '{' }}left{{ '}' }}, {{ '{' }}used{{ '}' }}, {{ '{' }}due{{ '}' }}. Leave blank for the default.</p>
       @for (k of waKeys; track k) {
         <label>{{ waLabels[k] }}</label><textarea rows="2" [(ngModel)]="tpl[k]" [placeholder]="waDefaults[k]"></textarea>
       }
@@ -33,7 +33,7 @@ import { SpaProfile, SpaProfileForm, blankProfile, profileBody, profileMissing }
     <section class="card" style="max-width:520px;margin-bottom:16px">
       <h2>Receipt address</h2>
       <p style="margin:0 0 12px;color:var(--mut)">Enter the business address to print beneath your logo on customer receipts.</p>
-      <label for="spa-receipt-address">Spa address</label>
+      <label for="spa-receipt-address">Business address</label>
       <textarea id="spa-receipt-address" name="receiptAddress" rows="3" maxlength="500"
         [(ngModel)]="receiptAddress" (ngModelChange)="addressDirty.set(true)"
         placeholder="Street, area, city, state, PIN code"></textarea>
@@ -43,7 +43,7 @@ import { SpaProfile, SpaProfileForm, blankProfile, profileBody, profileMissing }
       </div>
     </section>
     <section class="card" style="max-width:520px;margin-bottom:16px">
-      <h2>Spa logo</h2>
+      <h2>Business logo</h2>
       <p style="margin:0 0 12px;color:var(--mut)">Choose a logo for {{ auth.spaName() }}. It appears in the app header and is saved only for this spa.</p>
       <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px">
         <div style="width:112px;height:64px;border:1px dashed var(--line);border-radius:10px;display:grid;place-items:center;overflow:hidden;background:var(--bg)">
@@ -96,7 +96,7 @@ export class Account implements OnInit {
   async saveProfile() {
     const miss = profileMissing(this.prof);
     if (miss.length) { this.perr.set(true); this.pmsg.set('Please fill: ' + miss.join(', ')); return; }
-    try { await this.api.put('/spa/profile', profileBody(this.prof)); this.perr.set(false); this.pmsg.set('Spa profile saved.'); this.profileOk.set(true); }
+    try { await this.api.put('/spa/profile', profileBody(this.prof)); this.perr.set(false); this.pmsg.set('Business profile saved.'); this.profileOk.set(true); }
     catch (e) { this.perr.set(true); this.pmsg.set(errorText(e)); }
   }
   logoPreview = signal<string | null>(null);
@@ -179,7 +179,7 @@ export class Account implements OnInit {
       await this.api.put('/spa/logo', { logo_data_url: this.logoValue });
       this.auth.spaLogo.set(this.logoValue);
       this.logoDirty.set(false);
-      this.logoMsg.set('Spa logo saved'); this.logoErr.set(false);
+      this.logoMsg.set('Business logo saved'); this.logoErr.set(false);
     } catch (e) { this.logoMsg.set(errorText(e)); this.logoErr.set(true); }
     finally { this.logoBusy.set(false); }
   }

@@ -108,12 +108,12 @@ import { ToastHost } from '../shared/toast';
   <header>
     <div class="top">
       <button class="burger" aria-label="Menu" (click)="menu.set(!menu())">&#9776;</button>
-      <a class="brand" routerLink="/">@if (auth.spaLogo()) { <img [src]="auth.spaLogo()" alt="Spa logo"> } @else { <i>&#10047;</i> }<span>{{ auth.spaName() || 'StudioDesk' }}
+      <a class="brand" routerLink="/">@if (auth.spaLogo()) { <img [src]="auth.spaLogo()" alt="Business logo"> } @else { <i>&#10047;</i> }<span>{{ auth.spaName() || 'StudioDesk' }}
         @if (auth.isSuper()) { <small>Super admin</small> }</span></a>
       <span class="sp"></span>
       @if (auth.isSuper() && spas().length) {
-        <select class="spa" aria-label="Working in spa" (change)="pick($any($event.target).value)">
-          <option value="">All spas…</option>
+        <select class="spa" aria-label="Working in business" (change)="pick($any($event.target).value)">
+          <option value="">All businesses…</option>
           @for (s of spas(); track s.id) { @if (s.is_active) { <option [value]="s.id" [selected]="auth.pick()?.id === s.id">{{ s.name }}</option> } }
         </select>
       }
@@ -125,7 +125,7 @@ import { ToastHost } from '../shared/toast';
   </header>
   <div class="layout">
   <aside [class.open]="menu()">
-    @if (auth.isSuper()) { <p class="grp">Owner</p><a routerLink="/spas" routerLinkActive="on" (click)="menu.set(false)"><i>&#9638;</i>Spas</a> }
+    @if (auth.isSuper()) { <p class="grp">Owner</p><a routerLink="/spas" routerLinkActive="on" (click)="menu.set(false)"><i>&#9638;</i>Businesses</a> }
     @if (auth.hasSpa()) {
       <p class="grp">Daily</p>
       <a routerLink="/dashboard" routerLinkActive="on" (click)="menu.set(false)" data-tour="dashboard"><i>&#9673;</i>Dashboard</a><a routerLink="/appointments" routerLinkActive="on" (click)="menu.set(false)" data-tour="appointments"><i>&#128197;</i>Appointments</a><a routerLink="/onboarding" routerLinkActive="on" (click)="menu.set(false)"><i>&#43;</i>New customer</a><a routerLink="/pos" routerLinkActive="on" (click)="menu.set(false)"><i>&#128722;</i>POS checkout</a><a routerLink="/payments" routerLinkActive="on" (click)="menu.set(false)"><i>&#8377;</i>Payments</a>
@@ -190,7 +190,7 @@ export class Shell implements OnInit {
   tourOpen = signal(false);
   tourIndex = signal(0);
   readonly tourSteps = [
-    { id: 'settings', route: '/account', title: '1. Set up your spa profile', description: 'Add your business name, contact details and required profile information. You can also upload your logo and set the receipt address.', tip: 'Start here: a complete profile keeps receipts and business records consistent.' },
+    { id: 'settings', route: '/account', title: '1. Set up your business profile', description: 'Add your business name, contact details and required profile information. You can also upload your logo and set the receipt address.', tip: 'Start here: a complete profile keeps receipts and business records consistent.' },
     { id: 'services', route: '/services', title: '2. Add your services', description: 'Create the treatments you offer, including duration and price. These become the services your team can book for customers.', tip: 'Add your most frequently booked services first. You can edit or deactivate them later.' },
     { id: 'team', route: '/staff', title: '3. Add your team and shifts', description: 'Create therapist profiles, assign their working schedules and make sure the right team members are available for appointments.', tip: 'Check each therapist’s active status and shift timings before taking bookings.' },
     { id: 'plans', route: '/plans', title: '4. Configure membership plans', description: 'Set up hour-based or value-based packages, their price, included amount and validity. You can skip this step if you do not sell memberships.', tip: 'Only create plans you actually intend to sell; existing sold plans retain their original terms.' },

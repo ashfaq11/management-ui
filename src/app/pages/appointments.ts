@@ -810,7 +810,7 @@ export class Appointments implements OnInit {
   /** One-tap WhatsApp reminder: opens WhatsApp with the message typed; staff press send. Free. */
   wa(a: Appointment) {
     const when = new Date(a.start_at.slice(0, 16)).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-    const spa = this.auth.spaName() ?? 'our spa';
+    const spa = this.auth.spaName() ?? 'us';
     return this.waT.link(a.phone, 'reminder', { name: a.customer, service: a.service, spa, when, therapist: a.therapist, date: a.start_at.slice(0, 10), time: a.start_at.slice(11, 16) });
   }
   private auth = inject(Auth);
@@ -900,7 +900,7 @@ export class Appointments implements OnInit {
     const x = a as any;
     const used = x.plan_name ? ` ${x.plan_unit === 'hours' ? x.plan_deducted + ' hrs' : '₹' + x.plan_deducted} used from your ${x.plan_name} membership.` : '';
     const due = Number(a.balance_due || 0) > 0 ? ` Balance to pay: ₹${a.balance_due}.` : Number(a.paid_amount || 0) > 0 ? ` Paid: ₹${a.paid_amount}.` : '';
-    return this.waT.link(a.phone, 'receipt', { name: a.customer, service: a.service, spa: this.auth.spaName() ?? 'our spa', used, due, left: '' });
+    return this.waT.link(a.phone, 'receipt', { name: a.customer, service: a.service, spa: this.auth.spaName() ?? 'us', used, due, left: '' });
   }
   async receiptPdf(a: Appointment) {
     try {
@@ -912,7 +912,7 @@ export class Appointments implements OnInit {
   private receiptFor(a: Appointment, d: { amount: number; unit: string; remaining_balance: number; balance_due?: number } | null) {
     const used = d ? ` ${d.unit === 'hours' ? d.amount + ' hrs' : '₹' + d.amount} used from your membership, ${d.unit === 'hours' ? d.remaining_balance + ' hrs' : '₹' + d.remaining_balance} left.` : '';
     const due = d?.balance_due ? ` Balance to pay: ₹${d.balance_due}.` : '';
-    return this.waT.link(a.phone, 'receipt', { name: a.customer, service: a.service, spa: this.auth.spaName() ?? 'our spa', used, due,
+    return this.waT.link(a.phone, 'receipt', { name: a.customer, service: a.service, spa: this.auth.spaName() ?? 'us', used, due,
       left: d ? (d.unit === 'hours' ? d.remaining_balance + ' hrs' : '₹' + d.remaining_balance) : '' });
   }
 

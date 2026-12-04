@@ -50,7 +50,7 @@ interface Ticket {
   template: `
     <div class="page-head">
       <div><h1>{{ auth.isSuper() ? 'Support desk' : 'Support' }}</h1>
-        <p>{{ auth.isSuper() ? 'Review spa requests, contact spa teams and manage resolutions.' : 'Raise a request and follow every response from the StudioDesk support team.' }}</p></div>
+        <p>{{ auth.isSuper() ? 'Review customer requests, contact business teams and manage resolutions.' : 'Raise a request and follow every response from the StudioDesk support team.' }}</p></div>
       @if (!auth.isSuper()) { <button class="p" type="button" (click)="newTicket.set(!newTicket())">{{ newTicket() ? 'Cancel' : '+ Raise ticket' }}</button> }
     </div>
 
@@ -100,13 +100,13 @@ interface Ticket {
             </div>
             @if (auth.isSuper()) {
               <div class="contact">
-                @if (selected()!.contact_phone || selected()!.owner_phone) { <a [href]="'tel:' + (selected()!.contact_phone || selected()!.owner_phone)">Call spa</a> }
-                @if (selected()!.contact_email) { <a [href]="'mailto:' + selected()!.contact_email">Email spa</a> }
+                @if (selected()!.contact_phone || selected()!.owner_phone) { <a [href]="'tel:' + (selected()!.contact_phone || selected()!.owner_phone)">Call business</a> }
+                @if (selected()!.contact_email) { <a [href]="'mailto:' + selected()!.contact_email">Email business</a> }
               </div>
             }
           </div>
           @if (auth.isSuper()) {
-            <p class="hint" style="margin:10px 0">Spa: <b>{{ selected()!.spa_name }}</b> · Requester: {{ selected()!.requester }}
+            <p class="hint" style="margin:10px 0">Business: <b>{{ selected()!.spa_name }}</b> · Requester: {{ selected()!.requester }}
               @if (selected()!.owner_name) { · Owner: {{ selected()!.owner_name }} }
               @if (selected()!.contact_phone || selected()!.owner_phone) { · {{ selected()!.contact_phone || selected()!.owner_phone }} }
             </p>
@@ -121,13 +121,13 @@ interface Ticket {
           <div class="messages">
             @for (m of selected()!.messages ?? []; track m.id) {
               <div class="message" [class.mine]="(auth.isSuper() && m.sender_role === 'superadmin') || (!auth.isSuper() && m.sender_role !== 'superadmin')">
-                <small><b>{{ m.sender }}</b> · {{ m.sender_role === 'superadmin' ? 'StudioDesk support' : 'Spa team' }} · {{ m.created_at | date:'dd MMM yyyy, h:mm a' }}</small>
+                <small><b>{{ m.sender }}</b> · {{ m.sender_role === 'superadmin' ? 'StudioDesk support' : 'Business team' }} · {{ m.created_at | date:'dd MMM yyyy, h:mm a' }}</small>
                 <p>{{ m.message }}</p>
               </div>
             }
           </div>
           @if (selected()!.status !== 'closed') {
-            <label>{{ auth.isSuper() ? 'Reply to spa' : 'Reply to support' }}</label>
+            <label>{{ auth.isSuper() ? 'Reply to business' : 'Reply to support' }}</label>
             <textarea rows="3" [(ngModel)]="reply" maxlength="5000" placeholder="Write your message…"></textarea>
             @if (error()) { <p class="msg err">{{ error() }}</p> }
             <button class="p" type="button" (click)="sendReply()" [disabled]="saving()">{{ saving() ? 'Sending…' : 'Send reply' }}</button>
@@ -206,7 +206,7 @@ export class Support implements OnInit {
     const cur = this.selected()!;
     if (this.editStatus !== cur.status && (this.editStatus === 'resolved' || this.editStatus === 'closed')
       && !(await this.confirm.ask(`Mark ticket #${cur.id} as ${STATUS_NAME[this.editStatus].toLowerCase()}?`,
-        `${cur.subject}\nThe spa is told the issue is ${this.editStatus === 'closed' ? 'closed' : 'resolved'}.`,
+        `${cur.subject}\nThe business is told the issue is ${this.editStatus === 'closed' ? 'closed' : 'resolved'}.`,
         this.editStatus === 'closed' ? 'Close ticket' : 'Mark resolved', false))) return;
     this.saving.set(true); this.error.set('');
     try {

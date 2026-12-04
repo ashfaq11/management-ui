@@ -16,7 +16,7 @@ import { PaginationComponent } from '../shared/pagination';
 @Component({
   selector: 'app-expenses', imports: [DtPipe, FormsModule, DecimalPipe, PaginationComponent],
   template: `
-  <div class="page-head"><div><h1>Expenses</h1><p>Spa running costs. They reduce net profit in Reports.</p></div></div>
+  <div class="page-head"><div><h1>Expenses</h1><p>Running costs. They reduce net profit in Reports.</p></div></div>
 
   <div class="card pop"><h2>Add expense</h2>
     <div class="row">

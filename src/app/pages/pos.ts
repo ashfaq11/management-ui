@@ -520,7 +520,7 @@ export class Pos implements OnInit {
       if (share) {
         const file = new File([res.blob], fileName, { type: 'application/pdf' });
         if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
-          await navigator.share({ files: [file], title: 'Spa invoice', text: 'Your spa invoice ' + fileName });
+          await navigator.share({ files: [file], title: 'Invoice', text: 'Your invoice ' + fileName });
           return;
         }
       }

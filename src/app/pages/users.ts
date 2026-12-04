@@ -10,9 +10,9 @@ import { PaginationComponent } from '../shared/pagination';
 @Component({
   selector: 'app-users', imports: [DtPipe, FormsModule, PaginationComponent],
   template: `
-  <div class="page-head"><div><h1>Users</h1><p>{{ auth.isSuper() ? 'Every login across all spas.' : 'Logins for ' + auth.spaName() + '.' }}</p></div></div>
+  <div class="page-head"><div><h1>Users</h1><p>{{ auth.isSuper() ? 'Every login across all businesses.' : 'Logins for ' + auth.spaName() + '.' }}</p></div></div>
   <div class="card"><h2>Accounts</h2>
-    <div class="wrap"><table><tr><th>Username</th>@if (auth.isSuper()) { <th>Spa</th><th>Last sign-in</th> }<th>Role</th><th>Active</th><th></th></tr>
+    <div class="wrap"><table><tr><th>Username</th>@if (auth.isSuper()) { <th>Business</th><th>Last sign-in</th> }<th>Role</th><th>Active</th><th></th></tr>
     @for (u of users().slice((page() - 1) * pageSize(), page() * pageSize()); track u.id) {
       <tr><td>{{ u.username }} @if (u.id === auth.me()?.id) { <span class="badge">you</span> }</td>
         @if (auth.isSuper()) { <td>{{ u.spa ?? '—' }}</td>
@@ -32,7 +32,7 @@ import { PaginationComponent } from '../shared/pagination';
     }</table></div>
     <app-pagination [total]="users().length" [page]="page()" [pageSize]="pageSize()" (pageChange)="page.set($event)" (sizeChange)="pageSize.set($event); page.set(1)" />
     @if (msg()) { <div class="msg" [class.err]="isErr()">{{ msg() }}</div> }
-    <p class="hint">Admins run their spa and add its staff. Staff use customers, onboarding and appointments only.
+    <p class="hint">Admins run their business and add its staff. Staff use customers, onboarding and appointments only.
       Deactivating an account or resetting its password signs that person out immediately.</p>
   </div>
   <div class="card"><h2>Add user</h2>
@@ -43,7 +43,7 @@ import { PaginationComponent } from '../shared/pagination';
         <div><label>Role</label><select [(ngModel)]="nr"><option value="staff">staff</option><option value="admin">admin</option>
           <option value="superadmin">superadmin</option></select></div>
         @if (nr !== 'superadmin') {
-          <div><label>Spa</label><select [(ngModel)]="nspa">
+          <div><label>Business</label><select [(ngModel)]="nspa">
             @for (p of spas(); track p.id) { <option [ngValue]="p.id">{{ p.name }}</option> }</select></div>
         }
       } @else { <div><label>Role</label><input value="staff" disabled></div> }

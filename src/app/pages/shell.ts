@@ -7,8 +7,9 @@ import { Spa } from '../core/models';
 
 import { ConfirmHost } from '../shared/confirm';
 import { ToastHost } from '../shared/toast';
+import { AskAi } from '../shared/ask-ai';
 @Component({
-  selector: 'app-shell', imports: [ConfirmHost, ToastHost, RouterOutlet, RouterLink, RouterLinkActive],
+  selector: 'app-shell', imports: [ConfirmHost, ToastHost, AskAi, RouterOutlet, RouterLink, RouterLinkActive],
   styles: [`
     /* Pro shell refinements */
     .top{gap:12px;padding-inline:clamp(12px,2vw,24px)}
@@ -181,6 +182,7 @@ import { ToastHost } from '../shared/toast';
   </main>
   <app-confirm-host />
   <app-toast-host />
+  <app-ask-ai />
   </div>`,
 })
 export class Shell implements OnInit {

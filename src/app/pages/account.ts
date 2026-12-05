@@ -4,6 +4,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, errorText } from '../core/api';
 import { Auth } from '../core/auth';
+import { AiStore } from '../core/ai-store';
 
 import { SpaProfile, SpaProfileForm, blankProfile, profileBody, profileMissing } from '../shared/spa-profile-form';
 @Component({
@@ -63,6 +64,21 @@ import { SpaProfile, SpaProfileForm, blankProfile, profileBody, profileMissing }
       @if (logoMsg()) { <div class="msg" [class.err]="logoErr()">{{ logoMsg() }}</div> }
     </section>
   }
+  @if (auth.isAdmin() && auth.hasSpa()) {
+    <section class="card" style="max-width:560px;margin-bottom:16px">
+      <h2>Ask AI</h2>
+      <p style="margin:0 0 12px;color:var(--mut)">Enable the business assistant by adding the same Gemini API key used by GPS. The key is saved on the server and is never returned to the browser.</p>
+      <p style="font-size:13px;color:var(--mut)">{{ aiStore.enabled() ? 'Ask AI is enabled for this business.' : 'Ask AI is not configured yet.' }}</p>
+      <label for="gemini-api-key">Gemini API key</label>
+      <input id="gemini-api-key" type="password" name="geminiApiKey" autocomplete="new-password"
+        [(ngModel)]="aiKey" placeholder="Paste your Gemini API key">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button class="p" type="button" (click)="saveAiKey()" [disabled]="aiBusy() || !aiKey.trim()">Save Gemini key</button>
+        <button class="s" type="button" (click)="removeAiKey()" [disabled]="aiBusy() || !aiStore.enabled()">Remove key</button>
+      </div>
+      @if (aiMessage()) { <div class="msg" [class.err]="aiError()">{{ aiMessage() }}</div> }
+    </section>
+  }
   <form class="card" style="max-width:380px" (ngSubmit)="save()">
     <h2>Change my password</h2>
     <p style="margin:0;color:var(--mut)">Signed in as {{ auth.me()?.username }}</p>
@@ -78,6 +94,8 @@ export class Account implements OnInit {
   private api = inject(Api);
   auth = inject(Auth);
   cur = ''; next = ''; again = ''; msg = signal(''); isErr = signal(false);
+  aiKey = ''; aiBusy = signal(false); aiMessage = signal(''); aiError = signal(false);
+  aiStore = inject(AiStore);
   private wa = inject(Wa); private confirm = inject(Confirm);
   waKeys = WA_KEYS; waLabels = WA_LABELS; waDefaults = WA_DEFAULTS;
   tpl: Record<string, string> = {}; tmsg = signal(''); terr = signal(false);
@@ -107,8 +125,32 @@ export class Account implements OnInit {
   addressMsg = signal(''); addressErr = signal(false);
   private logoValue: string | null = null;
 
+  async loadAiSettings() { await this.aiStore.load(); }
+  async saveAiKey() {
+    const key = this.aiKey.trim();
+    if (!key || this.aiBusy()) return;
+    this.aiBusy.set(true); this.aiMessage.set('');
+    try {
+      await this.aiStore.saveKey(key);
+      this.aiKey = ''; this.aiError.set(false);
+      this.aiMessage.set('Gemini key saved. Ask AI is enabled.');
+    } catch (e) { this.aiError.set(true); this.aiMessage.set(errorText(e)); }
+    finally { this.aiBusy.set(false); }
+  }
+  async removeAiKey() {
+    if (this.aiBusy()) return;
+    this.aiBusy.set(true); this.aiMessage.set('');
+    try {
+      await this.aiStore.removeKey();
+      this.aiKey = ''; this.aiError.set(false);
+      this.aiMessage.set('Gemini key removed. Ask AI is disabled.');
+    } catch (e) { this.aiError.set(true); this.aiMessage.set(errorText(e)); }
+    finally { this.aiBusy.set(false); }
+  }
+
   async ngOnInit() {
     if (!this.auth.isAdmin() || !this.auth.hasSpa()) return;
+    void this.loadAiSettings();
     this.api.get<Record<string, string>>('/spa/templates').then((t) => (this.tpl = { ...t })).catch(() => undefined);
     void this.loadProfile().catch(() => undefined);
     try {

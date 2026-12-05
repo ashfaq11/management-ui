@@ -64,7 +64,7 @@ const PROMPTS = [
     :host { position: relative; z-index: 80; }
     .ai-launch { position:fixed;right:20px;bottom:20px;z-index:80;display:flex;align-items:center;gap:9px;
       border:0;border-radius:999px;padding:12px 17px;background:linear-gradient(135deg,#176f69,#2456a6);
-      color:#fff;font:700 14px inherit;box-shadow:0 8px 28px #102c3c38;cursor:pointer }
+      color:#fff;font:700 14px system-ui,sans-serif;box-shadow:0 8px 28px #102c3c38;cursor:pointer }
     .ai-launch svg { width:20px;height:20px;fill:currentColor }
     .ai-panel { position:fixed;right:18px;bottom:18px;z-index:90;width:min(390px,calc(100vw - 24px));
       height:min(590px,calc(100dvh - 90px));display:flex;flex-direction:column;gap:10px;padding:0 14px 12px;

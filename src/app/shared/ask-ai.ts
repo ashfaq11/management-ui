@@ -90,9 +90,9 @@ const PROMPTS = [
   `],
 })
 export class AskAi implements OnInit {
-  private api = inject(Api);
-  private auth = inject(Auth);
-  aiStore = inject(AiStore);
+  private api: Api = inject(Api);
+  private auth: Auth = inject(Auth);
+  aiStore: AiStore = inject(AiStore);
   open = signal(false);
   turns = signal<Turn[]>([]);
   draft = signal('');

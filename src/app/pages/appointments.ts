@@ -8,7 +8,7 @@ import { DurationPipe } from '../shared/duration.pipe';
 import { SearchSelect, therapistOptions } from '../shared/search-select';
 import { Auth } from '../core/auth';
 import { Api, errorText } from '../core/api';
-import { Appointment, Customer, CustomerPlan, PaymentMethod, STATUSES, Service, Status, Therapist } from '../core/models';
+import { Appointment, Customer, CustomerPlan, Payment, PaymentMethod, STATUSES, Service, Status, Therapist } from '../core/models';
 import { WhenPicker } from '../shared/when-picker';
 import { today } from '../core/util';
 
@@ -31,7 +31,7 @@ import { Confirm } from '../shared/confirm';
     }
 
     .cal-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-    .appt-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+    .appt-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
     .appt-metric{min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
     .appt-metric small{display:block;color:var(--mut);font-size:11px;font-weight:650}
     .appt-metric strong{display:block;margin-top:4px;font-size:22px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
@@ -260,6 +260,14 @@ import { Confirm } from '../shared/confirm';
       <div class="appt-metric"><small>Booked</small><strong>{{ appointmentSummary().booked }}</strong></div>
       <div class="appt-metric"><small>Completed</small><strong>{{ appointmentSummary().completed }}</strong></div>
       <div class="appt-metric"><small>Outstanding</small><strong>₹{{ appointmentSummary().due | number:'1.0-0' }}</strong></div>
+      <div class="appt-metric"><small>Appointment cash · {{ day() }}</small>
+        @if (paymentActivities() !== null) { <strong>₹{{ cashCollection().net | number:'1.2-2' }}</strong><small>Gross ₹{{ cashCollection().gross | number:'1.2-2' }} · Refunds ₹{{ cashCollection().refunds | number:'1.2-2' }}</small> }
+        @else { <strong>—</strong><small>Payment data unavailable</small> }
+      </div>
+      <div class="appt-metric"><small>Appointment total · {{ day() }}</small>
+        @if (paymentActivities() !== null) { <strong>₹{{ appointmentCollection().net | number:'1.2-2' }}</strong><small>All methods · net of refunds</small> }
+        @else { <strong>—</strong><small>Payment data unavailable</small> }
+      </div>
     </div>
     <div class="cal-toolbar">
       <div class="mode-switch">
@@ -426,6 +434,25 @@ export class Appointments implements OnInit {
       return [a.id, a.customer, a.phone, a.service, a.therapist]
         .some((value) => String(value ?? '').toLocaleLowerCase().includes(q));
     });
+  });
+  paymentActivities = signal<Payment[] | null>(null);
+  appointmentPaymentRows = computed(() => (this.paymentActivities() ?? [])
+    .filter((payment) => payment.appointment_id != null && payment.pos_sale_id == null));
+  cashCollection = computed(() => {
+    const rows = this.appointmentPaymentRows().filter((payment) => payment.method === 'cash');
+    const gross = rows.filter((payment) => payment.event_type !== 'refund')
+      .reduce((sum, payment) => sum + Number(payment.amount), 0);
+    const refunds = rows.filter((payment) => payment.event_type === 'refund')
+      .reduce((sum, payment) => sum + Number(payment.amount), 0);
+    return { gross, refunds, net: gross - refunds };
+  });
+  appointmentCollection = computed(() => {
+    const rows = this.appointmentPaymentRows();
+    const gross = rows.filter((payment) => payment.event_type !== 'refund')
+      .reduce((sum, payment) => sum + Number(payment.amount), 0);
+    const refunds = rows.filter((payment) => payment.event_type === 'refund')
+      .reduce((sum, payment) => sum + Number(payment.amount), 0);
+    return { gross, refunds, net: gross - refunds };
   });
   appointmentSummary = computed(() => {
     const items = this.rows();
@@ -599,6 +626,14 @@ export class Appointments implements OnInit {
     this.rows.set(await this.api.get<Appointment[]>('/appointments', {
       from, to, therapist_id: this.therapistFilter ?? undefined,
     }));
+    // Use the payment ledger, filtered to appointment transactions only. The
+    // appointment paid_amount field combines methods and cannot identify cash.
+    try {
+      this.paymentActivities.set(await this.api.get<Payment[]>('/payments', { received_on: this.day() }));
+    } catch {
+      // Keep the appointment planner usable if the separate payment request fails.
+      this.paymentActivities.set(null);
+    }
   }
 
   private viewRange(): [string,string] {

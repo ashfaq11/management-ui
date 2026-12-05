@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { Api, errorText } from '../../core/api';
-import { AiStore } from '../../core/ai-store';
-import { Auth } from '../../core/auth';
+import { Api, errorText } from '../core/api';
+import { AiStore } from '../core/ai-store';
+import { Auth } from '../core/auth';
 
 type Turn = { role: 'user' | 'model'; text: string };
 

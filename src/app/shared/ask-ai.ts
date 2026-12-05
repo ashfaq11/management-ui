@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { Api, errorText } from '../../core/api';
+import { AiStore } from '../../core/ai-store';
 import { Auth } from '../../core/auth';
 
 type Turn = { role: 'user' | 'model'; text: string };
@@ -18,7 +19,7 @@ const PROMPTS = [
 @Component({
   selector: 'app-ask-ai',
   template: `
-    @if (enabled()) {
+    @if (aiStore.enabled()) {
       @if (!open()) {
         <button class="ai-launch" type="button" (click)="open.set(true)" aria-label="Open Ask AI" title="Ask AI">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 14.2 9l6.5 2.2-6.5 2.2L12 20l-2.2-6.6L3.3 11.2 9.8 9 12 2.5Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg>
@@ -91,7 +92,7 @@ const PROMPTS = [
 export class AskAi implements OnInit {
   private api = inject(Api);
   private auth = inject(Auth);
-  enabled = signal(false);
+  aiStore = inject(AiStore);
   open = signal(false);
   turns = signal<Turn[]>([]);
   draft = signal('');
@@ -107,8 +108,7 @@ export class AskAi implements OnInit {
 
   async ngOnInit() {
     if (!this.auth.hasSpa()) return;
-    try { this.enabled.set((await this.api.get<{ enabled: boolean }>('/ai/status')).enabled); }
-    catch { this.enabled.set(false); }
+    void this.aiStore.load();
   }
 
   async send(value: string) {

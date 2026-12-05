@@ -131,8 +131,8 @@ export class Account implements OnInit {
     if (!key || this.aiBusy()) return;
     this.aiBusy.set(true); this.aiMessage.set('');
     try {
-      const result = await this.api.put<{ enabled: boolean }>('/ai/settings', { gemini_api_key: key });
-      this.aiStore.enabled.set(result.enabled); this.aiKey = ''; this.aiError.set(false);
+      await this.aiStore.saveKey(key);
+      this.aiKey = ''; this.aiError.set(false);
       this.aiMessage.set('Gemini key saved. Ask AI is enabled.');
     } catch (e) { this.aiError.set(true); this.aiMessage.set(errorText(e)); }
     finally { this.aiBusy.set(false); }

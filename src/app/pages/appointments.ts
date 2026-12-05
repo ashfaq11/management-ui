@@ -265,7 +265,7 @@ import { Confirm } from '../shared/confirm';
         @else { <strong>—</strong><small>Settlement unavailable</small> }
       </div>
       <div class="appt-metric"><small>Total collections · {{ day() }}</small>
-        @if (paymentReport()) { <strong>₹{{ paymentReport()!.net | number:'1.2-2' }}</strong><small>All payment methods · net of refunds</small> }
+        @if (paymentReport()) { <strong>₹{{ (paymentReport()?.net ?? 0) | number:'1.2-2' }}</strong><small>All payment methods · net of refunds</small> }
         @else { <strong>—</strong><small>Settlement unavailable</small> }
       </div>
     </div>

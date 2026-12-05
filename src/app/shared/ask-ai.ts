@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { Api, errorText } from '../../core/api';
-import { AiStore } from '../../core/ai-store';
-import { Auth } from '../../core/auth';
+import { Api, errorText } from '../core/api';
+import { AiStore } from '../core/ai-store';
+import { Auth } from '../core/auth';
 
 type Turn = { role: 'user' | 'model'; text: string };
 
@@ -90,9 +90,9 @@ const PROMPTS = [
   `],
 })
 export class AskAi implements OnInit {
-  private api = inject(Api);
-  private auth = inject(Auth);
-  aiStore = inject(AiStore);
+  private api: Api = inject(Api);
+  private auth: Auth = inject(Auth);
+  aiStore: AiStore = inject(AiStore);
   open = signal(false);
   turns = signal<Turn[]>([]);
   draft = signal('');

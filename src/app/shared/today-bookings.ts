@@ -49,7 +49,7 @@ const PAY: Record<string, [string, string]> = {
           <td><span class="pill" [class]="'pill ' + st(a)[1]">{{ st(a)[0] }}</span></td>
           <td><span class="pill" [class]="'pill ' + py(a)[1]">{{ py(a)[0] }}</span></td>
           <td class="num">{{ a.balance_due ? '₹' + (+a.balance_due).toLocaleString('en-IN') : '—' }}</td>
-          <td>@if (a.phone && a.status === 'booked') { <a [href]="wa(a)" target="_blank" rel="noopener" (click)="$event.stopPropagation()" title="Send WhatsApp reminder"
+          <td>@if (wa(a) && a.status === 'booked') { <a [href]="wa(a)" target="_blank" rel="noopener" (click)="$event.stopPropagation()" title="Send WhatsApp reminder"
             style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;background:#25d366;color:#fff;font-size:12px;font-weight:600;text-decoration:none">WhatsApp</a> }</td></tr>
       } @empty { <tr><td colspan="9" style="text-align:center;padding:18px">No bookings today · <a routerLink="/appointments">+ Book now</a></td></tr> }
     </table></div>
@@ -89,7 +89,7 @@ const PAY: Record<string, [string, string]> = {
         <div class="acts">
           @if (a.status === 'booked') { <button class="p" style="margin:0" [disabled]="busy()" (click)="complete(a)">✓ Complete</button> }
           @if (a.phone) { <a class="s" [href]="'tel:' + a.phone"><button class="s">Call</button></a>
-            <a [href]="wa(a)" target="_blank" rel="noopener"><button class="s">WhatsApp reminder</button></a> }
+            @if (wa(a)) { <a [href]="wa(a)" target="_blank" rel="noopener"><button class="s">WhatsApp reminder</button></a> } }
           <a routerLink="/appointments" (click)="sel.set(null)"><button class="p" style="margin:0">Open in appointments</button></a>
           <a [routerLink]="'/customers'" [queryParams]="{ id: a.customer_id }" (click)="sel.set(null)"><button class="s">Customer history</button></a>
         </div>

@@ -20,6 +20,15 @@ import { AskAi } from '../shared/ask-ai';
     .grp a{border-radius:9px;transition:background .15s,color .15s,transform .15s}
     .grp a:hover{transform:translateX(2px)}
     .grp a.on{font-weight:700}
+    aside a i,.side-footer a i,.side-footer button i{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;
+      border-radius:9px;background:var(--bg);color:var(--mut);font-size:14px;opacity:1;transition:background .15s,color .15s}
+    aside a.on i{background:var(--card);color:var(--acc)}
+    aside a:hover i,.side-footer a:hover i,.side-footer button:hover i{background:var(--acc-soft);color:var(--acc)}
+    aside .grp{padding:0 10px}
+    .side-identity{padding:8px 10px 14px}
+    .side-avatar{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 16%,transparent)}
+    .side-footer a,.side-footer button{min-height:40px}
+    aside{scroll-padding-block:16px}
     .burger{min-width:42px;min-height:42px}
     .scrim{backdrop-filter:blur(3px)}
     @media(max-width:760px){.top{min-height:56px}.brand small{display:none}.me span{display:none}}

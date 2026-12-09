@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, errorText } from '../core/api';
 import { Customer, PaymentMethod, PlanPackage } from '../core/models';
@@ -26,12 +26,31 @@ interface CartLine {
   label: string; quantity: number; unitPrice: number;
   productId?: number; packageId?: number; appointmentId?: number;
 }
+/** Everything the "sale complete" popup shows and prints; captured before the cart is cleared. */
+interface SaleReceipt {
+  id: number; invoice_number: string; at: Date; customer: string; phone: string; appointment: string;
+  lines: { label: string; kind: string; qty: number; unit: number; amount: number }[];
+  subtotal: number; discount: number; taxRate: number; tax: number; tip: number; total: number;
+  payments: { method: string; amount: number; reference: string }[]; notes: string; memberships: number;
+}
 interface Tender { method: PaymentMethod; amount: number; reference: string; note: string; }
 
 @Component({
   selector: 'app-pos',
   imports: [PaginationComponent, FormsModule, DecimalPipe],
   styles: [`
+    .scrim{position:fixed;inset:0;z-index:90;background:rgba(10,17,26,.55);display:grid;place-items:center;padding:14px;overflow:auto}
+    .sale-done{background:var(--card);border-radius:18px;max-width:520px;width:100%;max-height:calc(100vh - 28px);overflow:auto;box-shadow:0 24px 70px rgba(0,0,0,.35);animation:rise .15s ease-out}
+    .sale-done header{padding:20px 22px 12px;text-align:center;border-bottom:1px dashed var(--line)}
+    .sale-done .tick{width:46px;height:46px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;font-size:24px;margin:0 auto 8px}
+    .sale-done h3{margin:0;font-size:18px}.sale-done header small{color:var(--mut)}
+    .sale-done .body{padding:12px 22px}
+    .sale-done table{width:100%;border-collapse:collapse;font-size:13px}
+    .sale-done td,.sale-done th{padding:5px 0;text-align:left;vertical-align:top}.sale-done .r{text-align:right}
+    .sale-done .sum td{padding:3px 0}.sale-done .grand-row td{font-weight:700;font-size:15px;border-top:1px solid var(--line);padding-top:8px}
+    .sale-done .meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:12px;color:var(--mut);margin-bottom:10px}.sale-done .meta b{color:var(--ink,inherit)}
+    .sale-done .acts{display:flex;gap:8px;flex-wrap:wrap;padding:12px 22px 20px;border-top:1px dashed var(--line)}
+    .sale-done .acts button{margin:0;flex:1 1 140px}
     /* Pro POS refinements */
     .pos-grid{gap:16px}
     .pos-card{border-radius:16px;box-shadow:var(--shadow)}
@@ -215,6 +234,7 @@ interface Tender { method: PaymentMethod; amount: number; reference: string; not
             <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px">
               <button class="s" (click)="invoice(done.id)">Download invoice PDF</button>
               <button class="s" (click)="invoice(done.id, true)">Share PDF</button>
+              @if (receipt()) { <button class="s" (click)="receiptOpen.set(true)">Show details</button> }
               <button class="s" (click)="newSale()">New sale</button>
             </div>
           </div>
@@ -240,6 +260,56 @@ interface Tender { method: PaymentMethod; amount: number; reference: string; not
     </table></div>
     <app-pagination [total]="sales().length" [page]="salesPage()" [pageSize]="salesPageSize()" (pageChange)="salesPage.set($event)" (sizeChange)="salesPageSize.set($event); salesPage.set(1)" />
   </section>
+  @if (receipt(); as r) { @if (receiptOpen()) {
+    <div class="scrim" (click)="closeReceipt()">
+      <div class="sale-done" role="dialog" aria-modal="true" aria-labelledby="sale-done-title" (click)="$event.stopPropagation()">
+        <header>
+          <div class="tick" aria-hidden="true">&#10003;</div>
+          <h3 id="sale-done-title">Sale complete · {{ r.invoice_number }}</h3>
+          <small>{{ r.at.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) }}</small>
+          <div style="font-size:26px;font-weight:800;margin-top:6px">₹{{ r.total | number:'1.2-2' }}</div>
+          <small>collected</small>
+        </header>
+        <div class="body">
+          <div class="meta">
+            <span>Customer<br><b>{{ r.customer }}</b>@if (r.phone) { <br>{{ r.phone }} }</span>
+            <span>Invoice<br><b>{{ r.invoice_number }}</b>@if (r.appointment) { <br>{{ r.appointment }} }</span>
+          </div>
+          <table>
+            <tr><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr>
+            @for (l of r.lines; track $index) {
+              <tr><td>{{ l.label }}<br><small style="color:var(--mut)">{{ l.kind }}</small></td><td class="r">{{ l.qty }}</td>
+                <td class="r">{{ l.unit | number:'1.2-2' }}</td><td class="r">{{ l.amount | number:'1.2-2' }}</td></tr>
+            }
+          </table>
+          <table class="sum" style="margin-top:8px;border-top:1px solid var(--line)">
+            <tr><td>Subtotal</td><td class="r">₹{{ r.subtotal | number:'1.2-2' }}</td></tr>
+            @if (r.discount) { <tr><td>Discount</td><td class="r">− ₹{{ r.discount | number:'1.2-2' }}</td></tr> }
+            @if (r.tax) { <tr><td>Tax ({{ r.taxRate }}%)</td><td class="r">₹{{ r.tax | number:'1.2-2' }}</td></tr> }
+            @if (r.tip) { <tr><td>Tip</td><td class="r">₹{{ r.tip | number:'1.2-2' }}</td></tr> }
+            <tr class="grand-row"><td>Total</td><td class="r">₹{{ r.total | number:'1.2-2' }}</td></tr>
+          </table>
+          <h3 style="font-size:12px;margin:14px 0 4px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em">Paid by</h3>
+          <table class="sum">
+            @for (pay of r.payments; track $index) {
+              <tr><td>{{ methodLabel(pay.method) }}@if (pay.reference) { <small style="color:var(--mut)"> · ref {{ pay.reference }}</small> }</td><td class="r">₹{{ pay.amount | number:'1.2-2' }}</td></tr>
+            } @empty { <tr><td>No payment entered</td><td class="r">—</td></tr> }
+          </table>
+          @if (r.memberships) { <p class="hint" style="margin:10px 0 0">{{ r.memberships }} membership{{ r.memberships > 1 ? 's' : '' }} created for this customer.</p> }
+          @if (r.notes) { <p class="hint" style="margin:6px 0 0">Note: {{ r.notes }}</p> }
+        </div>
+        <div class="acts">
+          <button class="p" (click)="printInvoice(r.id)" [disabled]="printing()">{{ printing() ? 'Preparing…' : 'Print invoice (A4/A5 PDF)' }}</button>
+          <button class="s" (click)="printSlip(r)">Print receipt slip</button>
+          <button class="s" (click)="invoice(r.id)">Download PDF</button>
+          <button class="s" (click)="previewInvoice(r.id)">Preview PDF</button>
+          <button class="s" (click)="invoice(r.id, true)">Share</button>
+          <button class="s" (click)="closeReceipt()">Close</button>
+          <button class="p" style="background:var(--acc)" (click)="newSale(); closeReceipt()">New sale</button>
+        </div>
+      </div>
+    </div>
+  } }
   `,
 })
 export class Pos implements OnInit {
@@ -251,6 +321,13 @@ export class Pos implements OnInit {
   checkingOut = signal(false);
   error = signal('');
   success = signal<{ id: number; invoice_number: string; total: number } | null>(null);
+  receipt = signal<SaleReceipt | null>(null);
+  receiptOpen = signal(false);
+  printing = signal(false);
+  private static METHODS: Record<string, string> = { cash: 'Cash', upi: 'UPI', card: 'Card', bank_transfer: 'Bank transfer', other: 'Other' };
+  methodLabel(m: string) { return Pos.METHODS[m] ?? m; }
+  @HostListener('document:keydown.escape') onEscape() { if (this.receiptOpen()) this.closeReceipt(); }
+  closeReceipt() { this.receiptOpen.set(false); }
 
   customerQuery = '';
   customerId: number | null = null;
@@ -420,6 +497,8 @@ export class Pos implements OnInit {
     this.notes = '';
     this.tenders = [this.blankTender()];
     this.success.set(null);
+    this.receipt.set(null);
+    this.receiptOpen.set(false);
   }
 
   subtotal() { return this.money(this.cart.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0)); }
@@ -494,8 +573,11 @@ export class Pos implements OnInit {
         payments,
         notes: this.notes.trim() || null
       };
-      const result = await this.api.post<{ id: number; invoice_number: string; total: number }>('/pos/checkout', body);
+      type CheckoutResult = { id: number; invoice_number: string; subtotal: number; discount: number; tax_amount: number; tip_amount: number; total: number; membership_ids?: number[] };
+      const result = await this.api.post<CheckoutResult>('/pos/checkout', body);
       this.success.set(result);
+      this.receipt.set(this.snapshot(result, payments));  // before the cart and form are cleared
+      this.receiptOpen.set(true);
       this.cart = [];
       this.discountType = 'none'; this.discountValue = 0; this.taxRate = 0; this.tipAmount = 0; this.notes = '';
       this.tenders = [this.blankTender()];
@@ -531,7 +613,75 @@ export class Pos implements OnInit {
     } catch (e) { this.error.set(errorText(e)); }
   }
 
-  newSale() { this.clearCart(); this.success.set(null); }
+  /** What was sold, to whom and how it was paid, taken from the form just before it is cleared. */
+  private snapshot(r: { id: number; invoice_number: string; subtotal: number; discount: number; tax_amount: number; tip_amount: number; total: number; membership_ids?: number[] },
+                   payments: { amount: number; method: string; reference: string | null }[]): SaleReceipt {
+    const c = this.customers().find(x => x.id === this.customerId);
+    const appt = this.appointments().find(a => a.id === this.appointmentId);
+    const kind = { appointment: 'Service', product: 'Retail', membership: 'Membership' };
+    return {
+      id: r.id, invoice_number: r.invoice_number, at: new Date(),
+      customer: c?.name ?? 'Walk-in customer', phone: c?.phone ?? '',
+      appointment: appt ? `${appt.service} · ${this.when(appt.start_at)}` : '',
+      lines: this.cart.map(l => ({ label: l.label, kind: kind[l.type], qty: l.quantity, unit: l.unitPrice, amount: this.money(l.unitPrice * l.quantity) })),
+      subtotal: r.subtotal, discount: r.discount, taxRate: Number(this.taxRate) || 0, tax: r.tax_amount, tip: r.tip_amount, total: r.total,
+      payments: payments.map(p => ({ method: p.method, amount: Number(p.amount), reference: p.reference ?? '' })),
+      notes: this.notes.trim(), memberships: r.membership_ids?.length ?? 0,
+    };
+  }
+
+  /** Prints the real invoice PDF: loads it into a hidden frame and opens the browser's print dialog. */
+  async printInvoice(id: number) {
+    this.printing.set(true);
+    try {
+      const res = await this.api.download('/pos/sales/' + id + '/invoice');
+      const url = URL.createObjectURL(res.blob);
+      const frame = document.createElement('iframe');
+      frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+      frame.onload = () => {
+        try { frame.contentWindow?.focus(); frame.contentWindow?.print(); }
+        catch { window.open(url, '_blank', 'noopener'); }  // some browsers will not print a PDF in a frame: open it instead
+        setTimeout(() => { frame.remove(); URL.revokeObjectURL(url); }, 60000);
+      };
+      frame.src = url;
+      document.body.appendChild(frame);
+    } catch (e) { this.error.set(errorText(e)); }
+    finally { this.printing.set(false); }
+  }
+
+  async previewInvoice(id: number) {
+    try {
+      const res = await this.api.download('/pos/sales/' + id + '/invoice');
+      const url = URL.createObjectURL(res.blob);
+      window.open(url, '_blank', 'noopener');
+      setTimeout(() => URL.revokeObjectURL(url), 120000);
+    } catch (e) { this.error.set(errorText(e)); }
+  }
+
+  /** A narrow (80 mm) receipt slip for a thermal printer, printed from its own small window. */
+  printSlip(r: SaleReceipt) {
+    const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]!));
+    const m = (n: number) => '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const row = (a: string, b: string, bold = false) => `<tr${bold ? ' class="b"' : ''}><td>${a}</td><td class="r">${b}</td></tr>`;
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(r.invoice_number)}</title><style>
+      @page{size:80mm auto;margin:4mm}body{font:12px/1.35 system-ui,Arial,sans-serif;width:72mm;margin:0;color:#000}
+      h1{font-size:15px;text-align:center;margin:0 0 2px}.c{text-align:center}.mut{color:#444;font-size:11px}
+      table{width:100%;border-collapse:collapse}td{padding:2px 0;vertical-align:top}.r{text-align:right;white-space:nowrap}.b td{font-weight:700;border-top:1px dashed #000;padding-top:4px}
+      hr{border:0;border-top:1px dashed #000;margin:6px 0}</style></head><body>
+      <h1>${esc(r.invoice_number)}</h1><div class="c mut">${esc(r.at.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }))}</div>
+      <div class="c">${esc(r.customer)}${r.phone ? '<br><span class="mut">' + esc(r.phone) + '</span>' : ''}</div><hr>
+      <table>${r.lines.map(l => `<tr><td>${esc(l.label)}<br><span class="mut">${l.qty} × ${esc(m(l.unit))}</span></td><td class="r">${esc(m(l.amount))}</td></tr>`).join('')}</table><hr>
+      <table>${row('Subtotal', esc(m(r.subtotal)))}${r.discount ? row('Discount', '− ' + esc(m(r.discount))) : ''}${r.tax ? row(`Tax (${esc(r.taxRate)}%)`, esc(m(r.tax))) : ''}${r.tip ? row('Tip', esc(m(r.tip))) : ''}${row('TOTAL', esc(m(r.total)), true)}</table><hr>
+      <table>${r.payments.map(p => row(esc(this.methodLabel(p.method)) + (p.reference ? ' <span class="mut">ref ' + esc(p.reference) + '</span>' : ''), esc(m(p.amount)))).join('')}</table>
+      <p class="c mut" style="margin-top:10px">Thank you. Please visit again.</p></body></html>`;
+    const w = window.open('', '_blank', 'width=380,height=640');
+    if (!w) { this.error.set('Allow pop-ups to print the receipt slip, or use "Print invoice".'); return; }
+    w.document.open(); w.document.write(html); w.document.close();
+    w.onload = () => { w.focus(); w.print(); };
+    setTimeout(() => { try { w.focus(); w.print(); } catch { /* already printed or closed */ } }, 600);
+  }
+
+  newSale() { this.clearCart(); this.success.set(null); this.receipt.set(null); this.receiptOpen.set(false); }
   async loadSales() {
     if (this.salesFrom && this.salesTo && this.salesFrom > this.salesTo) {
       this.error.set('The invoice date range is invalid: From date must be on or before To date.');

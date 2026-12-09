@@ -9,6 +9,13 @@ ng serve          # http://localhost:4200 - proxies /api to http://localhost:808
 ng build          # dist/spa-ui
 ```
 
+Checks (also run by CI): `npm run lint`, `npm run test:ci` (Vitest + jsdom), `npm run build` (enforces the bundle budgets).
+Lint warnings about labels and click handlers in templates are an accessibility worklist, not a gate yet.
+
+Shared pieces worth knowing: `shared/done-dialog.ts` (the "payment / sale complete" popup with print, preview, download and share),
+`shared/pdf-actions.ts`, `shared/confirm.ts`, `shared/toast.ts`. `core/http.ts` retries failed GETs (never writes) and explains
+a 401 sign-out; unexpected errors show a toast through the global error handler in `app.config.ts`.
+
 Run the backend first (set `SPA_CORS_ORIGINS` there if the UI is served from anything but `localhost:4200`).
 
 ## Configuration: `public/config.json`

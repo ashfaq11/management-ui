@@ -1,4 +1,4 @@
-import { DtPipe } from '../shared/dt.pipe';
+import { DtPipe, fmtDt } from '../shared/dt.pipe';
 import { Wa } from '../shared/wa';
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, OnInit, inject, signal } from '@angular/core';
@@ -13,6 +13,7 @@ import { WhenPicker } from '../shared/when-picker';
 import { today } from '../core/util';
 
 import { Confirm } from '../shared/confirm';
+import { Done } from '../shared/done-dialog';
 @Component({
   selector: 'app-appointments', imports: [DtPipe, DayBoard, DurationPipe, SearchSelect, FormsModule, DecimalPipe, WhenPicker],
   styles: [`
@@ -423,6 +424,7 @@ import { Confirm } from '../shared/confirm';
 })
 export class Appointments implements OnInit {
   private confirm = inject(Confirm);
+  private done = inject(Done);
   tOpts = computed(() => therapistOptions(this.therapists()));
   searchTerm = signal('');
   statusFilter = signal<'all' | Status>('all');
@@ -704,6 +706,7 @@ export class Appointments implements OnInit {
     }
     this.savingPayment.set(true);
     let result: {id:number;receipt_number:string;balance_due:number};
+    const paid = { amount: Number(this.paymentAmount), method: this.paymentMethod, reference: this.paymentReference.trim() };
     try {
       result=await this.api.post<{id:number;receipt_number:string;balance_due:number}>(
         '/appointments/'+a.id+'/payments',
@@ -717,14 +720,15 @@ export class Appointments implements OnInit {
       return;
     }
     this.savingPayment.set(false);
-    try {
-      const res=await this.api.download('/payments/'+result.id+'/receipt'); const blob=res.blob;
-      const url=URL.createObjectURL(blob); const link=document.createElement('a'); link.href=url;
-      link.download=res.name||('receipt_'+result.receipt_number+'.pdf'); link.click();
-      setTimeout(()=>URL.revokeObjectURL(url),1000);
-    } catch(e) {
-      this.say('Payment saved successfully. Receipt download failed; open Payments to download it again.',true);
-    }
+    this.done.show({
+      title: 'Payment recorded', subtitle: result.receipt_number, amount: paid.amount, amountLabel: 'received',
+      rows: [
+        { k: 'Customer', v: a.customer ?? '' }, { k: 'Service', v: a.service ?? '' },
+        { k: 'Appointment', v: fmtDt(a.start_at) }, { k: 'Paid by', v: paid.method.replace('_', ' ') + (paid.reference ? ' · ref ' + paid.reference : '') },
+        { k: 'Balance due', v: '₹' + result.balance_due.toFixed(2) },
+      ],
+      pdf: () => this.api.download('/payments/' + result.id + '/receipt'), fileName: 'receipt_' + result.receipt_number + '.pdf',
+    });
   }
 
   bookPlan: 'hours' | 'rupees' | null = null; bookHours: number | null = null; bookPlanId: number | null = null;
@@ -980,11 +984,29 @@ export class Appointments implements OnInit {
         : await this.api.patch<D>('/appointments/' + a.id + '/status', { status: 'completed', ...(type ? { plan_type: type } : {}), ...extra });
       this.deductHours = null;
       const d = result.plan_deduction;
-      this.say(d
+      this.say((d
         ? (this.planOnly() ? 'Paid from plan. Deducted ' : 'Completed. Deducted ') + d.amount.toFixed(2) + ' ' + d.unit + ' from ' + d.plan_name + '; remaining balance ' + d.remaining_balance.toFixed(2) + '.'
         : result.payment ? 'Appointment completed and payment ' + result.payment.receipt_number + ' recorded · ₹' + Number(this.completionPaymentAmount).toFixed(2) + ' via ' + this.completionPaymentMethod + '.'
-        : 'Appointment completed without prepaid-plan deduction.') + (d?.balance_due ? ` Collect Rs ${d.balance_due} for the rest.` : '');
+        : 'Appointment completed without prepaid-plan deduction.') + (d?.balance_due ? ` Collect Rs ${d.balance_due} for the rest.` : ''));
       this.receipt.set(this.planOnly() ? '' : this.receiptFor(a, d));
+      const waLink = this.receipt() ? { label: 'Send WhatsApp receipt', href: this.receipt() } : undefined;
+      if (result.payment) {
+        const pay = result.payment;
+        this.done.show({
+          title: 'Appointment completed', subtitle: 'Payment ' + pay.receipt_number, amount: Number(this.completionPaymentAmount), amountLabel: 'received',
+          rows: [{ k: 'Customer', v: a.customer ?? '' }, { k: 'Service', v: a.service ?? '' }, { k: 'Paid by', v: this.completionPaymentMethod.replace('_', ' ') },
+            { k: 'Balance due', v: '₹' + Number(pay.balance_due).toFixed(2) }],
+          pdf: () => this.api.download('/payments/' + pay.id + '/receipt'), fileName: 'receipt_' + pay.receipt_number + '.pdf', link: waLink,
+        });
+      } else if (d) {
+        this.done.show({
+          title: this.planOnly() ? 'Paid from membership' : 'Appointment completed', subtitle: d.plan_name,
+          rows: [{ k: 'Customer', v: a.customer ?? '' }, { k: 'Service', v: a.service ?? '' },
+            { k: 'Deducted', v: d.amount.toFixed(2) + ' ' + d.unit }, { k: 'Membership balance left', v: d.remaining_balance.toFixed(2) + ' ' + d.unit },
+            ...(d.balance_due ? [{ k: 'Still to collect', v: '₹' + d.balance_due }] : [])],
+          link: waLink,
+        });
+      }
       this.pendingCompletion.set(null);
       this.completionPlans.set([]);
       await this.load();

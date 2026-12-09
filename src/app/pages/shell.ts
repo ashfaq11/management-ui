@@ -6,10 +6,11 @@ import { Auth } from '../core/auth';
 import { Spa } from '../core/models';
 
 import { ConfirmHost } from '../shared/confirm';
+import { DoneHost } from '../shared/done-dialog';
 import { ToastHost } from '../shared/toast';
 import { AskAi } from '../shared/ask-ai';
 @Component({
-  selector: 'app-shell', imports: [ConfirmHost, ToastHost, AskAi, RouterOutlet, RouterLink, RouterLinkActive],
+  selector: 'app-shell', imports: [ConfirmHost, DoneHost, ToastHost, AskAi, RouterOutlet, RouterLink, RouterLinkActive],
   styles: [`
     /* Pro shell refinements */
     .top{gap:12px;padding-inline:clamp(12px,2vw,24px)}
@@ -190,6 +191,7 @@ import { AskAi } from '../shared/ask-ai';
     <router-outlet />
   </main>
   <app-confirm-host />
+  <app-done-host />
   <app-toast-host />
   <app-ask-ai />
   </div>`,

@@ -13,6 +13,7 @@ type Edit = { name: string; phone: string; email: string; gender: string; dob: s
 
 import { Router, RouterLink } from '@angular/router';
 import { Confirm } from '../shared/confirm';
+import { Done } from '../shared/done-dialog';
 import { Toast } from '../shared/toast';
 import { exportTable } from '../shared/export';
 type PastRow = { used_on: string; amount: number | null; note: string; time: string; therapist_id: number | null; service_id: number | null };
@@ -304,6 +305,7 @@ type Hist = { id: number; created_at: string; plan: string; service: string; amo
 export class Customers implements OnInit {
   private confirm = inject(Confirm);
   private toast = inject(Toast);
+  private done = inject(Done);
   private router = inject(Router);
   bookingCustomerId = signal<number | null>(null);
   pastVisitsOpen = false;
@@ -325,15 +327,34 @@ export class Customers implements OnInit {
     const gives = k.plan_type === 'hours' ? `${+k.amount} hrs` : `₹${(+k.amount).toLocaleString('en-IN')} wallet`;
     return `${k.name} · ${gives} · ₹${(+k.price).toLocaleString('en-IN')}${k.validity_days ? ' · ' + k.validity_days + ' days' : ''}`;
   }
+  /** The "done" popup for a membership sale or top-up: what was bought, how it was paid, and the receipt to print or share. */
+  private planDone(cid: number, planId: number, kind: 'plan' | 'topup', title: string, amount: number | null,
+                   rows: { k: string; v: string }[], topupId?: number, paidNow = true) {
+    const customer = this.sel()?.name ?? this.list().find((x) => x.id === cid)?.name ?? '';
+    const path = kind === 'topup' ? `/customers/${cid}/plans/${planId}/topups/${topupId}/receipt` : `/customers/${cid}/plans/${planId}/receipt`;
+    this.done.show({
+      title, subtitle: paidNow ? undefined : 'Payment pending', amount, amountLabel: amount != null ? (paidNow ? 'received' : 'to be collected') : undefined,
+      rows: [{ k: 'Customer', v: customer }, ...rows],
+      pdf: paidNow ? () => this.api.download(path) : undefined,
+      fileName: (kind === 'topup' ? 'receipt_TOP-' : 'receipt_MEM-') + (topupId ?? planId).toString().padStart(6, '0') + '.pdf',
+    });
+  }
   async assignPlan(cid: number) {
-    if (!(await this.confirm.ask('Assign this membership?', this.packages().find((k) => k.id === this.assign.package_id)?.name ?? '', 'Assign', false))) return;
+    const pkg = this.packages().find((k) => k.id === this.assign.package_id);
+    if (!(await this.confirm.ask('Assign this membership?', pkg?.name ?? '', 'Assign', false))) return;
     try {
       const paidNow = this.assign.paid !== 'pending';
+      const via = this.assign.paid;
       const result = await this.api.post<{ id: number }>(`/customers/${cid}/plans/assign`, { package_id: this.assign.package_id, ...this.payOf(this.assign.paid) });
       this.planErr.set(false); this.planMsg.set('Plan assigned.');
       this.assign = { package_id: null, paid: 'cash' };
       await this.open(cid);
-      if (paidNow) await this.planReceipt(cid, result.id);
+      if (pkg) this.planDone(cid, result.id, 'plan', 'Membership assigned', +pkg.price, [
+        { k: 'Plan', v: pkg.name },
+        { k: 'Includes', v: pkg.plan_type === 'hours' ? `${+pkg.amount} hours` : `₹${(+pkg.amount).toLocaleString('en-IN')} wallet` },
+        ...(pkg.validity_days ? [{ k: 'Valid for', v: `${pkg.validity_days} days` }] : []),
+        { k: 'Payment', v: paidNow ? 'Paid · ' + via.replace('_', ' ') : 'Pending' },
+      ], undefined, paidNow);
     } catch (x) { this.planErr.set(true); this.planMsg.set(errorText(x)); }
   }
   planEdit: { id: number; mode: 'edit' | 'topup' | 'past'; plan_type: 'hours' | 'rupees'; name: string; expires_on: string; notes: string; balance: number | null; purchased_on: string; amount: number | null; price_paid: number | null; paid: string; note: string } | null = null;
@@ -348,7 +369,10 @@ export class Customers implements OnInit {
     try {
       await this.api.put(`/customers/${cid}/plans/${pid}/paid`, { paid: true, payment_method: this.markVia });
       this.planErr.set(false); this.planMsg.set('Plan marked paid.');
-      await this.open(cid); await this.planReceipt(cid, pid);
+      await this.open(cid);
+      const plan = (this.sel()?.plans ?? []).find((x) => x.id === pid);
+      this.planDone(cid, pid, 'plan', 'Membership paid', plan?.price_paid != null ? +plan.price_paid : null,
+        [{ k: 'Plan', v: plan?.name ?? '' }, { k: 'Paid by', v: this.markVia.replace('_', ' ') }]);
     } catch (x) { this.planErr.set(true); this.planMsg.set(errorText(x)); }
   }
   async markTopupPaid(cid: number, tid: number, pid: number) {
@@ -356,7 +380,8 @@ export class Customers implements OnInit {
     try {
       await this.api.put(`/plan-topups/${tid}/paid`, { paid: true, payment_method: this.markVia });
       this.planErr.set(false); this.planMsg.set('Top-up marked paid.'); await this.open(cid);
-      await this.planReceipt(cid, pid, 'topup', 'download', tid);
+      const plan = (this.sel()?.plans ?? []).find((x) => x.id === pid);
+      this.planDone(cid, pid, 'topup', 'Top-up paid', null, [{ k: 'Plan', v: plan?.name ?? '' }, { k: 'Paid by', v: this.markVia.replace('_', ' ') }], tid);
     } catch (x) { this.planErr.set(true); this.planMsg.set(errorText(x)); }
   }
   todayStr = new Date().toLocaleDateString('sv-SE');
@@ -473,7 +498,15 @@ export class Customers implements OnInit {
         this.planMsg.set('Plan updated.');
       }
       this.planErr.set(false); this.planEdit = null; await this.open(cid);
-      if (e.mode === 'topup' && e.paid !== 'pending' && topupReceiptId) await this.planReceipt(cid, e.id, 'topup', 'download', topupReceiptId);
+      if (e.mode === 'topup' && topupReceiptId) {
+        const plan = (this.sel()?.plans ?? []).find((x) => x.id === e.id);
+        const added = e.plan_type === 'hours' ? `${+(e.amount ?? 0)} hours` : `₹${(+(e.amount ?? 0)).toLocaleString('en-IN')}`;
+        const price = e.price_paid === null || String(e.price_paid) === '' ? (e.plan_type === 'rupees' ? Number(e.amount) : null) : Number(e.price_paid);
+        this.planDone(cid, e.id, 'topup', 'Top-up added', price,
+          [{ k: 'Plan', v: plan?.name ?? e.name }, { k: 'Added', v: added }, ...(plan ? [{ k: 'New balance', v: `${+plan.balance} ${e.plan_type === 'hours' ? 'hours' : 'rupees'}` }] : []),
+           { k: 'Payment', v: e.paid === 'pending' ? 'Pending' : 'Paid · ' + e.paid.replace('_', ' ') }],
+          topupReceiptId, e.paid !== 'pending');
+      }
     } catch (x) { this.planErr.set(true); this.planMsg.set(errorText(x)); }
   }
   q = ''; list = signal<Customer[]>([]); sel = signal<Customer | null>(null); err = signal('');

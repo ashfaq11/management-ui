@@ -2,8 +2,8 @@ export type Status = 'booked' | 'completed' | 'cancelled' | 'no_show';
 export const STATUSES: Status[] = ['booked', 'completed', 'cancelled', 'no_show'];
 
 export type Role = 'superadmin' | 'admin' | 'staff';
-export interface Me { id: number; username: string; role: Role; spa_id: number | null; spa: number | null; spa_name: string | null; plan_end?: string | null; is_trial?: boolean; spa_expired?: boolean; }
-export interface Spa {
+export interface Me { id: number; username: string; role: Role; management_id: number | null; management: number | null; management_name: string | null; plan_end?: string | null; is_trial?: boolean; management_expired?: boolean; }
+export interface Management {
   id: number; name: string; is_active: boolean; created_at: string; plan_start?: string | null; plan_end?: string | null;
   is_trial?: boolean; contact_phone?: string | null; contact_email?: string | null; expired?: boolean; admins: number; staff: number; customers: number;
   revenue_this_month: number;
@@ -104,4 +104,4 @@ export interface Summary {
   lines: { id: number; start_at: string; duration_min: number; price: number; paid_via?: string | null; customer: string; service: string; therapist_id: number; therapist: string }[];
 }
 
-export interface User { id: number; username: string; role: Role; is_active: boolean; spa_id: number | null; spa: string | null; last_login_at?: string | null; login_count?: number; }
+export interface User { id: number; username: string; role: Role; is_active: boolean; management_id: number | null; management: string | null; last_login_at?: string | null; login_count?: number; }

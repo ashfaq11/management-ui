@@ -29,7 +29,7 @@ describe('loadConfig', () => {
 
   it('keeps the default when the file is missing, not JSON, or empty', async () => {
     serve({}, false); await loadConfig(); expect(config.apiBase).toBe('/api');
-    serve('<html>spa fallback</html>'); await loadConfig(); expect(config.apiBase).toBe('/api');
+    serve('<html>management fallback</html>'); await loadConfig(); expect(config.apiBase).toBe('/api');
     serve({ apiBase: '' }); await loadConfig(); expect(config.apiBase).toBe('/api');
   });
 });

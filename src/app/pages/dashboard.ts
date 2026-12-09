@@ -265,7 +265,7 @@ export class Dashboard implements OnInit {
     return username ? username.charAt(0).toUpperCase() + username.slice(1) : 'there';
   }
   workspaceName() {
-    return this.auth.spaName() || 'Management workspace';
+    return this.auth.managementName() || 'Management workspace';
   }
   todayLabel() {
     return new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });

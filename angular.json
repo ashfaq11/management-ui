@@ -6,7 +6,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "spa-ui": {
+    "management-ui": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:class": {
@@ -93,10 +93,10 @@
           },
           "configurations": {
             "production": {
-              "buildTarget": "spa-ui:build:production"
+              "buildTarget": "management-ui:build:production"
             },
             "development": {
-              "buildTarget": "spa-ui:build:development"
+              "buildTarget": "management-ui:build:development"
             }
           },
           "defaultConfiguration": "development"

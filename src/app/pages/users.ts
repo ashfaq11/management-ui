@@ -3,19 +3,19 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, errorText } from '../core/api';
 import { Auth } from '../core/auth';
-import { Spa, User } from '../core/models';
+import { Management, User } from '../core/models';
 
 import { Confirm } from '../shared/confirm';
 import { PaginationComponent } from '../shared/pagination';
 @Component({
   selector: 'app-users', imports: [DtPipe, FormsModule, PaginationComponent],
   template: `
-  <div class="page-head"><div><h1>Users</h1><p>{{ auth.isSuper() ? 'Every login across all businesses.' : 'Logins for ' + auth.spaName() + '.' }}</p></div></div>
+  <div class="page-head"><div><h1>Users</h1><p>{{ auth.isSuper() ? 'Every login across all businesses.' : 'Logins for ' + auth.managementName() + '.' }}</p></div></div>
   <div class="card"><h2>Accounts</h2>
     <div class="wrap"><table><tr><th>Username</th>@if (auth.isSuper()) { <th>Business</th><th>Last sign-in</th> }<th>Role</th><th>Active</th><th></th></tr>
     @for (u of users().slice((page() - 1) * pageSize(), page() * pageSize()); track u.id) {
       <tr><td>{{ u.username }} @if (u.id === auth.me()?.id) { <span class="badge">you</span> }</td>
-        @if (auth.isSuper()) { <td>{{ u.spa ?? '—' }}</td>
+        @if (auth.isSuper()) { <td>{{ u.management ?? '—' }}</td>
           <td>{{ u.last_login_at ? (u.last_login_at | dt) : 'Never' }}<small style="display:block;color:var(--mut)">{{ u.login_count || 0 }} sign-ins</small></td> }
         <td>@if (auth.isSuper() && u.role !== 'superadmin') {
           <select #rl [ngModel]="u.role" (ngModelChange)="update(u, $event, !!u.is_active, rl)">
@@ -43,8 +43,8 @@ import { PaginationComponent } from '../shared/pagination';
         <div><label>Role</label><select [(ngModel)]="nr"><option value="staff">staff</option><option value="admin">admin</option>
           <option value="superadmin">superadmin</option></select></div>
         @if (nr !== 'superadmin') {
-          <div><label>Business</label><select [(ngModel)]="nspa">
-            @for (p of spas(); track p.id) { <option [ngValue]="p.id">{{ p.name }}</option> }</select></div>
+          <div><label>Business</label><select [(ngModel)]="nManagement">
+            @for (p of managements(); track p.id) { <option [ngValue]="p.id">{{ p.name }}</option> }</select></div>
         }
       } @else { <div><label>Role</label><input value="staff" disabled></div> }
     </div>
@@ -55,15 +55,15 @@ export class Users implements OnInit {
   private confirm = inject(Confirm);
   private api = inject(Api);
   auth = inject(Auth);
-  users = signal<User[]>([]); page = signal(1); pageSize = signal(10); spas = signal<Spa[]>([]); nspa: number | null = null; msg = signal(''); isErr = signal(false); resetId = signal<number | null>(null);
+  users = signal<User[]>([]); page = signal(1); pageSize = signal(10); managements = signal<Management[]>([]); nManagement: number | null = null; msg = signal(''); isErr = signal(false); resetId = signal<number | null>(null);
   nu = ''; np = ''; nr: 'staff' | 'admin' | 'superadmin' = 'staff'; newPw = '';
 
   ngOnInit() { return this.load(); }
   async load() {
     this.users.set(await this.api.get<User[]>('/users')); this.page.set(1);
-    if (this.auth.isSuper() && !this.spas().length) {
-      this.spas.set(await this.api.get<Spa[]>('/spas'));
-      this.nspa = this.auth.pick()?.id ?? this.spas()[0]?.id ?? null;
+    if (this.auth.isSuper() && !this.managements().length) {
+      this.managements.set(await this.api.get<Management[]>('/managements'));
+      this.nManagement = this.auth.pick()?.id ?? this.managements()[0]?.id ?? null;
     }
   }
   canChange(u: User) { return u.id !== this.auth.me()?.id && (this.auth.isSuper() || u.role === 'staff'); }
@@ -74,7 +74,7 @@ export class Users implements OnInit {
     try {
       const sup = this.auth.isSuper();
       await this.api.post('/users', { username: this.nu.trim(), password: this.np, role: sup ? this.nr : 'staff',
-        spa_id: sup && this.nr !== 'superadmin' ? this.nspa : null });
+        management_id: sup && this.nr !== 'superadmin' ? this.nManagement : null });
       this.say(`Created ${this.nu.trim()}`); this.nu = ''; this.np = ''; this.nr = 'staff'; await this.load();
     } catch (e) { this.say(errorText(e), true); }
   }

@@ -3,7 +3,7 @@ import { Component, OnInit, computed, effect, inject, signal } from '@angular/co
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Api } from '../core/api';
 import { Auth } from '../core/auth';
-import { Spa } from '../core/models';
+import { Management } from '../core/models';
 
 import { ConfirmHost } from '../shared/confirm';
 import { DoneHost } from '../shared/done-dialog';
@@ -43,9 +43,9 @@ import { AskAi } from '../shared/ask-ai';
     .brand img{width:38px;height:38px;object-fit:contain;border-radius:8px;background:rgba(255,255,255,.12);padding:3px}
     .brand small{display:block;font-size:11px;font-weight:500;opacity:.75;color:#fff;letter-spacing:.04em;text-transform:uppercase}
     .sp{flex:1}
-    select.spa{width:auto;min-height:34px;max-width:200px;padding:5px 30px 5px 10px;border-radius:9px;font-size:13px;
+    select.management{width:auto;min-height:34px;max-width:200px;padding:5px 30px 5px 10px;border-radius:9px;font-size:13px;
       background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3)}
-    select.spa option{color:#0f1c2e}
+    select.management option{color:#0f1c2e}
     .me{display:flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font-size:13px;padding:4px 10px 4px 4px;border-radius:99px}
     .me:hover{background:rgba(255,255,255,.12)}
     .me b{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#fff;color:#0e6e6a;font-size:13px}
@@ -119,16 +119,16 @@ import { AskAi } from '../shared/ask-ai';
   <header>
     <div class="top">
       <button class="burger" aria-label="Menu" (click)="menu.set(!menu())">&#9776;</button>
-      <a class="brand" routerLink="/">@if (auth.spaLogo()) { <img [src]="auth.spaLogo()" alt="Business logo"> } @else { <i>&#10047;</i> }<span>{{ auth.spaName() || 'StudioDesk' }}
+      <a class="brand" routerLink="/">@if (auth.managementLogo()) { <img [src]="auth.managementLogo()" alt="Business logo"> } @else { <i>&#10047;</i> }<span>{{ auth.managementName() || 'StudioDesk' }}
         @if (auth.isSuper()) { <small>Super admin</small> }</span></a>
       <span class="sp"></span>
-      @if (auth.isSuper() && spas().length) {
-        <select class="spa" aria-label="Working in business" (change)="pick($any($event.target).value)">
+      @if (auth.isSuper() && managements().length) {
+        <select class="management" aria-label="Working in business" (change)="pick($any($event.target).value)">
           <option value="">All businesses…</option>
-          @for (s of spas(); track s.id) { @if (s.is_active) { <option [value]="s.id" [selected]="auth.pick()?.id === s.id">{{ s.name }}</option> } }
+          @for (s of managements(); track s.id) { @if (s.is_active) { <option [value]="s.id" [selected]="auth.pick()?.id === s.id">{{ s.name }}</option> } }
         </select>
       }
-      @if (auth.isAdmin() && auth.hasSpa()) { <button class="tour-launch" type="button" (click)="startTour()">✦ Setup tour</button> }
+      @if (auth.isAdmin() && auth.hasManagement()) { <button class="tour-launch" type="button" (click)="startTour()">✦ Setup tour</button> }
       <button class="out" title="Theme" (click)="cycleTheme()">{{ theme() === 'dark' ? '☾' : theme() === 'light' ? '☀' : '◐' }}</button>
       <button class="out" title="Text size" (click)="cycleSize()">{{ size() === 'normal' ? 'A' : size() === 'large' ? 'A+' : 'A++' }}</button>
 
@@ -136,8 +136,8 @@ import { AskAi } from '../shared/ask-ai';
   </header>
   <div class="layout">
   <aside [class.open]="menu()">
-    @if (auth.isSuper()) { <p class="grp">Owner</p><a routerLink="/spas" routerLinkActive="on" (click)="menu.set(false)"><i>&#9638;</i>Businesses</a> }
-    @if (auth.hasSpa()) {
+    @if (auth.isSuper()) { <p class="grp">Owner</p><a routerLink="/managements" routerLinkActive="on" (click)="menu.set(false)"><i>&#9638;</i>Businesses</a> }
+    @if (auth.hasManagement()) {
       <p class="grp">Daily</p>
       <a routerLink="/dashboard" routerLinkActive="on" (click)="menu.set(false)" data-tour="dashboard"><i>&#9673;</i>Dashboard</a><a routerLink="/appointments" routerLinkActive="on" (click)="menu.set(false)" data-tour="appointments"><i>&#128197;</i>Appointments</a><a routerLink="/onboarding" routerLinkActive="on" (click)="menu.set(false)"><i>&#43;</i>New customer</a><a routerLink="/pos" routerLinkActive="on" (click)="menu.set(false)"><i>&#128722;</i>POS checkout</a><a routerLink="/payments" routerLinkActive="on" (click)="menu.set(false)"><i>&#8377;</i>Payments</a>
       <p class="grp">Customers</p>
@@ -154,9 +154,9 @@ import { AskAi } from '../shared/ask-ai';
     @if (auth.isAdmin()) {
       <p class="grp">Admin</p>
       <a routerLink="/users" routerLinkActive="on" (click)="menu.set(false)" data-tour="users"><i>&#128273;</i>Users</a>
-      @if (auth.hasSpa()) { <a routerLink="/audit" routerLinkActive="on" (click)="menu.set(false)"><i>&#128270;</i>Audit log</a> }
+      @if (auth.hasManagement()) { <a routerLink="/audit" routerLinkActive="on" (click)="menu.set(false)"><i>&#128270;</i>Audit log</a> }
     }
-    @if (auth.isSuper() || auth.hasSpa()) {
+    @if (auth.isSuper() || auth.hasManagement()) {
       <p class="grp">Help &amp; support</p>
       <a routerLink="/support" routerLinkActive="on" (click)="menu.set(false)"><i>&#128172;</i>Support tickets</a>
     }
@@ -198,7 +198,7 @@ import { AskAi } from '../shared/ask-ai';
 })
 export class Shell implements OnInit {
   auth = inject(Auth); private api = inject(Api); private router = inject(Router);
-  spas = signal<Spa[]>([]);
+  managements = signal<Management[]>([]);
   menu = signal(false);
   tourOpen = signal(false);
   tourIndex = signal(0);
@@ -225,10 +225,10 @@ export class Shell implements OnInit {
 
   constructor() {
     this.apply();
-    // a superadmin lands on Spas until one is opened
-    effect(() => { if (this.auth.isSuper() && !this.auth.pick() && (this.router.url === '/appointments' || this.router.url === '/dashboard')) this.router.navigateByUrl('/spas'); });
+    // a superadmin lands on Managements until one is opened
+    effect(() => { if (this.auth.isSuper() && !this.auth.pick() && (this.router.url === '/appointments' || this.router.url === '/dashboard')) this.router.navigateByUrl('/managements'); });
   }
-  private tourKey() { return 'sd.setup-tour.v1.' + (this.auth.spaName() ?? 'spa') + '.' + (this.auth.me()?.username ?? 'user'); }
+  private tourKey() { return 'sd.setup-tour.v1.' + (this.auth.managementName() ?? 'management') + '.' + (this.auth.me()?.username ?? 'user'); }
   private clearTourTarget() { document.querySelectorAll('.tour-target').forEach((el) => el.classList.remove('tour-target')); }
   private applyTourTarget() {
     this.clearTourTarget();
@@ -271,12 +271,12 @@ export class Shell implements OnInit {
   finishTour() { this.tourOpen.set(false); this.clearTourTarget(); try { localStorage.setItem(this.tourKey(), 'completed'); } catch { /* storage may be unavailable */ } }
 
   /**
-   * A spa is considered unconfigured only when every core business collection
+   * A management is considered unconfigured only when every core business collection
    * is empty. Include inactive products so archived catalogue data also counts.
-   * If any request fails, do not guess that the spa is empty or consume the
+   * If any request fails, do not guess that the management is empty or consume the
    * first-login prompt; a later login can safely retry the check.
    */
-  private async isSpaEmpty(): Promise<boolean> {
+  private async isManagementEmpty(): Promise<boolean> {
     const [customers, appointments, therapists, services, plans, products] = await Promise.all([
       this.api.get<unknown[]>('/customers'),
       this.api.get<unknown[]>('/appointments'),
@@ -291,17 +291,17 @@ export class Shell implements OnInit {
 
   async ngOnInit() {
     startTableEnhancer();
-    if (this.auth.isSuper()) this.spas.set(await this.api.get<Spa[]>('/spas'));
-    if (this.auth.hasSpa()) {
-      try { this.auth.spaLogo.set((await this.api.get<{ logo_data_url: string | null }>('/spa/logo')).logo_data_url); }
-      catch { this.auth.spaLogo.set(null); }
+    if (this.auth.isSuper()) this.managements.set(await this.api.get<Management[]>('/managements'));
+    if (this.auth.hasManagement()) {
+      try { this.auth.managementLogo.set((await this.api.get<{ logo_data_url: string | null }>('/management/logo')).logo_data_url); }
+      catch { this.auth.managementLogo.set(null); }
     }
-    if (this.auth.isAdmin() && this.auth.hasSpa()) {
+    if (this.auth.isAdmin() && this.auth.hasManagement()) {
       let tourState = '';
       try { tourState = localStorage.getItem(this.tourKey()) ?? ''; } catch { /* storage may be unavailable */ }
       if (!tourState) {
         try {
-          if (await this.isSpaEmpty()) {
+          if (await this.isManagementEmpty()) {
             // Consume the automatic prompt before opening it so refreshes or
             // navigation cannot cause the tour to reopen unexpectedly.
             try { localStorage.setItem(this.tourKey(), 'shown'); } catch { /* storage may be unavailable */ }
@@ -313,14 +313,14 @@ export class Shell implements OnInit {
           }
         } catch (error) {
           // Fail closed: never show a setup tour merely because the data check failed.
-          console.warn('Could not verify spa setup data; automatic setup tour deferred.', error);
+          console.warn('Could not verify management setup data; automatic setup tour deferred.', error);
         }
       }
     }
   }
   pick(v: string) {
-    const s = this.spas().find((x) => x.id === +v);
+    const s = this.managements().find((x) => x.id === +v);
     this.auth.choose(s ? { id: s.id, name: s.name } : null);
-    this.router.navigateByUrl(s ? '/appointments' : '/spas').then(() => { if (s) location.reload(); });
+    this.router.navigateByUrl(s ? '/appointments' : '/managements').then(() => { if (s) location.reload(); });
   }
 }

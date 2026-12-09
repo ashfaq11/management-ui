@@ -131,7 +131,7 @@ export class TodayBookings implements OnInit {
   endTime(a: Appointment) { const s = new Date(a.start_at.slice(0, 16)); return new Date(s.getTime() + Number(a.duration_min) * 60000).toTimeString().slice(0, 5); }
   wa(a: Appointment) {
     return this.waT.link(a.phone, 'reminder', { name: a.customer, service: a.service, when: 'today at ' + a.start_at.slice(11, 16),
-      therapist: a.therapist, spa: 'us', date: a.start_at.slice(0, 10), time: a.start_at.slice(11, 16) });
+      therapist: a.therapist, management: 'us', date: a.start_at.slice(0, 10), time: a.start_at.slice(11, 16) });
   }
   async ngOnInit() {
     try { this.rows.set(await this.api.get<Appointment[]>('/appointments', { from: this.today, to: this.today })); } catch { /* dashboard still loads */ }

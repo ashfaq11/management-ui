@@ -107,7 +107,7 @@ export class AskAi implements OnInit {
   morePrompts() { this.promptOffset.update((n) => (n + 4) % PROMPTS.length); }
 
   async ngOnInit() {
-    if (!this.auth.hasSpa()) return;
+    if (!this.auth.hasManagement()) return;
     void this.aiStore.load();
   }
 

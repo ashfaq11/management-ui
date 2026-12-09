@@ -72,7 +72,7 @@ tr:hover td{background:var(--acc-soft)}
 @media(prefers-reduced-motion:reduce){.skeleton{animation:none}}
 @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .card{animation:rise .22s ease-out;transition:box-shadow .2s,transform .2s}
-.card.spa:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(31,42,39,.06),0 14px 30px rgba(31,42,39,.1)}
+.card.management:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(31,42,39,.06),0 14px 30px rgba(31,42,39,.1)}
 .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 16px}
 .page-head h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
 .page-head p{margin:2px 0 0;color:var(--mut);font-size:14px}

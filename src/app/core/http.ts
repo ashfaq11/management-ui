@@ -19,7 +19,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const headers: Record<string, string> = {};
   if (t) headers['Authorization'] = `Bearer ${t}`;
   const pick = auth.pick();
-  if (pick) headers['X-Spa-Id'] = String(pick.id);
+  if (pick) headers['X-Management-Id'] = String(pick.id);
   const r = Object.keys(headers).length ? req.clone({ setHeaders: headers }) : req;
   return next(r).pipe(
     // Only reads are retried: repeating a write could double-charge (writes are protected by Idempotency-Key instead).
@@ -49,7 +49,7 @@ export const authGuard: CanActivateFn = async () => {
   const router = inject(Router);
   if (!(await auth.restore())) return router.parseUrl('/login');
   const m = auth.me();
-  return m?.spa_expired && m.role !== 'superadmin' ? router.parseUrl('/renew') : true;
+  return m?.management_expired && m.role !== 'superadmin' ? router.parseUrl('/renew') : true;
 };
 
 export const adminGuard: CanActivateFn = async () => {
@@ -58,12 +58,12 @@ export const adminGuard: CanActivateFn = async () => {
   return ((await auth.restore()) && auth.isAdmin()) || router.parseUrl('/appointments');
 };
 
-/** Spa pages need a spa: a superadmin who has not opened one goes to the Spas page. */
-export const spaGuard: CanActivateFn = async () => {
+/** Management pages need a management: a superadmin who has not opened one goes to the Managements page. */
+export const managementGuard: CanActivateFn = async () => {
   const auth = inject(Auth);
   const router = inject(Router);
   if (!(await auth.restore())) return router.parseUrl('/login');
-  return auth.hasSpa() || router.parseUrl('/spas');
+  return auth.hasManagement() || router.parseUrl('/managements');
 };
 
 export const superGuard: CanActivateFn = async () => {

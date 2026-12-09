@@ -14,7 +14,7 @@ const STATUS_NAME: Record<TicketStatus, string> = {
 type TicketStatus = 'open' | 'in_progress' | 'waiting_on_user' | 'resolved' | 'closed';
 interface TicketMessage { id: number; sender_id: number; sender_role: string; sender: string; message: string; created_at: string; }
 interface Ticket {
-  id: number; spa_id: number; spa_name?: string; requester?: string; subject: string; category: string;
+  id: number; management_id: number; management_name?: string; requester?: string; subject: string; category: string;
   priority: string; status: TicketStatus; resolution?: string | null; created_at: string; updated_at: string;
   contact_phone?: string | null; contact_email?: string | null; owner_name?: string | null; owner_phone?: string | null; messages?: TicketMessage[];
 }
@@ -82,7 +82,7 @@ interface Ticket {
               <button type="button" class="ticket" [class.active]="selected()?.id === t.id" (click)="open(t)">
                 <div class="meta"><span>#{{ t.id }}</span><span class="pill" [class]=" 'pill ' + t.status">{{ statusLabel(t.status) }}</span><span>{{ t.priority }}</span></div>
                 <strong>{{ t.subject }}</strong>
-                <small>{{ auth.isSuper() ? t.spa_name : 'Created' }} · {{ t.updated_at | date:'dd MMM yyyy, h:mm a' }}</small>
+                <small>{{ auth.isSuper() ? t.management_name : 'Created' }} · {{ t.updated_at | date:'dd MMM yyyy, h:mm a' }}</small>
               </button>
             }
           </div>
@@ -106,7 +106,7 @@ interface Ticket {
             }
           </div>
           @if (auth.isSuper()) {
-            <p class="hint" style="margin:10px 0">Business: <b>{{ selected()!.spa_name }}</b> · Requester: {{ selected()!.requester }}
+            <p class="hint" style="margin:10px 0">Business: <b>{{ selected()!.management_name }}</b> · Requester: {{ selected()!.requester }}
               @if (selected()!.owner_name) { · Owner: {{ selected()!.owner_name }} }
               @if (selected()!.contact_phone || selected()!.owner_phone) { · {{ selected()!.contact_phone || selected()!.owner_phone }} }
             </p>

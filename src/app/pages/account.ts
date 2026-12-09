@@ -6,20 +6,20 @@ import { Api, errorText } from '../core/api';
 import { Auth } from '../core/auth';
 import { AiStore } from '../core/ai-store';
 
-import { SpaProfile, SpaProfileForm, blankProfile, profileBody, profileMissing } from '../shared/spa-profile-form';
+import { ManagementProfile, ManagementProfileForm, blankProfile, profileBody, profileMissing } from '../shared/management-profile-form';
 @Component({
-  selector: 'app-account', imports: [SpaProfileForm, FormsModule],
+  selector: 'app-account', imports: [ManagementProfileForm, FormsModule],
   template: `
-  @if (auth.isAdmin() && auth.hasSpa()) {
+  @if (auth.isAdmin() && auth.hasManagement()) {
     <section class="card" [class.pop]="!profileOk()" style="margin-bottom:16px">
       <h2>Business profile</h2>
       <p class="hint">Details kept for audits. Fields marked * are required.{{ profileOk() ? '' : ' Please complete your business profile.' }}</p>
-      <app-spa-profile-form [(profile)]="prof" />
+      <app-management-profile-form [(profile)]="prof" />
       <button class="p" (click)="saveProfile()">Save business profile</button>
       @if (pmsg()) { <div class="msg" [class.err]="perr()">{{ pmsg() }}</div> }
     </section>
   }
-  @if (auth.isAdmin() && auth.hasSpa()) {
+  @if (auth.isAdmin() && auth.hasManagement()) {
     <section class="card" style="margin-bottom:16px">
       <h2>WhatsApp messages</h2>
       <p class="hint">Texts used by the WhatsApp buttons. Placeholders: {{ '{' }}name{{ '}' }}, {{ '{' }}service{{ '}' }}, {{ '{' }}when{{ '}' }}, {{ '{' }}date{{ '}' }}, {{ '{' }}time{{ '}' }}, {{ '{' }}therapist{{ '}' }}, {{ '{' }}business{{ '}' }}, {{ '{' }}plan{{ '}' }}, {{ '{' }}left{{ '}' }}, {{ '{' }}used{{ '}' }}, {{ '{' }}due{{ '}' }}. Leave blank for the default.</p>
@@ -30,12 +30,12 @@ import { SpaProfile, SpaProfileForm, blankProfile, profileBody, profileMissing }
       @if (tmsg()) { <div class="msg" [class.err]="terr()">{{ tmsg() }}</div> }
     </section>
   }
-  @if (auth.isAdmin() && auth.hasSpa()) {
+  @if (auth.isAdmin() && auth.hasManagement()) {
     <section class="card" style="max-width:520px;margin-bottom:16px">
       <h2>Receipt address</h2>
       <p style="margin:0 0 12px;color:var(--mut)">Enter the business address to print beneath your logo on customer receipts.</p>
-      <label for="spa-receipt-address">Business address</label>
-      <textarea id="spa-receipt-address" name="receiptAddress" rows="3" maxlength="500"
+      <label for="management-receipt-address">Business address</label>
+      <textarea id="management-receipt-address" name="receiptAddress" rows="3" maxlength="500"
         [(ngModel)]="receiptAddress" (ngModelChange)="addressDirty.set(true)"
         placeholder="Street, area, city, state, PIN code"></textarea>
       <div style="display:flex;gap:8px;align-items:center;margin-top:10px">
@@ -45,15 +45,15 @@ import { SpaProfile, SpaProfileForm, blankProfile, profileBody, profileMissing }
     </section>
     <section class="card" style="max-width:520px;margin-bottom:16px">
       <h2>Business logo</h2>
-      <p style="margin:0 0 12px;color:var(--mut)">Choose a logo for {{ auth.spaName() }}. It appears in the app header and is saved only for this spa.</p>
+      <p style="margin:0 0 12px;color:var(--mut)">Choose a logo for {{ auth.managementName() }}. It appears in the app header and is saved only for this management.</p>
       <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px">
         <div style="width:112px;height:64px;border:1px dashed var(--line);border-radius:10px;display:grid;place-items:center;overflow:hidden;background:var(--bg)">
           @if (logoPreview()) { <img [src]="logoPreview()!" alt="Logo preview" style="max-width:100%;max-height:100%;object-fit:contain"> }
           @else { <span style="font-size:12px;color:var(--mut)">No logo</span> }
         </div>
         <div style="display:grid;gap:6px">
-          <label for="spa-logo">Browse image</label>
-          <input id="spa-logo" type="file" accept="image/png,image/jpeg,image/webp" (change)="chooseLogo($event)">
+          <label for="management-logo">Browse image</label>
+          <input id="management-logo" type="file" accept="image/png,image/jpeg,image/webp" (change)="chooseLogo($event)">
           <small style="color:var(--mut)">PNG, JPG or WebP. Automatically fitted to 512 × 256 px.</small>
         </div>
       </div>
@@ -64,7 +64,7 @@ import { SpaProfile, SpaProfileForm, blankProfile, profileBody, profileMissing }
       @if (logoMsg()) { <div class="msg" [class.err]="logoErr()">{{ logoMsg() }}</div> }
     </section>
   }
-  @if (auth.isAdmin() && auth.hasSpa()) {
+  @if (auth.isAdmin() && auth.hasManagement()) {
     <section class="card" style="max-width:560px;margin-bottom:16px">
       <h2>Ask AI</h2>
       <p style="margin:0 0 12px;color:var(--mut)">Enable the business assistant by adding the same Gemini API key used by GPS. The key is saved on the server and is never returned to the browser.</p>
@@ -101,20 +101,20 @@ export class Account implements OnInit {
   tpl: Record<string, string> = {}; tmsg = signal(''); terr = signal(false);
   async saveTpl() {
     if (!(await this.confirm.ask('Save the WhatsApp messages?', '', 'Save'))) return;
-    try { const r = await this.api.put<Record<string, string>>('/spa/templates', this.tpl); this.wa.saved.set(r); this.terr.set(false); this.tmsg.set('Messages saved.'); }
+    try { const r = await this.api.put<Record<string, string>>('/management/templates', this.tpl); this.wa.saved.set(r); this.terr.set(false); this.tmsg.set('Messages saved.'); }
     catch (e) { this.terr.set(true); this.tmsg.set(errorText(e)); }
   }
   prof = blankProfile(); profileOk = signal(true); pmsg = signal(''); perr = signal(false);
   async loadProfile() {
-    const r = await this.api.get<Record<string, unknown> & { complete: boolean }>('/spa/profile');
+    const r = await this.api.get<Record<string, unknown> & { complete: boolean }>('/management/profile');
     const b = blankProfile() as unknown as Record<string, unknown>;
     for (const k of Object.keys(b)) if (r[k] !== null && r[k] !== undefined) b[k] = r[k];
-    this.prof = b as unknown as SpaProfile; this.profileOk.set(r.complete);
+    this.prof = b as unknown as ManagementProfile; this.profileOk.set(r.complete);
   }
   async saveProfile() {
     const miss = profileMissing(this.prof);
     if (miss.length) { this.perr.set(true); this.pmsg.set('Please fill: ' + miss.join(', ')); return; }
-    try { await this.api.put('/spa/profile', profileBody(this.prof)); this.perr.set(false); this.pmsg.set('Business profile saved.'); this.profileOk.set(true); }
+    try { await this.api.put('/management/profile', profileBody(this.prof)); this.perr.set(false); this.pmsg.set('Business profile saved.'); this.profileOk.set(true); }
     catch (e) { this.perr.set(true); this.pmsg.set(errorText(e)); }
   }
   logoPreview = signal<string | null>(null);
@@ -149,14 +149,14 @@ export class Account implements OnInit {
   }
 
   async ngOnInit() {
-    if (!this.auth.isAdmin() || !this.auth.hasSpa()) return;
+    if (!this.auth.isAdmin() || !this.auth.hasManagement()) return;
     void this.loadAiSettings();
-    this.api.get<Record<string, string>>('/spa/templates').then((t) => (this.tpl = { ...t })).catch(() => undefined);
+    this.api.get<Record<string, string>>('/management/templates').then((t) => (this.tpl = { ...t })).catch(() => undefined);
     void this.loadProfile().catch(() => undefined);
     try {
       const [logo, details] = await Promise.all([
-        this.api.get<{ logo_data_url: string | null }>('/spa/logo'),
-        this.api.get<{ address: string | null }>('/spa/receipt-details'),
+        this.api.get<{ logo_data_url: string | null }>('/management/logo'),
+        this.api.get<{ address: string | null }>('/management/receipt-details'),
       ]);
       this.logoValue = logo.logo_data_url;
       this.logoPreview.set(this.logoValue);
@@ -205,7 +205,7 @@ export class Account implements OnInit {
   async saveReceiptAddress() {
     this.addressBusy.set(true);
     try {
-      const result = await this.api.put<{ address: string | null }>('/spa/receipt-details', {
+      const result = await this.api.put<{ address: string | null }>('/management/receipt-details', {
         address: this.receiptAddress.trim() || null,
       });
       this.receiptAddress = result.address ?? '';
@@ -218,8 +218,8 @@ export class Account implements OnInit {
   async saveLogo() {
     this.logoBusy.set(true);
     try {
-      await this.api.put('/spa/logo', { logo_data_url: this.logoValue });
-      this.auth.spaLogo.set(this.logoValue);
+      await this.api.put('/management/logo', { logo_data_url: this.logoValue });
+      this.auth.managementLogo.set(this.logoValue);
       this.logoDirty.set(false);
       this.logoMsg.set('Business logo saved'); this.logoErr.set(false);
     } catch (e) { this.logoMsg.set(errorText(e)); this.logoErr.set(true); }

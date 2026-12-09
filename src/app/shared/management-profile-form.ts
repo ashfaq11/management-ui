@@ -1,26 +1,26 @@
 import { Component, model } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-export interface SpaProfile {
+export interface ManagementProfile {
   contact_phone: string; contact_email: string; address: string; city: string; pincode: string; rooms: number | null;
   therapist_count: number | null; license_number: string; gstin: string; owner_name: string; owner_phone: string;
   manager_name: string; manager_phone: string;
 }
-export const blankProfile = (): SpaProfile => ({ contact_phone: '', contact_email: '', address: '', city: '', pincode: '', rooms: null,
+export const blankProfile = (): ManagementProfile => ({ contact_phone: '', contact_email: '', address: '', city: '', pincode: '', rooms: null,
   therapist_count: null, license_number: '', gstin: '', owner_name: '', owner_phone: '', manager_name: '', manager_phone: '' });
 /** What is still missing before a profile can be saved. */
-export const profileMissing = (p: SpaProfile) => [
+export const profileMissing = (p: ManagementProfile) => [
   [!/^[0-9+ -]{10,20}$/.test(p.contact_phone.trim()), 'business phone'], [p.address.trim().length < 5, 'address'],
   [!(Number(p.rooms) >= 1), 'rooms'], [p.therapist_count === null || String(p.therapist_count) === '', 'therapist count'],
   [p.owner_name.trim().length < 2, 'owner name'], [!/^[0-9+ -]{10,20}$/.test(p.owner_phone.trim()), 'owner phone'],
 ].filter(([miss]) => miss).map(([, n]) => n as string);
 /** Body for the API: empty optional fields become null, counts become numbers. */
-export const profileBody = (p: SpaProfile) => Object.fromEntries(Object.entries(p).map(([k, v]) =>
+export const profileBody = (p: ManagementProfile) => Object.fromEntries(Object.entries(p).map(([k, v]) =>
   [k, k === 'rooms' || k === 'therapist_count' ? Number(v) : (typeof v === 'string' ? v.trim() || null : v)]));
 
-/** The spa's audit details: one form for sign-up, new spa and the admin's settings. */
+/** The management's audit details: one form for sign-up, new management and the admin's settings. */
 @Component({
-  selector: 'app-spa-profile-form', imports: [FormsModule],
+  selector: 'app-management-profile-form', imports: [FormsModule],
   template: `
   <div class="row">
     <div><label>Business phone *</label><input [(ngModel)]="p().contact_phone" inputmode="tel"></div>
@@ -44,4 +44,4 @@ export const profileBody = (p: SpaProfile) => Object.fromEntries(Object.entries(
     <div><label>Manager phone</label><input [(ngModel)]="p().manager_phone" inputmode="tel"></div>
   </div>`,
 })
-export class SpaProfileForm { p = model.required<SpaProfile>({ alias: 'profile' }); }
+export class ManagementProfileForm { p = model.required<ManagementProfile>({ alias: 'profile' }); }

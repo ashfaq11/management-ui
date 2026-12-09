@@ -9,7 +9,7 @@ describe('DurationPipe', () => {
 
 describe('fmtDt', () => {
   const thisYear = new Date().getFullYear();
-  it('formats the spa wall clock without shifting it', () => {
+  it('formats the management wall clock without shifting it', () => {
     expect(fmtDt(`${thisYear}-11-27T15:41`)).toBe('27 Nov, 3:41 pm');
     expect(fmtDt(`${thisYear}-11-27 00:05`, 't')).toBe('12:05 am');
     expect(fmtDt(`${thisYear}-11-27T12:00`, 't')).toBe('12:00 pm');

@@ -22,12 +22,12 @@ describe('authInterceptor', () => {
   });
   afterEach(() => { ctl.verify(); vi.useRealTimers(); });
 
-  it('sends the bearer token, and the chosen spa for a superadmin', () => {
+  it('sends the bearer token, and the chosen management for a superadmin', () => {
     auth.pick.mockReturnValue({ id: 7, name: 'Lotus' });
     http.get('/api/x').subscribe();
     const r = ctl.expectOne('/api/x');
     expect(r.request.headers.get('Authorization')).toBe('Bearer tok-123');
-    expect(r.request.headers.get('X-Spa-Id')).toBe('7');
+    expect(r.request.headers.get('X-Management-Id')).toBe('7');
     r.flush({});
   });
 

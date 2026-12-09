@@ -3,8 +3,8 @@ import { Router } from '@angular/router';
 import { Api } from './api';
 import { Me } from './models';
 
-const KEY = 'spa.token';
-const PICK = 'spa.pick';
+const KEY = 'management.token';
+const PICK = 'management.pick';
 
 @Injectable({ providedIn: 'root' })
 export class Auth {
@@ -12,20 +12,20 @@ export class Auth {
   private router = inject(Router);
   readonly token = signal<string | null>(this.read());
   readonly me = signal<Me | null>(null);
-  readonly spaLogo = signal<string | null>(null);
+  readonly managementLogo = signal<string | null>(null);
   readonly isSuper = computed(() => this.me()?.role === 'superadmin');
   readonly isAdmin = computed(() => this.me()?.role === 'admin' || this.isSuper());
-  /** The spa a superadmin is working in (sent as X-Spa-Id); admins and staff always work in their own. */
+  /** The management a superadmin is working in (sent as X-Management-Id); admins and staff always work in their own. */
   readonly pick = signal<{ id: number; name: string } | null>(this.readPick());
-  readonly spaName = computed(() => (this.isSuper() ? this.pick()?.name : this.me()?.spa_name) ?? null);
-  readonly hasSpa = computed(() => !this.isSuper() || !!this.pick());
+  readonly managementName = computed(() => (this.isSuper() ? this.pick()?.name : this.me()?.management_name) ?? null);
+  readonly hasManagement = computed(() => !this.isSuper() || !!this.pick());
 
   private readPick() {
     try { return JSON.parse(sessionStorage.getItem(PICK) ?? 'null'); } catch { return null; }
   }
-  choose(spa: { id: number; name: string } | null) {
-    this.pick.set(spa);
-    try { if (spa) sessionStorage.setItem(PICK, JSON.stringify(spa)); else sessionStorage.removeItem(PICK); } catch { /* ignore */ }
+  choose(management: { id: number; name: string } | null) {
+    this.pick.set(management);
+    try { if (management) sessionStorage.setItem(PICK, JSON.stringify(management)); else sessionStorage.removeItem(PICK); } catch { /* ignore */ }
   }
 
   private read(): string | null {

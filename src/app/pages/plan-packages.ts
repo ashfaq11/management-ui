@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Api, errorText } from '../core/api';
 import { PlanPackage } from '../core/models';
 
-/** Admin: the plans the spa sells, at fixed prices. Staff assign these to customers. */
+/** Admin: the plans the management sells, at fixed prices. Staff assign these to customers. */
 import { Confirm } from '../shared/confirm';
 import { PaginationComponent } from '../shared/pagination';
 @Component({

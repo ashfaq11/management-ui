@@ -3,22 +3,22 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Api, errorText } from '../core/api';
 import { Auth } from '../core/auth';
-import { SpaProfileForm, blankProfile, profileBody, profileMissing } from '../shared/spa-profile-form';
+import { ManagementProfileForm, blankProfile, profileBody, profileMissing } from '../shared/management-profile-form';
 
 @Component({
-  selector: 'app-signup', imports: [FormsModule, RouterLink, SpaProfileForm],
+  selector: 'app-signup', imports: [FormsModule, RouterLink, ManagementProfileForm],
   template: `
   <form class="card" style="max-width:760px;margin:5vh auto" (ngSubmit)="go()">
     <h2>Start your free trial</h2>
     <p class="hint" style="margin-top:-6px">{{ days() }} days free, no card needed. You get your own workspace and an admin login.</p>
     @if (closed()) { <div class="msg err">Sign-up is closed right now. Please contact us.</div> }
-    <label>Business name *</label><input name="s" [(ngModel)]="f.spa_name" placeholder="e.g. Lotus Wellness">
+    <label>Business name *</label><input name="s" [(ngModel)]="f.management_name" placeholder="e.g. Lotus Wellness">
     <label>Your username *</label><input name="u" [(ngModel)]="f.username" autocomplete="username">
     <label>Password * (8+ characters, letters and numbers)</label><input name="p" type="password" [(ngModel)]="f.password" autocomplete="new-password">
     <label>Repeat password *</label><input name="p2" type="password" [(ngModel)]="password2" autocomplete="new-password">
     @if (password2 && password2 !== f.password) { <small style="color:var(--bad,#c33)">Passwords do not match</small> }
     <h3 style="margin-top:14px">Business details</h3>
-    <app-spa-profile-form [(profile)]="prof" />
+    <app-management-profile-form [(profile)]="prof" />
     <label style="display:flex;align-items:flex-start;gap:9px;margin-top:16px;font-weight:500">
       <input type="checkbox" name="legalAccepted" [(ngModel)]="legalAccepted" required style="width:18px;min-height:18px;margin:2px 0 0;flex:none">
       <span>I have read and agree to the <a routerLink="/legal" fragment="terms">Terms of Service</a> and acknowledge the <a routerLink="/legal" fragment="privacy">Privacy Policy</a>.</span>
@@ -30,7 +30,7 @@ import { SpaProfileForm, blankProfile, profileBody, profileMissing } from '../sh
 })
 export class Signup implements OnInit {
   private auth = inject(Auth); private api = inject(Api); private router = inject(Router);
-  f = { spa_name: '', username: '', password: '' }; password2 = ''; legalAccepted = false;
+  f = { management_name: '', username: '', password: '' }; password2 = ''; legalAccepted = false;
   prof = blankProfile();
   busy = signal(false); error = signal(''); days = signal(30); closed = signal(false);
   async ngOnInit() {

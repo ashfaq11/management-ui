@@ -24,12 +24,13 @@ export class Wa {
   load(force = false) {
     if (this.loaded && !force) return;
     this.loaded = true;
-    this.api.get<Partial<Record<WaKey, string>>>('/spa/templates').then((t) => this.saved.set(t ?? {})).catch(() => (this.loaded = false));
+    this.api.get<Partial<Record<WaKey, string>>>('/management/templates').then((t) => this.saved.set(t ?? {})).catch(() => (this.loaded = false));
   }
   text(key: WaKey, vars: Record<string, string | number | null | undefined>) {
     this.load();
     const t = this.saved()[key] || WA_DEFAULTS[key];
-    vars = { ...vars, business: vars['business'] ?? vars['spa'] }; // {spa} kept for messages saved earlier
+    const name = vars['business'] ?? vars['management'];
+    vars = { ...vars, business: name, management: name, spa: name }; // {management} and the old {spa} both work in saved messages
     return t.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
   }
   link(phone: string | null | undefined, key: WaKey, vars: Record<string, string | number | null | undefined>) {

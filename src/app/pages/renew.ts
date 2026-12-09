@@ -4,14 +4,14 @@ import { Auth } from '../core/auth';
 
 interface Contact { renewal_name: string | null; renewal_phone: string | null; renewal_email: string | null; renewal_message: string | null; }
 
-/** Shown to an expired spa's users: when it ended and whom to contact. */
+/** Shown to an expired management's users: when it ended and whom to contact. */
 @Component({
   selector: 'app-renew',
   template: `
   <div class="card" style="max-width:460px;margin:10vh auto;text-align:center">
     <div style="font-size:40px">&#9203;</div>
     <h2>{{ auth.me()?.is_trial ? 'Your free trial has ended' : 'Your subscription has ended' }}</h2>
-    <p class="hint">{{ auth.me()?.spa_name }}{{ auth.me()?.plan_end ? ' · ended on ' + auth.me()?.plan_end : '' }}.
+    <p class="hint">{{ auth.me()?.management_name }}{{ auth.me()?.plan_end ? ' · ended on ' + auth.me()?.plan_end : '' }}.
       Your data is safe — renew to continue using it.</p>
     @if (c(); as c) {
       @if (c.renewal_message) { <p>{{ c.renewal_message }}</p> }

@@ -5,22 +5,22 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Api, errorText } from '../core/api';
 import { Auth } from '../core/auth';
-import { Spa } from '../core/models';
-import { SpaProfileForm, blankProfile, profileBody, profileMissing } from '../shared/spa-profile-form';
+import { Management } from '../core/models';
+import { ManagementProfileForm, blankProfile, profileBody, profileMissing } from '../shared/management-profile-form';
 
 import { Confirm } from '../shared/confirm';
 import { PaginationComponent } from '../shared/pagination';
 @Component({
-  selector: 'app-spas', imports: [SpaProfileForm, FormsModule, DecimalPipe, DtPipe, PaginationComponent],
+  selector: 'app-managements', imports: [ManagementProfileForm, FormsModule, DecimalPipe, DtPipe, PaginationComponent],
   styles: [`
     .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
-    .grid-spas{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
-    .spa{display:flex;flex-direction:column;gap:10px;margin:0}
-    .spa.off{opacity:.6}
-    .spa header{display:flex;align-items:center;gap:10px}
+    .grid-managements{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+    .management{display:flex;flex-direction:column;gap:10px;margin:0}
+    .management.off{opacity:.6}
+    .management header{display:flex;align-items:center;gap:10px}
     .ava{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:700;color:#fff;
       background:linear-gradient(135deg,var(--acc),var(--gold))}
-    .spa h4{margin:0;font-size:16px}
+    .management h4{margin:0;font-size:16px}
     .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
     .facts div{background:var(--bg);border-radius:10px;padding:8px 4px}
     .facts b{display:block;font-size:17px}.facts span{font-size:11px;color:var(--mut)}
@@ -30,7 +30,7 @@ import { PaginationComponent } from '../shared/pagination';
     <button class="p" (click)="showNew.set(!showNew())">{{ showNew() ? 'Close' : '+ Add new' }}</button></div>
 
   <div class="kpis">
-    <div class="kpi"><span>Accounts</span><b>{{ active() }}<small> / {{ spas().length }}</small></b></div>
+    <div class="kpi"><span>Accounts</span><b>{{ active() }}<small> / {{ managements().length }}</small></b></div>
     <div class="kpi"><span>Customers</span><b>{{ totals().customers | number }}</b></div>
     <div class="kpi"><span>Staff logins</span><b>{{ totals().people | number }}</b></div>
     <div class="kpi"><span>Revenue this month</span><b>&#8377;{{ totals().revenue | number: '1.0-0' }}</b></div>
@@ -48,15 +48,15 @@ import { PaginationComponent } from '../shared/pagination';
         <div><label>Plan start</label><input type="date" [(ngModel)]="n.plan_start"></div>
         <div><label>Plan end (blank = no end)</label><input type="date" [(ngModel)]="n.plan_end"></div>
       </div>
-      <app-spa-profile-form [(profile)]="prof" />
+      <app-management-profile-form [(profile)]="prof" />
       <button class="p" (click)="create()" [disabled]="busy()">Create account</button>
     </div>
   }
   @if (msg()) { <div class="msg" [class.err]="err()">{{ msg() }}</div> }
 
-  <div class="grid-spas">
-    @for (s of spas().slice((page() - 1) * pageSize(), page() * pageSize()); track s.id) {
-      <div class="card spa" [class.off]="!s.is_active">
+  <div class="grid-managements">
+    @for (s of managements().slice((page() - 1) * pageSize(), page() * pageSize()); track s.id) {
+      <div class="card management" [class.off]="!s.is_active">
         <header><span class="ava">{{ s.name.charAt(0).toUpperCase() }}</span>
           <div style="flex:1;min-width:0">
             @if (editId() === s.id) { <input [(ngModel)]="editName" (keyup.enter)="rename(s)"> }
@@ -91,7 +91,7 @@ import { PaginationComponent } from '../shared/pagination';
       </div>
     } @empty { <div class="card"><p class="hint">No accounts yet.</p></div> }
   </div>
-  <app-pagination [total]="spas().length" [page]="page()" [pageSize]="pageSize()" (pageChange)="page.set($event)" (sizeChange)="pageSize.set($event); page.set(1)" />
+  <app-pagination [total]="managements().length" [page]="page()" [pageSize]="pageSize()" (pageChange)="page.set($event)" (sizeChange)="pageSize.set($event); page.set(1)" />
 
   <div class="card" style="margin-top:16px"><h2>Renewal contact &amp; sign-up</h2>
     <p class="hint">Shown when an account's plan has ended. New accounts can sign up from the login page for a free trial.</p>
@@ -108,10 +108,10 @@ import { PaginationComponent } from '../shared/pagination';
     <button class="p" (click)="savePlatform()">Save</button>
   </div>`,
 })
-export class Spas implements OnInit {
+export class Managements implements OnInit {
   private confirm = inject(Confirm);
   private api = inject(Api); private auth = inject(Auth); private router = inject(Router);
-  spas = signal<Spa[]>([]); page = signal(1); pageSize = signal(10); msg = signal(''); err = signal(false); busy = signal(false);
+  managements = signal<Management[]>([]); page = signal(1); pageSize = signal(10); msg = signal(''); err = signal(false); busy = signal(false);
   showNew = signal(false); editId = signal<number | null>(null); editName = '';
   n = this.blankN();
   blankN() { return { name: '', admin_username: '', admin_password: '', plan_start: new Date().toISOString().slice(0, 10), plan_end: '' }; }
@@ -119,24 +119,24 @@ export class Spas implements OnInit {
   planId = signal<number | null>(null);
   pf = { plan_start: '', plan_end: '', is_trial: false };
   pc = { renewal_name: '', renewal_phone: '', renewal_email: '', renewal_message: '', trial_days: 30, allow_signup: true };
-  left(s: Spa) {
+  left(s: Management) {
     if (!s.plan_end) return '';
     const d = Math.round((new Date(s.plan_end).getTime() - new Date(new Date().toISOString().slice(0, 10)).getTime()) / 864e5);
     return d < 0 ? ` (ended ${-d} days ago)` : ` (${d} days left)`;
   }
-  private body(s: Spa, over: Record<string, unknown> = {}) {
+  private body(s: Management, over: Record<string, unknown> = {}) {
     return { name: s.name, is_active: s.is_active, plan_start: s.plan_start || null, plan_end: s.plan_end || null, is_trial: !!s.is_trial,
       contact_phone: s.contact_phone || null, contact_email: s.contact_email || null, ...over };
   }
-  editPlan(s: Spa) { this.planId.set(s.id); this.pf = { plan_start: s.plan_start || '', plan_end: s.plan_end || '', is_trial: !!s.is_trial }; }
+  editPlan(s: Management) { this.planId.set(s.id); this.pf = { plan_start: s.plan_start || '', plan_end: s.plan_end || '', is_trial: !!s.is_trial }; }
   extend(days: number) {
     const base = this.pf.plan_end && this.pf.plan_end > new Date().toISOString().slice(0, 10) ? new Date(this.pf.plan_end) : new Date();
     base.setDate(base.getDate() + days); this.pf.plan_end = base.toISOString().slice(0, 10); this.pf.is_trial = false;
   }
-  async savePlan(s: Spa) {
+  async savePlan(s: Management) {
     if (!(await this.confirm.ask(`Save plan dates for ${s.name}?`, `${this.pf.plan_start || '—'} → ${this.pf.plan_end || 'no end'}`, 'Save', false))) return;
     try {
-      await this.api.put(`/spas/${s.id}`, this.body(s, { plan_start: this.pf.plan_start || null, plan_end: this.pf.plan_end || null, is_trial: this.pf.is_trial }));
+      await this.api.put(`/managements/${s.id}`, this.body(s, { plan_start: this.pf.plan_start || null, plan_end: this.pf.plan_end || null, is_trial: this.pf.is_trial }));
       this.planId.set(null); this.say(`${s.name}: plan saved`); await this.load();
     } catch (e) { this.say(errorText(e), true); }
   }
@@ -145,14 +145,14 @@ export class Spas implements OnInit {
     try { await this.api.put('/platform/settings', { ...this.pc, trial_days: Number(this.pc.trial_days) }); this.say('Renewal contact saved'); }
     catch (e) { this.say(errorText(e), true); }
   }
-  active = computed(() => this.spas().filter((s) => s.is_active).length);
-  totals = computed(() => this.spas().reduce((a, s) => ({
+  active = computed(() => this.managements().filter((s) => s.is_active).length);
+  totals = computed(() => this.managements().reduce((a, s) => ({
     customers: a.customers + +s.customers, people: a.people + +s.admins + +s.staff, revenue: a.revenue + +s.revenue_this_month,
   }), { customers: 0, people: 0, revenue: 0 }));
 
   async ngOnInit() { await this.load(); }
   async load() {
-    this.spas.set(await this.api.get<Spa[]>('/spas')); this.page.set(1);
+    this.managements.set(await this.api.get<Management[]>('/managements')); this.page.set(1);
     try { const c = await this.api.get<typeof this.pc>('/platform/contact'); this.pc = { ...this.pc, ...Object.fromEntries(Object.entries(c).filter(([, v]) => v !== null)) }; } catch { /* ignore */ }
   }
   private say(t: string, e = false) { this.msg.set(t); this.err.set(e); }
@@ -163,7 +163,7 @@ export class Spas implements OnInit {
     try {
       const miss = profileMissing(this.prof);
       if (miss.length) { this.say('Please fill: ' + miss.join(', '), true); this.busy.set(false); return; }
-      await this.api.post('/spas', { ...this.n, ...profileBody(this.prof), name: this.n.name.trim(), admin_username: this.n.admin_username.trim(),
+      await this.api.post('/managements', { ...this.n, ...profileBody(this.prof), name: this.n.name.trim(), admin_username: this.n.admin_username.trim(),
         plan_start: this.n.plan_start || null, plan_end: this.n.plan_end || null });
       this.prof = blankProfile();
       this.say(`Created ${this.n.name.trim()} with admin ${this.n.admin_username.trim()}`);
@@ -171,25 +171,25 @@ export class Spas implements OnInit {
     } catch (e) { this.say(errorText(e), true); }
     this.busy.set(false);
   }
-  async rename(s: Spa) {
+  async rename(s: Management) {
     const name = this.editName.trim();
     if (!name) { this.say('Enter a name.', true); return; }
     if (name === s.name) { this.editId.set(null); return; }
     if (!(await this.confirm.ask(`Rename ${s.name}?`, `New name: ${name}\nIt shows on receipts, payslips and every login of this business.`, 'Rename', false))) return;
     try {
-      await this.api.put(`/spas/${s.id}`, this.body(s, { name }));
+      await this.api.put(`/managements/${s.id}`, this.body(s, { name }));
       if (this.auth.pick()?.id === s.id) this.auth.choose({ id: s.id, name });
       this.editId.set(null); this.say(`Renamed ${s.name} to ${name}`); await this.load();
     }
     catch (e) { this.say(errorText(e), true); }
   }
-  async toggle(s: Spa) {
+  async toggle(s: Management) {
     if (!(await this.confirm.ask(`${s.is_active ? 'Deactivate' : 'Activate'} ${s.name}?`, s.is_active ? 'All its logins will be signed out.' : '', 'Yes', s.is_active))) return;
     try {
-      await this.api.put(`/spas/${s.id}`, this.body(s, { is_active: !s.is_active }));
+      await this.api.put(`/managements/${s.id}`, this.body(s, { is_active: !s.is_active }));
       if (s.is_active && this.auth.pick()?.id === s.id) this.auth.choose(null);
       this.say(s.is_active ? `${s.name} deactivated; its logins are signed out` : `${s.name} activated`); await this.load();
     } catch (e) { this.say(errorText(e), true); }
   }
-  open(s: Spa) { this.auth.choose({ id: s.id, name: s.name }); this.router.navigateByUrl('/appointments'); }
+  open(s: Management) { this.auth.choose({ id: s.id, name: s.name }); this.router.navigateByUrl('/appointments'); }
 }

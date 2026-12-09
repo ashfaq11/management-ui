@@ -472,7 +472,7 @@ export class Reports implements OnInit {
     return this.therapistId == null ? i.therapists : i.therapists.filter((t) => t.therapist_id === this.therapistId);
   }
 
-  /** "2026-11-12T09:00" -> "12 Nov, 09:00" (already the spa's local time). */
+  /** "2026-11-12T09:00" -> "12 Nov, 09:00" (already the management's local time). */
   when(v: string): string { return fmtDt(v); }
   /** 90 -> '1 h 30 min' */
   hrs(m?: number) { m = Math.round(+(m ?? 0)); const h = Math.floor(m / 60); return (h ? h + ' h ' : '') + (m % 60 || !h ? (m % 60) + ' min' : '').trim(); }

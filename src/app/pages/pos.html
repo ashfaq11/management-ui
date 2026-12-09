@@ -1,0 +1,217 @@
+
+  <div class="page-head">
+    <div><h1>POS checkout</h1><p>Combine appointment balances, retail products and memberships on one invoice.</p></div>
+    <button class="s" (click)="loadAll()" [disabled]="loading()">Refresh</button>
+  </div>
+  @if (error()) { <div class="msg err">{{ error() }}</div> }
+  <div class="pos-grid">
+    <div style="display:grid;gap:14px;min-width:0">
+      <section class="pos-card">
+        <h2>Customer and appointment</h2>
+        <div class="pos-fields">
+          <div style="grid-column:1/-1">
+            <label>Find customer</label>
+            <input [ngModel]="customerQuery" (ngModelChange)="searchCustomers($event)" placeholder="Search by customer name or phone number">
+            <select [ngModel]="customerId" (ngModelChange)="chooseCustomer($event)">
+              <option [ngValue]="null">Walk-in customer</option>
+              @for (c of filteredCustomers(); track c.id) { <option [ngValue]="c.id">{{ c.name }} · {{ c.phone }}</option> }
+              @empty { <option disabled [ngValue]="null">No matching customers</option> }
+            </select>
+            <small>{{ customerQuery.trim() ? filteredCustomers().length + ' matching customers' : 'Showing first 5 customers. Search to find others.' }}</small>
+          </div>
+          @if (customerId) {
+            <div style="grid-column:1/-1">
+              <label>Appointment to check out (optional)</label>
+              <select [ngModel]="appointmentId" (ngModelChange)="chooseAppointment($event)">
+                <option [ngValue]="null">No appointment on this invoice</option>
+                @for (a of appointments(); track a.id) {
+                  <option [ngValue]="a.id">#{{ a.id }} · {{ a.service }} · {{ when(a.start_at) }} · Due ₹{{ a.balance_due | number:'1.0-2' }} · {{ a.status }}</option>
+                }
+              </select>
+              <small>Appointments already invoiced are excluded.</small>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="pos-card">
+        <div class="section-head"><h2>Retail products</h2><span class="badge mute">{{ filteredProducts().length }} shown · {{ products().length }} active</span></div>
+        <div class="pos-fields" style="margin-bottom:12px">
+          <div><label>Search products</label><input [(ngModel)]="productQuery" placeholder="Name, SKU or category"></div>
+          <div><label>Category</label><select [(ngModel)]="productCategory"><option value="all">All categories</option>@for (category of productCategories(); track category) { <option [value]="category">{{ category }}</option> }</select></div>
+        </div>
+        @if (filteredProducts().length) {
+          <div class="catalog">
+            @for (p of filteredProducts(); track p.id) {
+              <div class="catalog-item">
+                <b>{{ p.name }}</b>
+                <small>{{ p.category || p.sku || 'Retail product' }}</small>
+                <strong>₹{{ p.price | number:'1.2-2' }}</strong>
+                <small [class.stock-low]="p.low_stock || p.stock_qty <= p.low_stock_qty">{{ p.stock_qty | number:'1.0-3' }} in stock</small>
+                <button class="s" [disabled]="p.stock_qty <= 0" (click)="addProduct(p)">Add to invoice</button>
+              </div>
+            }
+          </div>
+        } @else { <div class="empty">{{ products().length ? 'No products match these filters.' : 'No active retail products yet. Admins can add products below.' }}</div> }
+      </section>
+
+      <section class="pos-card">
+        <div class="section-head"><h2>Membership packages</h2><span class="badge mute">{{ packages().length }} active</span></div>
+        @if (!customerId) { <p class="hint">Select a customer before adding a membership.</p> }
+        @if (packages().length) {
+          <div class="catalog">
+            @for (p of packages(); track p.id) {
+              <div class="catalog-item">
+                <b>{{ p.name }}</b>
+                <small>{{ p.plan_type === 'hours' ? (p.amount | number:'1.0-2') + ' hours' : '₹' + (p.amount | number:'1.0-2') + ' wallet' }}</small>
+                <strong>₹{{ p.price | number:'1.2-2' }}</strong>
+                <small>{{ p.validity_days ? p.validity_days + ' days validity' : 'No expiry' }}</small>
+                <button class="s" [disabled]="!customerId" (click)="addPackage(p)">Add membership</button>
+              </div>
+            }
+          </div>
+        } @else { <div class="empty">No active membership packages. Configure them in Membership Plans.</div> }
+      </section>
+
+    </div>
+
+    <div style="display:grid;gap:14px;min-width:0">
+      <section class="pos-card">
+        <div class="section-head"><h2>Invoice items</h2><button class="s" (click)="clearCart()" [disabled]="!cart.length">Clear cart</button></div>
+        @if (cart.length) {
+          <div class="wrap">
+            <table class="cart-table">
+              <tr><th>Item</th><th>Qty</th><th class="num">Rate</th><th class="num">Amount</th><th></th></tr>
+              @for (line of cart; track line.key) {
+                <tr>
+                  <td><b>{{ line.label }}</b><br><small>{{ line.type === 'appointment' ? 'Appointment' : line.type === 'membership' ? 'Membership' : 'Retail' }}</small></td>
+                  <td>
+                    @if (line.type === 'product') {
+                      <input class="qty" type="number" min="0.001" step="0.001" [ngModel]="line.quantity" (ngModelChange)="setQuantity(line, $event)">
+                    } @else { {{ line.quantity }} }
+                  </td>
+                  <td class="num">₹{{ line.unitPrice | number:'1.2-2' }}</td>
+                  <td class="num"><b>₹{{ line.unitPrice * line.quantity | number:'1.2-2' }}</b></td>
+                  <td><button class="s" title="Remove item" (click)="removeLine(line)">×</button></td>
+                </tr>
+              }
+            </table>
+          </div>
+        } @else { <div class="empty">Add an appointment, retail product or membership to start an invoice.</div> }
+
+        <h3>Discount and tax</h3>
+        <div class="pos-fields">
+          <div><label>Discount type</label><select [(ngModel)]="discountType" (ngModelChange)="syncSingleTender()"><option value="none">No discount</option><option value="amount">Amount off (₹)</option><option value="percent">Percentage off</option></select></div>
+          @if (discountType !== 'none') { <div><label>{{ discountType === 'percent' ? 'Discount %' : 'Discount ₹' }}</label><input type="number" min="0" [max]="discountType === 'percent' ? 100 : subtotal()" step="0.01" [(ngModel)]="discountValue" (ngModelChange)="syncSingleTender()"></div> }
+          <div><label>Tax rate (%)</label><input type="number" min="0" max="28" step="0.01" [(ngModel)]="taxRate" (ngModelChange)="syncSingleTender()"></div>
+          <div><label>Tip / gratuity (₹)</label><input type="number" min="0" step="0.01" [(ngModel)]="tipAmount" (ngModelChange)="syncSingleTender()"></div>
+          <div style="grid-column:1/-1"><label>Invoice note (optional)</label><input [(ngModel)]="notes" placeholder="Additional checkout note"></div>
+        </div>
+        @if (discountError()) { <div class="message err">{{ discountError() }}</div> }
+        <div class="totals">
+          <div class="total-row"><span>Subtotal</span><b>₹{{ subtotal() | number:'1.2-2' }}</b></div>
+          <div class="total-row"><span>Discount</span><b>− ₹{{ discountAmount() | number:'1.2-2' }}</b></div>
+          <div class="total-row"><span>Tax · {{ taxRate | number:'1.0-2' }}%</span><b>₹{{ taxAmount() | number:'1.2-2' }}</b></div>
+          <div class="total-row"><span>Tip</span><b>₹{{ money(tipAmount) | number:'1.2-2' }}</b></div>
+          <div class="total-row grand"><span>Total due</span><span>₹{{ total() | number:'1.2-2' }}</span></div>
+        </div>
+      </section>
+
+      <section class="pos-card">
+        <div class="section-head"><h2>Payment method and split</h2><button class="s" (click)="addTender()" [disabled]="tenders.length >= 5">+ Split payment</button></div>
+        @for (tender of tenders; track $index; let i = $index) {
+          <div class="tender">
+            <div><label>Method {{ i + 1 }}</label><select [(ngModel)]="tender.method"><option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option><option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select></div>
+            <div><label>Amount (₹)</label><input type="number" min="0" step="0.01" [(ngModel)]="tender.amount"></div>
+            <div><label>Reference</label><input [(ngModel)]="tender.reference" placeholder="Optional"></div>
+            <button class="s" title="Remove payment row" (click)="removeTender(i)" [disabled]="tenders.length === 1">×</button>
+          </div>
+        }
+        <div class="total-row"><span>Payment split</span><b>₹{{ tenderTotal() | number:'1.2-2' }} / ₹{{ total() | number:'1.2-2' }}</b></div>
+        @if (cart.length && tenderError()) { <div class="message err">{{ tenderError() }}</div> }
+        <button class="p" style="width:100%;margin-top:12px" [disabled]="!canCheckout()" (click)="checkout()">
+          {{ checkingOut() ? 'Processing checkout…' : 'Confirm & complete checkout · ₹' + total().toFixed(2) }}
+        </button>
+        @if (success(); as done) {
+          <div class="message">
+            <b>{{ done.invoice_number }}</b> · ₹{{ done.total | number:'1.2-2' }} collected.
+            <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px">
+              <button class="s" (click)="invoice(done.id)">Download invoice PDF</button>
+              <button class="s" (click)="invoice(done.id, true)">Share PDF</button>
+              @if (receipt()) { <button class="s" (click)="receiptOpen.set(true)">Show details</button> }
+              <button class="s" (click)="newSale()">New sale</button>
+            </div>
+          </div>
+        }
+      </section>
+    </div>
+  </div>
+
+  <section class="pos-card" style="margin-top:14px">
+    <div class="section-head"><div><h2>Invoice history</h2><small>Search invoices by number or customer across a date range</small></div><button class="s" (click)="resetSalesFilters()">Reset filters</button></div>
+    <div class="pos-fields" style="margin-bottom:12px">
+      <div><label>Search invoice / customer</label><input [(ngModel)]="salesQuery" (keyup.enter)="loadSales()" placeholder="Invoice number or customer name"></div>
+      <div><label>From date</label><input type="date" [(ngModel)]="salesFrom"></div>
+      <div><label>To date</label><input type="date" [(ngModel)]="salesTo"></div>
+      <div style="display:flex;align-items:end"><button class="p" style="width:100%" (click)="loadSales()">Search invoices</button></div>
+    </div>
+    <div class="wrap"><table><tr><th>Invoice</th><th>Date / time</th><th>Customer</th><th class="num">Items</th><th class="num">Total</th><th></th></tr>
+      @for (sale of sales().slice((salesPage() - 1) * salesPageSize(), salesPage() * salesPageSize()); track sale.id) {
+        <tr><td><b>{{ sale.invoice_number }}</b></td><td>{{ when(sale.created_at) }}</td>
+          <td>{{ sale.customer || 'Walk-in customer' }}</td><td class="num">{{ sale.item_count }}</td><td class="num">₹{{ sale.total | number:'1.2-2' }}</td>
+          <td><button class="s" (click)="invoice(sale.id)">Invoice PDF</button></td></tr>
+      } @empty { <tr><td colspan="6">No invoices recorded today.</td></tr> }
+    </table></div>
+    <app-pagination [total]="sales().length" [page]="salesPage()" [pageSize]="salesPageSize()" (pageChange)="salesPage.set($event)" (sizeChange)="salesPageSize.set($event); salesPage.set(1)" />
+  </section>
+  @if (receipt(); as r) { @if (receiptOpen()) {
+    <div class="scrim" (click)="closeReceipt()">
+      <div class="sale-done" role="dialog" aria-modal="true" aria-labelledby="sale-done-title" (click)="$event.stopPropagation()">
+        <header>
+          <div class="tick" aria-hidden="true">&#10003;</div>
+          <h3 id="sale-done-title">Sale complete · {{ r.invoice_number }}</h3>
+          <small>{{ r.at.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) }}</small>
+          <div style="font-size:26px;font-weight:800;margin-top:6px">₹{{ r.total | number:'1.2-2' }}</div>
+          <small>collected</small>
+        </header>
+        <div class="body">
+          <div class="meta">
+            <span>Customer<br><b>{{ r.customer }}</b>@if (r.phone) { <br>{{ r.phone }} }</span>
+            <span>Invoice<br><b>{{ r.invoice_number }}</b>@if (r.appointment) { <br>{{ r.appointment }} }</span>
+          </div>
+          <table>
+            <tr><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr>
+            @for (l of r.lines; track $index) {
+              <tr><td>{{ l.label }}<br><small style="color:var(--mut)">{{ l.kind }}</small></td><td class="r">{{ l.qty }}</td>
+                <td class="r">{{ l.unit | number:'1.2-2' }}</td><td class="r">{{ l.amount | number:'1.2-2' }}</td></tr>
+            }
+          </table>
+          <table class="sum" style="margin-top:8px;border-top:1px solid var(--line)">
+            <tr><td>Subtotal</td><td class="r">₹{{ r.subtotal | number:'1.2-2' }}</td></tr>
+            @if (r.discount) { <tr><td>Discount</td><td class="r">− ₹{{ r.discount | number:'1.2-2' }}</td></tr> }
+            @if (r.tax) { <tr><td>Tax ({{ r.taxRate }}%)</td><td class="r">₹{{ r.tax | number:'1.2-2' }}</td></tr> }
+            @if (r.tip) { <tr><td>Tip</td><td class="r">₹{{ r.tip | number:'1.2-2' }}</td></tr> }
+            <tr class="grand-row"><td>Total</td><td class="r">₹{{ r.total | number:'1.2-2' }}</td></tr>
+          </table>
+          <h3 style="font-size:12px;margin:14px 0 4px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em">Paid by</h3>
+          <table class="sum">
+            @for (pay of r.payments; track $index) {
+              <tr><td>{{ methodLabel(pay.method) }}@if (pay.reference) { <small style="color:var(--mut)"> · ref {{ pay.reference }}</small> }</td><td class="r">₹{{ pay.amount | number:'1.2-2' }}</td></tr>
+            } @empty { <tr><td>No payment entered</td><td class="r">—</td></tr> }
+          </table>
+          @if (r.memberships) { <p class="hint" style="margin:10px 0 0">{{ r.memberships }} membership{{ r.memberships > 1 ? 's' : '' }} created for this customer.</p> }
+          @if (r.notes) { <p class="hint" style="margin:6px 0 0">Note: {{ r.notes }}</p> }
+        </div>
+        <div class="acts">
+          <button class="p" (click)="printInvoice(r.id)" [disabled]="printing()">{{ printing() ? 'Preparing…' : 'Print invoice (A4/A5 PDF)' }}</button>
+          <button class="s" (click)="printSlip(r)">Print receipt slip</button>
+          <button class="s" (click)="invoice(r.id)">Download PDF</button>
+          <button class="s" (click)="previewInvoice(r.id)">Preview PDF</button>
+          <button class="s" (click)="invoice(r.id, true)">Share</button>
+          <button class="s" (click)="closeReceipt()">Close</button>
+          <button class="p" style="background:var(--acc)" (click)="newSale(); closeReceipt()">New sale</button>
+        </div>
+      </div>
+    </div>
+  } }
+  

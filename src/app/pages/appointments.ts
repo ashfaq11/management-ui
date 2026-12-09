@@ -1,4 +1,4 @@
-import { DtPipe } from '../shared/dt.pipe';
+import { DtPipe, fmtDt } from '../shared/dt.pipe';
 import { Wa } from '../shared/wa';
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, OnInit, inject, signal } from '@angular/core';
@@ -13,416 +13,15 @@ import { WhenPicker } from '../shared/when-picker';
 import { today } from '../core/util';
 
 import { Confirm } from '../shared/confirm';
+import { Done } from '../shared/done-dialog';
 @Component({
   selector: 'app-appointments', imports: [DtPipe, DayBoard, DurationPipe, SearchSelect, FormsModule, DecimalPipe, WhenPicker],
-  styles: [`
-    /* Pro appointment planner refinements */
-    .cal-toolbar{position:sticky;top:58px;z-index:3;padding:8px 0;background:var(--bg)}
-    .cal-cell{transition:border-color .14s,background .14s,box-shadow .14s}
-    .cal-cell:hover{border-color:var(--acc);box-shadow:var(--shadow)}
-    .cal-item{font-size:11px;line-height:1.4}
-    .cal-week>section{min-height:120px}
-    @media(max-width:700px){
-      .cal-toolbar{top:54px}
-      .cal-grid{grid-template-columns:repeat(7,minmax(72px,1fr));overflow-x:auto;padding-bottom:6px}
-      .cal-cell{min-height:88px}
-      .cal-week{grid-template-columns:1fr}
-      .cal-week>section{min-height:0}
-    }
-
-    .cal-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-    .appt-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
-    .appt-metric{min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
-    .appt-metric small{display:block;color:var(--mut);font-size:11px;font-weight:650}
-    .appt-metric strong{display:block;margin-top:4px;font-size:22px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-    .appt-filters{display:flex;gap:8px;flex:1;min-width:min(100%,280px)}
-    .appt-filters input{min-width:140px;flex:1}
-    .appt-filters select{max-width:170px}
-    .filter-count{font-size:11px;color:var(--mut);white-space:nowrap}
-    @media(max-width:650px){.appt-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.appt-filters{order:3;flex-basis:100%}.filter-count{display:none}}
-    .cal-toolbar .spacer{flex:1}
-    .mode-switch{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:10px}
-    .mode-switch button{border:0;background:transparent;border-radius:8px;padding:7px 12px;color:var(--mut)}
-    .mode-switch button.active{background:var(--card);color:var(--acc);font-weight:700;box-shadow:var(--shadow)}
-    .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-    .cal-cell{min-width:0;min-height:105px;padding:7px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer}
-    .cal-cell.today{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
-    .cal-cell.selected{background:var(--acc-soft)}
-    .cal-cell.muted{opacity:.48}
-    .cal-date{font-weight:750;font-size:12px;display:flex;justify-content:space-between;gap:3px}
-    .cal-item{display:block;font-size:10px;line-height:1.3;margin-top:5px;padding:3px 5px;border-radius:5px;background:var(--acc-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .pay-state{display:inline-flex;align-items:center;border-radius:99px;padding:3px 8px;font-size:11px;font-weight:700;white-space:nowrap}
-    .pay-pending{background:#fff1df;color:#8a4b0a}.pay-partial{background:#fff8ce;color:#725a00}
-    .pay-paid{background:#e3f5e9;color:#17643b}.pay-prepaid{background:#e9e6ff;color:#5141a0}
-    .cal-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
-    .cal-week>section{min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--card)}
-    .cal-week h4{font-size:12px;margin:0 0 8px;color:var(--mut)}
-    .cal-week .cal-item{font-size:11px;white-space:normal}
-    .collection{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end}
-    .appointments-board{display:block}
-    .mobile-agenda{display:none}
-    .mobile-appt{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px;min-width:0}
-    .mobile-appt-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-    .mobile-appt-time{font-size:18px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-    .mobile-appt-name{font-weight:750;overflow-wrap:anywhere}
-    .mobile-appt-meta{font-size:12px;color:var(--mut);margin-top:3px}
-    .mobile-appt-money{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:12px}
-    .mobile-appt-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
-    .mobile-appt-actions button,.mobile-appt-actions a{min-height:36px}
-    .mobile-appt-status{display:flex;gap:8px;align-items:center;margin-top:10px}
-    .mobile-appt-status select{max-width:160px}
-    @media(max-width:760px){
-      .cal-cell{min-height:74px;padding:4px}.cal-item{font-size:9px}.cal-week{grid-template-columns:repeat(2,minmax(0,1fr))}
-      .appointments-table{display:none}.appointments-board{display:none}.mobile-agenda{display:grid;gap:9px}
-      .mobile-appt-actions .s{flex:1 1 auto}
-    }
-  `],
-  template: `
-  <div class="card"><h2>{{ editId() ? "Edit appointment #" + editId() : "Book appointment" }}</h2>
-    <div class="grid">
-      <div><label>Search customer</label><input name="customerSearch" [ngModel]="customerSearch" (ngModelChange)="searchCustomers($event)" placeholder="Search by customer name or phone number">
-        <select name="c" [ngModel]="f.customer_id ?? null" (ngModelChange)="pickCustomer($event)">
-          <option [ngValue]="null" disabled>Choose customer…</option>
-          @for (c of filteredCustomers(); track c.id) { <option [ngValue]="c.id">{{ c.name }} - {{ c.phone }}</option> }
-          @empty { <option disabled [ngValue]="null">No matching customers</option> }
-        </select>
-        <small>{{ customerSearch.trim() ? filteredCustomers().length + ' matching customers' : 'Showing first 5 customers. Search to find others.' }}</small>
-        @if (f.customer_id) { <div style="margin-top:4px">@if (activePlans().length) { <span class="pill" [class]="lowPlan() ? 'pill gold' : 'pill ok'">{{ lowPlan() ? 'Low balance' : 'Member' }} · {{ planSummary() }}</span> }
-          @else { <span class="pill acc">No membership</span> }
-          @if (lastVisit()) { <small style="margin-left:6px">Last: {{ lastVisit() }}</small> }</div> }
-      </div>
-      <div><label>Therapist</label><app-search-select [options]="tOpts()" [(value)]="f.therapist_id" placeholder="Search therapist…" /></div>
-      <div><label>Service</label><select [(ngModel)]="f.service_id">
-        <option [ngValue]="undefined">Choose service…</option>
-        @for (s of services(); track s.id) { <option [ngValue]="s.id">{{ s.name }} · {{ s.duration_min }} min · ₹{{ s.price }}</option> }</select>
-        @if (recommendedService) { <small>Suggested from the customer’s previous visit.</small> }</div>
-      <div><label>{{ editId() ? "Price (blank = keep, or list price if service changed)" : "Price override (optional)" }}</label><input type="number" min="0" [(ngModel)]="f.price"></div>
-      <div><label>Discount</label><div style="display:flex;gap:6px">
-        <select style="flex:0 0 90px" [(ngModel)]="discType"><option value="none">None</option><option value="amount">₹ off</option><option value="percent">% off</option></select>
-        @if (discType !== 'none') { <input type="number" min="0" [max]="discType === 'percent' ? 100 : null" [(ngModel)]="discValue" [placeholder]="discType === 'percent' ? 'e.g. 10' : 'e.g. 200'"> }</div>
-        @if (discType !== 'none' && discValue) { <small>Pay ₹{{ finalPrice() | number: '1.0-2' }} (₹{{ listPrice() - finalPrice() | number: '1.0-2' }} off ₹{{ listPrice() | number: '1.0-2' }})</small> }</div>
-      <div><label>Duration (min) &middot; blank = {{ editId() ? "keep" : "service default " + serviceMinutes() }}</label>
-        <input type="number" min="5" max="720" step="5" [(ngModel)]="f.duration_min" (ngModelChange)="bookHours = null"
-          [placeholder]="'' + serviceMinutes()">
-        <div class="chips">@for (m of [30, 60, 90, 120]; track m) {<button type="button" [class.on]="f.duration_min === m" (click)="f.duration_min = m; bookHours = null">{{ m }} min</button>}</div></div>
-      <div><label>Notes</label><input [(ngModel)]="f.notes"></div>
-      @if (!editId() && f.customer_id) {
-        @if (activePlans().length) {
-          <div><label>Pay from membership (optional) · {{ planSummary() }}</label>
-            <select [ngModel]="bookPlanId" (ngModelChange)="pickBookPlan($event)"><option [ngValue]="null">No — decide at completion</option>
-              @for (p of activePlans(); track p.id) { <option [ngValue]="p.id">Deduct now from {{ p.name }} · {{ p.plan_type === 'hours' ? (+p.balance) + ' hrs' : '₹' + (+p.balance) }} left{{ p.expires_on ? ' · till ' + (p.expires_on | dt) : '' }}{{ p.paid_at ? '' : ' · payment pending' }}</option> }</select></div>
-          @if (bookPlan === 'hours') {
-            <div><label>Hours to deduct</label><input type="number" min="0.25" step="0.25" [ngModel]="bookHours ?? autoHours()" (ngModelChange)="bookHours = $event"></div>
-          }
-          @if (bookPlan) { <div><label>&nbsp;</label><small [class.shift-warn]="bookPreview().short">{{ bookPreview().text }}</small></div> }
-        } @else if (packages().length) {
-          <div><label>No membership · sell one (optional)</label>
-            <select [(ngModel)]="sellPkg"><option [ngValue]="null">No plan</option>
-              @for (k of packages(); track k.id) { @if (k.is_active) { <option [ngValue]="k.id">{{ k.name }} · ₹{{ k.price }}</option> } }</select></div>
-          @if (sellPkg) {
-            <div><label>Plan payment</label><select [(ngModel)]="sellPay"><option value="cash">Paid · Cash</option><option value="upi">Paid · UPI</option>
-              <option value="card">Paid · Card</option><option value="bank_transfer">Paid · Bank</option><option value="pending">Pending</option></select></div>
-            <div><label>Use it for this visit?</label><select [(ngModel)]="sellUse"><option [ngValue]="true">Yes, deduct now</option><option [ngValue]="false">No</option></select></div>
-          }
-        }
-      }
-    </div>
-    @if (auth.isAdmin()) { <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" style="width:auto" [ngModel]="pastEntry" (ngModelChange)="pastEntry = $event; pastDone = $event">
-      Past visit (enter an earlier appointment from old records)</label>
-    }
-    @if (!editId()) {
-      <div class="row" style="align-items:flex-end;margin:6px 0">
-        <div style="flex:0 0 200px"><label>Status</label><div class="chips" style="margin:0">
-          <button type="button" [class.on]="!pastDone" (click)="pastDone = false">Booked</button>
-          <button type="button" [class.on]="pastDone" (click)="pastDone = true">✓ Completed</button></div></div>
-        @if (pastDone && !bookPlanId && !(sellPkg && sellUse)) {
-          <div style="flex:0 0 190px"><label>Collect payment now</label><select [(ngModel)]="payNow">
-            <option value="">Not now (collect later)</option><option value="cash">Cash</option><option value="upi">UPI</option>
-            <option value="card">Card</option><option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select></div>
-          @if (payNow) { <div style="flex:0 0 140px"><label>Amount (₹)</label><input type="number" min="1" [ngModel]="payAmount ?? finalPrice()" (ngModelChange)="payAmount = $event"></div> }
-        }
-        @if (pastDone && (bookPlanId || (sellPkg && sellUse))) { <small>Paid from the membership.</small> }
-      </div>
-    }
-    <app-when-picker [(value)]="f.start_at" [(selectionValid)]="slotValid"
-      [therapistId]="f.therapist_id" [durationMin]="duration()" [excludeId]="editId()" [allowPast]="pastEntry" />
-    <button class="p" style="margin-top:10px" [disabled]="!slotValid || savingBooking()" (click)="save()">{{ savingBooking() ? 'Processing…' : editId() ? "Save changes" : pastDone ? (payNow ? "Save, complete & collect" : "Save as completed") : "Book" }}</button>
-    @if (editId()) { <button class="s" style="margin-left:8px" (click)="cancelEdit()">Cancel</button> }
-    @if (msg()) { <div class="msg" [class.err]="isErr()">{{ msg() }}</div> }
-    @if (receipt()) { <a [href]="receipt()" target="_blank" rel="noopener"><button class="s">Send WhatsApp receipt</button></a> }
-  </div>
-  @if (pendingCompletion(); as pending) {
-    <div class="card">
-      <h2>{{ planOnly() ? 'Pay from membership' : 'Complete appointment' }} #{{ pending.id }}</h2>
-      <p>{{ pending.customer }} · {{ pending.service }} · {{ pending.duration_min }} min · Rs {{ pending.price | number: '1.2-2' }}</p>
-      @if (!planOnly()) {
-        <div class="card" style="background:var(--bg);margin:10px 0">
-          @if (balanceDue(pending) > 0.005) {
-            <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" style="width:auto" [(ngModel)]="collectOnCompletion"> Collect payment now (without membership)</label>
-            @if (collectOnCompletion) {
-              <div class="collection" style="margin-top:10px">
-                <div><label>Amount received (₹)</label><input type="number" min="0.01" step="0.01" [max]="balanceDue(pending)" [(ngModel)]="completionPaymentAmount"></div>
-                <div><label>Payment method *</label><select [(ngModel)]="completionPaymentMethod">
-                  <option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option>
-                  <option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select></div>
-              </div>
-              <small>Only the outstanding balance can be collected. This will not create or change a membership.</small>
-            }
-          } @else {
-            <small class="pay-state pay-paid">Paid in full — no additional payment is required.</small>
-          }
-        </div>
-      }
-      @if (pendingLoading()) {
-        <p>Loading customer plan balances...</p>
-      } @else {
-        @if (plansByType('hours').length + plansByType('rupees').length) {
-          <label>Choose the membership to use</label>
-          <div class="mcards">
-            @for (p of plansByType('hours').concat(plansByType('rupees')); track p.id) {
-              <div class="mcard" [class.low]="+p.balance < need(p, pending)">
-                <div class="mtop"><b>{{ p.name }}</b><span class="pill" [class.ok]="!!p.paid_at" [class.gold]="!p.paid_at">{{ p.paid_at ? 'Paid' : 'Payment pending' }}</span></div>
-                <div class="mbal">{{ p.plan_type === 'hours' ? (+p.balance | number: '1.0-2') + ' hrs' : '₹' + (+p.balance | number: '1.0-2') }} <small>left of {{ p.plan_type === 'hours' ? (+p.purchased_amount) + ' hrs' : '₹' + (+p.purchased_amount) }}</small></div>
-                <small>{{ p.expires_on ? 'Valid till ' + (p.expires_on | dt) : 'No expiry' }} · bought {{ $any(p).created_at | dt: 'd' }}</small>
-                <small>This visit: {{ p.plan_type === 'hours' ? need(p, pending) + ' hrs' : '₹' + need(p, pending) }} · after: {{ p.plan_type === 'hours' ? (max0(+p.balance - need(p, pending)) | number: '1.0-2') + ' hrs' : '₹' + (max0(+p.balance - need(p, pending)) | number: '1.0-2') }}</small>
-                @if (+p.balance >= need(p, pending)) {
-                  <button class="p" [disabled]="(pending.paid_amount ?? 0) > 0" (click)="completeWith(p.plan_type, false, p.id)">Use this membership</button>
-                } @else {
-                  <button class="s" [disabled]="(pending.paid_amount ?? 0) > 0" (click)="completeWith(p.plan_type, true, p.id)">Use {{ +p.balance }} left + collect the rest</button>
-                }
-              </div>
-            }
-          </div>
-        }
-        <details class="sec" [open]="!(plansByType('hours').length + plansByType('rupees').length)"><summary>More options (by type, custom hours, no membership)</summary>
-        <div class="grid">
-          <div>
-            <label>Hours wallet balance</label>
-            <h2>{{ availableBalance('hours') | number: '1.2-2' }} hrs</h2>
-            <label style="margin-top:6px">Hours to deduct</label>
-            <input type="number" min="0.25" step="0.25" style="max-width:140px" [ngModel]="deductHours ?? hoursNeeded(pending)" (ngModelChange)="deductHours = $event">
-            <small style="display:block">Default {{ hoursNeeded(pending) | number: '1.0-2' }} hrs from the booking; change if needed.</small>
-            @for (p of plansByType('hours'); track p.id) {
-              <small>{{ p.name }}: {{ p.balance | number: '1.2-2' }} hrs</small><br>
-            }
-            <button class="p" [disabled]="!canDeduct('hours', pending) || (pending.paid_amount ?? 0) > 0" (click)="completeWith('hours')">Deduct hours</button>
-            @if (canDeduct('hours', pending)) { <small style="display:block">After: {{ maxBal('hours') - (deductHours ?? hoursNeeded(pending)) | number: '1.0-2' }} hrs left on that plan</small> }
-            @else if (maxBal('hours') > 0) { <button class="s" [disabled]="(pending.paid_amount ?? 0) > 0" (click)="completeWith('hours', true)">Use {{ maxBal('hours') | number: '1.0-2' }} hrs left + collect the rest</button> }
-            @else { <small>No active hours balance.</small> }
-          </div>
-          <div>
-            <label>Rupees wallet balance</label>
-            <h2>Rs {{ availableBalance('rupees') | number: '1.2-2' }}</h2>
-            <p>Required for this appointment: Rs {{ rupeesNeeded(pending) | number: '1.2-2' }}</p>
-            @for (p of plansByType('rupees'); track p.id) {
-              <small>{{ p.name }}: Rs {{ p.balance | number: '1.2-2' }}</small><br>
-            }
-            <button class="p" [disabled]="!canDeduct('rupees', pending) || (pending.paid_amount ?? 0) > 0" (click)="completeWith('rupees')">Deduct rupees</button>
-            @if (canDeduct('rupees', pending)) { <small style="display:block">After: Rs {{ maxBal('rupees') - rupeesNeeded(pending) | number: '1.0-2' }} left on that plan</small> }
-            @else if (maxBal('rupees') > 0) { <button class="s" [disabled]="(pending.paid_amount ?? 0) > 0" (click)="completeWith('rupees', true)">Use Rs {{ maxBal('rupees') | number: '1.0-2' }} left + collect the rest</button> }
-            @else { <small>No active rupees balance.</small> }
-          </div>
-        </div>
-        @if ((pending.paid_amount ?? 0) > 0) { <small class="shift-warn">A payment has already been recorded for this appointment. Refund it before using a membership plan.</small> }
-        @for (p of unpaidPlans(); track p.id) { <small class="shift-warn" style="display:block">⚠ {{ p.name }}: membership payment is still pending — collect it first.</small> }
-        @for (p of expiredPlans(); track p.id) { <small class="shift-warn" style="display:block">⚠ {{ p.name }} expired on {{ p.expires_on | dt }} ({{ p.balance }} left, can't be used).</small> }
-        </details>
-        <small>The oldest eligible plan with enough balance will be used. Balances are not mixed between hours and rupees.</small>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-          @if (!planOnly()) { <button class="s" (click)="completeWith(null)">Complete without plan deduction</button> }
-          <button class="s" (click)="cancelCompletion()">Cancel</button>
-        </div>
-      }
-      @if (msg()) { <div class="msg" [class.err]="isErr()">{{ msg() }}</div> }
-    </div>
-  }
-  @if (collecting(); as a) {
-    <div class="card">
-      <div class="row" style="justify-content:space-between;align-items:center"><h2>Collect payment · Appointment #{{ a.id }}</h2>
-        <button class="s" (click)="cancelPayment()">Close</button></div>
-      <p>{{ a.customer }} · {{ a.service }} · Outstanding ₹{{ a.balance_due | number:'1.2-2' }}</p>
-      <div class="collection">
-        <div><label>Amount received (INR)</label><input type="number" min="0.01" step="0.01" [max]="a.balance_due ?? 0" [(ngModel)]="paymentAmount"></div>
-        <div><label>Payment method</label><select [(ngModel)]="paymentMethod">
-          <option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option>
-          <option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select></div>
-        <div><label>Transaction reference (optional)</label><input [(ngModel)]="paymentReference" maxlength="120"></div>
-        <div><label>Note (optional)</label><input [(ngModel)]="paymentNote" maxlength="500"></div>
-      </div>
-      <button class="p" [disabled]="!canSavePayment() || savingPayment()"
-        (click)="savePayment()">{{ savingPayment() ? 'Saving...' : 'Record payment & create receipt' }}</button>
-      @if (paymentError()) { <div class="msg err">{{ paymentError() }}</div> }
-    </div>
-  }
-  <div class="card">
-    <div class="appt-metrics" aria-label="Appointment summary">
-      <div class="appt-metric"><small>Appointments</small><strong>{{ appointmentSummary().total }}</strong></div>
-      <div class="appt-metric"><small>Booked</small><strong>{{ appointmentSummary().booked }}</strong></div>
-      <div class="appt-metric"><small>Completed</small><strong>{{ appointmentSummary().completed }}</strong></div>
-      <div class="appt-metric"><small>Outstanding</small><strong>₹{{ appointmentSummary().due | number:'1.0-0' }}</strong></div>
-      <div class="appt-metric"><small>Appointment cash · {{ day() }}</small>
-        @if (paymentActivities() !== null) { <strong>₹{{ cashCollection().net | number:'1.2-2' }}</strong><small>Gross ₹{{ cashCollection().gross | number:'1.2-2' }} · Refunds ₹{{ cashCollection().refunds | number:'1.2-2' }}</small> }
-        @else { <strong>—</strong><small>Payment data unavailable</small> }
-      </div>
-      <div class="appt-metric"><small>Appointment total · {{ day() }}</small>
-        @if (paymentActivities() !== null) { <strong>₹{{ appointmentCollection().net | number:'1.2-2' }}</strong><small>All methods · net of refunds</small> }
-        @else { <strong>—</strong><small>Payment data unavailable</small> }
-      </div>
-    </div>
-    <div class="cal-toolbar">
-      <div class="mode-switch">
-        <button type="button" [class.active]="calendarMode() === 'day'" (click)="setMode('day')">Day</button>
-        <button type="button" [class.active]="calendarMode() === 'week'" (click)="setMode('week')">Week</button>
-        <button type="button" [class.active]="calendarMode() === 'month'" (click)="setMode('month')">Month</button>
-      </div>
-      <button class="s" (click)="movePeriod(-1)" aria-label="Previous period">&lsaquo;</button>
-      <strong>{{ periodLabel() }}</strong>
-      <button class="s" (click)="movePeriod(1)" aria-label="Next period">&rsaquo;</button>
-      <button class="s" (click)="goToday()">Today</button>
-      @if (calendarMode() === 'day') {
-        <button type="button" class="s" [class.active]="board()" (click)="board.set(!board())">{{ board() ? 'List view' : 'Therapist board' }}</button>
-      }
-      <span class="spacer"></span>
-      <div class="appt-filters">
-        <input aria-label="Search appointments" type="search" placeholder="Search customer, phone, service or ID…" [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)">
-        <select aria-label="Filter by appointment status" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
-          <option value="all">All statuses</option>
-          @for (s of statuses; track s) { <option [value]="s">{{ s.replace('_', ' ') }}</option> }
-        </select>
-      </div>
-      @if (searchTerm() || statusFilter() !== 'all') { <button class="s" type="button" (click)="clearFilters()">Clear filters</button> }
-      <span class="filter-count">{{ visibleRows().length }} of {{ rows().length }}</span>
-      <select style="max-width:200px" [(ngModel)]="therapistFilter" (ngModelChange)="load()">
-        <option [ngValue]="null">All therapists</option>
-        @for (t of therapists(); track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }
-      </select>
-    </div>
-    @if (calendarMode() === 'month') {
-      <div class="cal-grid">
-        @for (w of ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']; track w) { <div class="cal-date" style="color:var(--mut);padding:4px">{{ w }}</div> }
-        @for (d of calendarDays(); track d) {
-          <div class="cal-cell" [class.today]="d === todayStr()" [class.selected]="d === day()" [class.muted]="d.slice(0,7) !== day().slice(0,7)"
-            (click)="selectDay(d)">
-            <div class="cal-date"><span>{{ dayNumber(d) }}</span><span>{{ appointmentsFor(d).length || '' }}</span></div>
-            @for (a of appointmentsFor(d).slice(0,3); track a.id) {
-              <span class="cal-item">{{ a.start_at | dt: 't' }} {{ a.customer }}</span>
-            }
-            @if (appointmentsFor(d).length > 3) { <small>+{{ appointmentsFor(d).length-3 }} more</small> }
-          </div>
-        }
-      </div>
-    } @else if (calendarMode() === 'week') {
-      <div class="cal-week">
-        @for (d of calendarDays(); track d) {
-          <section [class.open]="d === day()">
-            <h4><button class="link" (click)="selectDay(d)">{{ weekday(d) }} · {{ dayNumber(d) }}</button></h4>
-            @for (a of appointmentsFor(d); track a.id) {
-              <div class="cal-item" [title]="a.customer + ' / ' + a.service">{{ a.start_at | dt: 't' }} · {{ a.customer }}<small>{{ a.therapist }}</small></div>
-            } @empty { <small>No bookings · <a href="" (click)="$event.preventDefault(); scrollTop()">+ Book one</a></small> }
-          </section>
-        }
-      </div>
-    } @else if (board()) {
-      <div class="appointments-board"><app-day-board [appointments]="$any(visibleRows())" [allAppointments]="$any(rows())" [therapists]="therapists()" (pick)="openFromBoard($event)" /></div>
-    } @else {
-      <div class="wrap appointments-table">
-        @if (visibleRows().length) {
-          <table><tr><th>Time</th><th>Customer</th><th>Therapist</th><th>Service</th><th>Duration</th><th class="num">Price</th><th class="num">Paid</th><th class="num">Due</th><th>Payment status</th><th>Appointment status</th><th>Actions</th></tr>
-          @for (a of visibleRows(); track a.id) {
-            <tr [id]="'appt-' + a.id"><td [attr.data-sort]="a.start_at">{{ a.start_at | dt: 't' }}</td><td>{{ a.customer }}<br><small>{{ a.phone }}</small></td>
-              <td>{{ a.therapist }}</td><td>{{ a.service }}</td><td>{{ a.duration_min | dur }}</td><td class="num">{{ a.price | number:'1.2-2' }}@if ($any(a).discount > 0) {<br><small style="color:var(--mut)">−₹{{ +$any(a).discount }}{{ $any(a).discount_type === 'percent' ? ' (' + (+$any(a).discount_value) + '%)' : '' }}</small>}</td>
-              <td class="num">{{ a.paid_amount || 0 | number:'1.2-2' }}</td><td class="num"><strong>{{ a.balance_due || 0 | number:'1.2-2' }}</strong></td>
-              <td><span class="pay-state" [class.pay-pending]="paymentState(a)==='pending'"
-                [class.pay-partial]="paymentState(a)==='partial'" [class.pay-paid]="paymentState(a)==='paid'"
-                [class.pay-prepaid]="paymentState(a)==='prepaid'">{{ paymentLabel(a) }}</span></td>
-              <td><select #st [ngModel]="a.status" (ngModelChange)="setStatus(a, $event, st)">
-                @for (s of statuses; track s) { <option [value]="s">{{ s }}</option> }</select> @if (auth.isAdmin()) { <a [href]="'/audit?ref=appointment:' + a.id" title="Change history" style="font-size:11px;margin-left:4px">history</a> }</td>
-              <td style="white-space:nowrap">
-                @if (a.status === 'booked' && wa(a)) { <a [href]="wa(a)" target="_blank" rel="noopener" title="Send WhatsApp reminder"
-                  style="display:inline-block;padding:4px 10px;border-radius:8px;background:#25d366;color:#fff;font-size:12.5px;font-weight:600;text-decoration:none;margin-right:4px">WhatsApp</a> }
-                @if (a.status === 'completed') {
-                  @if ((a.paid_amount ?? 0) > 0) { <button class="s" title="Download receipt PDF" (click)="receiptPdf(a)">🧾 Receipt</button> }
-                  @if (a.phone) { <a [href]="thanks(a)" target="_blank" rel="noopener" title="Send thank-you on WhatsApp"
-                    style="display:inline-block;padding:4px 10px;border-radius:8px;background:#25d366;color:#fff;font-size:12.5px;font-weight:600;text-decoration:none;margin-right:4px">Thank you</a> }
-                }
-                @if (a.status === 'booked') { <button class="s" (click)="edit(a)">Edit</button>
-                  @if (!a.paid_amount && a.payment_status !== 'prepaid') { <button class="s" (click)="usePlan(a)">Use membership</button> }
-                  @if (a.payment_status === 'prepaid') { <button class="s" (click)="usePlan(a)">Change membership</button>
-                    <button class="s" (click)="dropPlan(a)">Remove membership</button> } }
-                @if ((a.balance_due ?? 0) > 0 && (a.status === 'booked' || a.status === 'completed')) {
-                  <button class="s" (click)="startPayment(a)">Collect</button>
-                }
-              </td></tr>
-          }
-          </table>
-        } @else { <p>{{ rows().length ? 'No appointments match these filters.' : 'No appointments for this period.' }}</p> }
-      </div>
-    }
-    @if (calendarMode() === 'day') {
-      <div class="mobile-agenda" aria-label="Appointments agenda">
-        @for (a of visibleRows(); track a.id) {
-          <article class="mobile-appt" [id]="'mobile-appt-' + a.id">
-            <div class="mobile-appt-head">
-              <div style="min-width:0">
-                <div class="mobile-appt-time">{{ a.start_at | dt: 't' }}</div>
-                <div class="mobile-appt-name">{{ a.customer }}</div>
-                <div class="mobile-appt-meta">{{ a.phone || 'No phone number' }} · {{ a.service }}</div>
-                <div class="mobile-appt-meta">{{ a.therapist }} · {{ a.duration_min | dur }}</div>
-              </div>
-              <span class="pay-state" [class.pay-pending]="paymentState(a)==='pending'"
-                [class.pay-partial]="paymentState(a)==='partial'" [class.pay-paid]="paymentState(a)==='paid'"
-                [class.pay-prepaid]="paymentState(a)==='prepaid'">{{ paymentLabel(a) }}</span>
-            </div>
-            <div class="mobile-appt-money">
-              <span>Price <b>₹{{ a.price | number:'1.0-2' }}</b></span>
-              <span>Paid <b>₹{{ a.paid_amount || 0 | number:'1.0-2' }}</b></span>
-              <span>Due <b>₹{{ a.balance_due || 0 | number:'1.0-2' }}</b></span>
-            </div>
-            <div class="mobile-appt-status">
-              <label [attr.for]="'mobile-status-' + a.id">Appointment</label>
-              <select [id]="'mobile-status-' + a.id" #mobileStatus [ngModel]="a.status"
-                (ngModelChange)="setStatus(a, $event, mobileStatus)">
-                @for (s of statuses; track s) { <option [value]="s">{{ s.replace('_', ' ') }}</option> }
-              </select>
-            </div>
-            <div class="mobile-appt-actions">
-              @if (a.status === 'booked') {
-                <button class="s" type="button" (click)="edit(a)">Edit / reschedule</button>
-                @if (wa(a)) { <a class="s" [href]="wa(a)" target="_blank" rel="noopener">WhatsApp reminder</a> }
-              }
-              @if ((a.balance_due ?? 0) > 0 && (a.status === 'booked' || a.status === 'completed')) {
-                <button class="p" type="button" (click)="startPayment(a)">Collect ₹{{ a.balance_due | number:'1.0-2' }}</button>
-              }
-              @if (a.status === 'completed' && (a.paid_amount ?? 0) > 0) {
-                <button class="s" type="button" (click)="receiptPdf(a)">Receipt PDF</button>
-              }
-              @if (a.status === 'completed' && a.phone) {
-                <a class="s" [href]="thanks(a)" target="_blank" rel="noopener">Thank you</a>
-              }
-              @if (a.status === 'booked' && a.payment_status === 'prepaid') {
-                <button class="s" type="button" (click)="usePlan(a)">Change membership</button>
-                <button class="s" type="button" (click)="dropPlan(a)">Remove membership</button>
-              }
-              @if (a.status === 'booked' && !a.paid_amount && a.payment_status !== 'prepaid') {
-                <button class="s" type="button" (click)="usePlan(a)">Use membership</button>
-              }
-            </div>
-          </article>
-        } @empty {
-          <p>{{ rows().length ? 'No appointments match these filters.' : 'No appointments for this day.' }}</p>
-        }
-      </div>
-    }
-    @if (calendarMode() !== 'day') {
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-        <button class="s" (click)="calendarMode.set('day')">Open selected day · {{ day() }}</button>
-      </div>
-    }
-    <small style="display:block;margin-top:10px">Appointments are validated against each therapist's assigned shift. Payments reduce the outstanding balance; prepaid redemptions settle the appointment separately.</small>
-  </div>`,
+  styleUrl: './appointments.css',
+  templateUrl: './appointments.html',
 })
 export class Appointments implements OnInit {
   private confirm = inject(Confirm);
+  private done = inject(Done);
   tOpts = computed(() => therapistOptions(this.therapists()));
   searchTerm = signal('');
   statusFilter = signal<'all' | Status>('all');
@@ -704,6 +303,7 @@ export class Appointments implements OnInit {
     }
     this.savingPayment.set(true);
     let result: {id:number;receipt_number:string;balance_due:number};
+    const paid = { amount: Number(this.paymentAmount), method: this.paymentMethod, reference: this.paymentReference.trim() };
     try {
       result=await this.api.post<{id:number;receipt_number:string;balance_due:number}>(
         '/appointments/'+a.id+'/payments',
@@ -717,14 +317,15 @@ export class Appointments implements OnInit {
       return;
     }
     this.savingPayment.set(false);
-    try {
-      const res=await this.api.download('/payments/'+result.id+'/receipt'); const blob=res.blob;
-      const url=URL.createObjectURL(blob); const link=document.createElement('a'); link.href=url;
-      link.download=res.name||('receipt_'+result.receipt_number+'.pdf'); link.click();
-      setTimeout(()=>URL.revokeObjectURL(url),1000);
-    } catch(e) {
-      this.say('Payment saved successfully. Receipt download failed; open Payments to download it again.',true);
-    }
+    this.done.show({
+      title: 'Payment recorded', subtitle: result.receipt_number, amount: paid.amount, amountLabel: 'received',
+      rows: [
+        { k: 'Customer', v: a.customer ?? '' }, { k: 'Service', v: a.service ?? '' },
+        { k: 'Appointment', v: fmtDt(a.start_at) }, { k: 'Paid by', v: paid.method.replace('_', ' ') + (paid.reference ? ' · ref ' + paid.reference : '') },
+        { k: 'Balance due', v: '₹' + result.balance_due.toFixed(2) },
+      ],
+      pdf: () => this.api.download('/payments/' + result.id + '/receipt'), fileName: 'receipt_' + result.receipt_number + '.pdf',
+    });
   }
 
   bookPlan: 'hours' | 'rupees' | null = null; bookHours: number | null = null; bookPlanId: number | null = null;
@@ -980,11 +581,29 @@ export class Appointments implements OnInit {
         : await this.api.patch<D>('/appointments/' + a.id + '/status', { status: 'completed', ...(type ? { plan_type: type } : {}), ...extra });
       this.deductHours = null;
       const d = result.plan_deduction;
-      this.say(d
+      this.say((d
         ? (this.planOnly() ? 'Paid from plan. Deducted ' : 'Completed. Deducted ') + d.amount.toFixed(2) + ' ' + d.unit + ' from ' + d.plan_name + '; remaining balance ' + d.remaining_balance.toFixed(2) + '.'
         : result.payment ? 'Appointment completed and payment ' + result.payment.receipt_number + ' recorded · ₹' + Number(this.completionPaymentAmount).toFixed(2) + ' via ' + this.completionPaymentMethod + '.'
-        : 'Appointment completed without prepaid-plan deduction.') + (d?.balance_due ? ` Collect Rs ${d.balance_due} for the rest.` : '');
+        : 'Appointment completed without prepaid-plan deduction.') + (d?.balance_due ? ` Collect Rs ${d.balance_due} for the rest.` : ''));
       this.receipt.set(this.planOnly() ? '' : this.receiptFor(a, d));
+      const waLink = this.receipt() ? { label: 'Send WhatsApp receipt', href: this.receipt() } : undefined;
+      if (result.payment) {
+        const pay = result.payment;
+        this.done.show({
+          title: 'Appointment completed', subtitle: 'Payment ' + pay.receipt_number, amount: Number(this.completionPaymentAmount), amountLabel: 'received',
+          rows: [{ k: 'Customer', v: a.customer ?? '' }, { k: 'Service', v: a.service ?? '' }, { k: 'Paid by', v: this.completionPaymentMethod.replace('_', ' ') },
+            { k: 'Balance due', v: '₹' + Number(pay.balance_due).toFixed(2) }],
+          pdf: () => this.api.download('/payments/' + pay.id + '/receipt'), fileName: 'receipt_' + pay.receipt_number + '.pdf', link: waLink,
+        });
+      } else if (d) {
+        this.done.show({
+          title: this.planOnly() ? 'Paid from membership' : 'Appointment completed', subtitle: d.plan_name,
+          rows: [{ k: 'Customer', v: a.customer ?? '' }, { k: 'Service', v: a.service ?? '' },
+            { k: 'Deducted', v: d.amount.toFixed(2) + ' ' + d.unit }, { k: 'Membership balance left', v: d.remaining_balance.toFixed(2) + ' ' + d.unit },
+            ...(d.balance_due ? [{ k: 'Still to collect', v: '₹' + d.balance_due }] : [])],
+          link: waLink,
+        });
+      }
       this.pendingCompletion.set(null);
       this.completionPlans.set([]);
       await this.load();

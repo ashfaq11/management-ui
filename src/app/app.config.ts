@@ -1,9 +1,10 @@
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { ApplicationConfig, ErrorHandler, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { ApplicationConfig, ErrorHandler, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter, withNavigationErrorHandler } from '@angular/router';
 import { routes } from './app.routes';
 import { loadConfig } from './core/config';
 import { authInterceptor } from './core/http';
+import { Toast } from './shared/toast';
 
 
 const CHUNK_RELOAD_KEY = 'studiodesk:chunk-reload-at';
@@ -41,9 +42,17 @@ function reloadForChunkLoad(error: unknown): boolean {
 }
 
 class ChunkLoadRecoveryHandler extends ErrorHandler {
+  private toast = inject(Toast);
+  private lastToastAt = 0;
   override handleError(error: unknown): void {
     if (reloadForChunkLoad(error)) return;
-    super.handleError(error);
+    super.handleError(error);  // always keep the console trace
+    // HTTP failures are shown where they happen; anything else is a bug the user should not meet in silence
+    if (error instanceof HttpErrorResponse || (error as { rejection?: unknown })?.rejection instanceof HttpErrorResponse) return;
+    if (Date.now() - this.lastToastAt > 5000) {
+      this.lastToastAt = Date.now();
+      this.toast.err('Something went wrong in the app. Your data is safe; refresh the page if this keeps happening.');
+    }
   }
 }
 

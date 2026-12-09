@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, errorText } from '../core/api';
 import { Customer, PaymentMethod, PlanPackage } from '../core/models';
@@ -26,221 +26,20 @@ interface CartLine {
   label: string; quantity: number; unitPrice: number;
   productId?: number; packageId?: number; appointmentId?: number;
 }
+/** Everything the "sale complete" popup shows and prints; captured before the cart is cleared. */
+interface SaleReceipt {
+  id: number; invoice_number: string; at: Date; customer: string; phone: string; appointment: string;
+  lines: { label: string; kind: string; qty: number; unit: number; amount: number }[];
+  subtotal: number; discount: number; taxRate: number; tax: number; tip: number; total: number;
+  payments: { method: string; amount: number; reference: string }[]; notes: string; memberships: number;
+}
 interface Tender { method: PaymentMethod; amount: number; reference: string; note: string; }
 
 @Component({
   selector: 'app-pos',
   imports: [PaginationComponent, FormsModule, DecimalPipe],
-  styles: [`
-    /* Pro POS refinements */
-    .pos-grid{gap:16px}
-    .pos-card{border-radius:16px;box-shadow:var(--shadow)}
-    .pos-card h2{font-size:16px;letter-spacing:-.02em}
-    .catalog-item{background:var(--card);transition:transform .15s,border-color .15s,box-shadow .15s}
-    .catalog-item:hover{transform:translateY(-2px);border-color:var(--acc);box-shadow:var(--shadow)}
-    .catalog-item button{min-height:38px}
-    .cart-table th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
-    .totals{border-top:1px solid var(--line);padding-top:12px}
-    .grand{border-radius:12px;background:var(--acc-soft);padding:12px 14px}
-    .tender{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
-    @media(min-width:901px){.pos-grid>.pos-card:last-child{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto}}
-    @media(max-width:600px){.catalog{grid-template-columns:repeat(2,minmax(0,1fr))}.pos-card{padding:12px}.pos-fields{grid-template-columns:1fr 1fr}}
-
-    .pos-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(330px,.9fr);gap:14px;align-items:start}
-    .pos-card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:15px;min-width:0;box-shadow:var(--shadow)}
-    .pos-card h2{font-size:15px;margin:0 0 12px}
-    .pos-card h3{font-size:13px;margin:14px 0 8px}
-    .pos-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;align-items:end}
-    .catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:8px}
-    .catalog-item{display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:11px;border:1px solid var(--line);border-radius:11px;min-width:0}
-    .catalog-item b{font-size:12px;line-height:1.35}
-    .catalog-item small{color:var(--mut);font-size:11px}
-    .catalog-item button{width:100%;margin-top:auto}
-    .stock-low{color:var(--bad)!important;font-weight:700}
-    .cart-table{width:100%;border-collapse:collapse;font-size:12px}
-    .cart-table th,.cart-table td{padding:9px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
-    .cart-table th{font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
-    .cart-table .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-    .qty{width:62px;min-height:32px;padding:5px}
-    .totals{display:grid;gap:7px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
-    .total-row{display:flex;justify-content:space-between;gap:10px;font-size:12px}
-    .total-row.grand{font-size:19px;font-weight:800;padding-top:8px;border-top:1px solid var(--line)}
-    .tender{display:grid;grid-template-columns:minmax(100px,.7fr) minmax(110px,1fr) minmax(110px,1fr) 34px;gap:7px;align-items:end;margin-bottom:8px}
-    .tender input,.tender select{min-width:0}
-    .message{margin-top:10px;padding:10px 12px;border-radius:9px;background:var(--acc-soft);color:var(--acc);font-size:12px}
-    .message.err{background:var(--bad-soft);color:var(--bad)}
-    .section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-    .empty{padding:18px;text-align:center;color:var(--mut);font-size:12px;border:1px dashed var(--line);border-radius:10px}
-    .admin-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
-    @media(max-width:900px){.pos-grid{grid-template-columns:1fr}}
-    @media(max-width:520px){.pos-card{padding:12px}.tender{grid-template-columns:1fr 1fr}.tender button{grid-column:2;justify-self:end}.cart-table{font-size:11px}.cart-table th,.cart-table td{padding:7px 3px}}
-  `],
-  template: `
-  <div class="page-head">
-    <div><h1>POS checkout</h1><p>Combine appointment balances, retail products and memberships on one invoice.</p></div>
-    <button class="s" (click)="loadAll()" [disabled]="loading()">Refresh</button>
-  </div>
-  @if (error()) { <div class="msg err">{{ error() }}</div> }
-  <div class="pos-grid">
-    <div style="display:grid;gap:14px;min-width:0">
-      <section class="pos-card">
-        <h2>Customer and appointment</h2>
-        <div class="pos-fields">
-          <div style="grid-column:1/-1">
-            <label>Find customer</label>
-            <input [ngModel]="customerQuery" (ngModelChange)="searchCustomers($event)" placeholder="Search by customer name or phone number">
-            <select [ngModel]="customerId" (ngModelChange)="chooseCustomer($event)">
-              <option [ngValue]="null">Walk-in customer</option>
-              @for (c of filteredCustomers(); track c.id) { <option [ngValue]="c.id">{{ c.name }} · {{ c.phone }}</option> }
-              @empty { <option disabled [ngValue]="null">No matching customers</option> }
-            </select>
-            <small>{{ customerQuery.trim() ? filteredCustomers().length + ' matching customers' : 'Showing first 5 customers. Search to find others.' }}</small>
-          </div>
-          @if (customerId) {
-            <div style="grid-column:1/-1">
-              <label>Appointment to check out (optional)</label>
-              <select [ngModel]="appointmentId" (ngModelChange)="chooseAppointment($event)">
-                <option [ngValue]="null">No appointment on this invoice</option>
-                @for (a of appointments(); track a.id) {
-                  <option [ngValue]="a.id">#{{ a.id }} · {{ a.service }} · {{ when(a.start_at) }} · Due ₹{{ a.balance_due | number:'1.0-2' }} · {{ a.status }}</option>
-                }
-              </select>
-              <small>Appointments already invoiced are excluded.</small>
-            </div>
-          }
-        </div>
-      </section>
-
-      <section class="pos-card">
-        <div class="section-head"><h2>Retail products</h2><span class="badge mute">{{ filteredProducts().length }} shown · {{ products().length }} active</span></div>
-        <div class="pos-fields" style="margin-bottom:12px">
-          <div><label>Search products</label><input [(ngModel)]="productQuery" placeholder="Name, SKU or category"></div>
-          <div><label>Category</label><select [(ngModel)]="productCategory"><option value="all">All categories</option>@for (category of productCategories(); track category) { <option [value]="category">{{ category }}</option> }</select></div>
-        </div>
-        @if (filteredProducts().length) {
-          <div class="catalog">
-            @for (p of filteredProducts(); track p.id) {
-              <div class="catalog-item">
-                <b>{{ p.name }}</b>
-                <small>{{ p.category || p.sku || 'Retail product' }}</small>
-                <strong>₹{{ p.price | number:'1.2-2' }}</strong>
-                <small [class.stock-low]="p.low_stock || p.stock_qty <= p.low_stock_qty">{{ p.stock_qty | number:'1.0-3' }} in stock</small>
-                <button class="s" [disabled]="p.stock_qty <= 0" (click)="addProduct(p)">Add to invoice</button>
-              </div>
-            }
-          </div>
-        } @else { <div class="empty">{{ products().length ? 'No products match these filters.' : 'No active retail products yet. Admins can add products below.' }}</div> }
-      </section>
-
-      <section class="pos-card">
-        <div class="section-head"><h2>Membership packages</h2><span class="badge mute">{{ packages().length }} active</span></div>
-        @if (!customerId) { <p class="hint">Select a customer before adding a membership.</p> }
-        @if (packages().length) {
-          <div class="catalog">
-            @for (p of packages(); track p.id) {
-              <div class="catalog-item">
-                <b>{{ p.name }}</b>
-                <small>{{ p.plan_type === 'hours' ? (p.amount | number:'1.0-2') + ' hours' : '₹' + (p.amount | number:'1.0-2') + ' wallet' }}</small>
-                <strong>₹{{ p.price | number:'1.2-2' }}</strong>
-                <small>{{ p.validity_days ? p.validity_days + ' days validity' : 'No expiry' }}</small>
-                <button class="s" [disabled]="!customerId" (click)="addPackage(p)">Add membership</button>
-              </div>
-            }
-          </div>
-        } @else { <div class="empty">No active membership packages. Configure them in Membership Plans.</div> }
-      </section>
-
-    </div>
-
-    <div style="display:grid;gap:14px;min-width:0">
-      <section class="pos-card">
-        <div class="section-head"><h2>Invoice items</h2><button class="s" (click)="clearCart()" [disabled]="!cart.length">Clear cart</button></div>
-        @if (cart.length) {
-          <div class="wrap">
-            <table class="cart-table">
-              <tr><th>Item</th><th>Qty</th><th class="num">Rate</th><th class="num">Amount</th><th></th></tr>
-              @for (line of cart; track line.key) {
-                <tr>
-                  <td><b>{{ line.label }}</b><br><small>{{ line.type === 'appointment' ? 'Appointment' : line.type === 'membership' ? 'Membership' : 'Retail' }}</small></td>
-                  <td>
-                    @if (line.type === 'product') {
-                      <input class="qty" type="number" min="0.001" step="0.001" [ngModel]="line.quantity" (ngModelChange)="setQuantity(line, $event)">
-                    } @else { {{ line.quantity }} }
-                  </td>
-                  <td class="num">₹{{ line.unitPrice | number:'1.2-2' }}</td>
-                  <td class="num"><b>₹{{ line.unitPrice * line.quantity | number:'1.2-2' }}</b></td>
-                  <td><button class="s" title="Remove item" (click)="removeLine(line)">×</button></td>
-                </tr>
-              }
-            </table>
-          </div>
-        } @else { <div class="empty">Add an appointment, retail product or membership to start an invoice.</div> }
-
-        <h3>Discount and tax</h3>
-        <div class="pos-fields">
-          <div><label>Discount type</label><select [(ngModel)]="discountType" (ngModelChange)="syncSingleTender()"><option value="none">No discount</option><option value="amount">Amount off (₹)</option><option value="percent">Percentage off</option></select></div>
-          @if (discountType !== 'none') { <div><label>{{ discountType === 'percent' ? 'Discount %' : 'Discount ₹' }}</label><input type="number" min="0" [max]="discountType === 'percent' ? 100 : subtotal()" step="0.01" [(ngModel)]="discountValue" (ngModelChange)="syncSingleTender()"></div> }
-          <div><label>Tax rate (%)</label><input type="number" min="0" max="28" step="0.01" [(ngModel)]="taxRate" (ngModelChange)="syncSingleTender()"></div>
-          <div><label>Tip / gratuity (₹)</label><input type="number" min="0" step="0.01" [(ngModel)]="tipAmount" (ngModelChange)="syncSingleTender()"></div>
-          <div style="grid-column:1/-1"><label>Invoice note (optional)</label><input [(ngModel)]="notes" placeholder="Additional checkout note"></div>
-        </div>
-        @if (discountError()) { <div class="message err">{{ discountError() }}</div> }
-        <div class="totals">
-          <div class="total-row"><span>Subtotal</span><b>₹{{ subtotal() | number:'1.2-2' }}</b></div>
-          <div class="total-row"><span>Discount</span><b>− ₹{{ discountAmount() | number:'1.2-2' }}</b></div>
-          <div class="total-row"><span>Tax · {{ taxRate | number:'1.0-2' }}%</span><b>₹{{ taxAmount() | number:'1.2-2' }}</b></div>
-          <div class="total-row"><span>Tip</span><b>₹{{ money(tipAmount) | number:'1.2-2' }}</b></div>
-          <div class="total-row grand"><span>Total due</span><span>₹{{ total() | number:'1.2-2' }}</span></div>
-        </div>
-      </section>
-
-      <section class="pos-card">
-        <div class="section-head"><h2>Payment method and split</h2><button class="s" (click)="addTender()" [disabled]="tenders.length >= 5">+ Split payment</button></div>
-        @for (tender of tenders; track $index; let i = $index) {
-          <div class="tender">
-            <div><label>Method {{ i + 1 }}</label><select [(ngModel)]="tender.method"><option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option><option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select></div>
-            <div><label>Amount (₹)</label><input type="number" min="0" step="0.01" [(ngModel)]="tender.amount"></div>
-            <div><label>Reference</label><input [(ngModel)]="tender.reference" placeholder="Optional"></div>
-            <button class="s" title="Remove payment row" (click)="removeTender(i)" [disabled]="tenders.length === 1">×</button>
-          </div>
-        }
-        <div class="total-row"><span>Payment split</span><b>₹{{ tenderTotal() | number:'1.2-2' }} / ₹{{ total() | number:'1.2-2' }}</b></div>
-        @if (cart.length && tenderError()) { <div class="message err">{{ tenderError() }}</div> }
-        <button class="p" style="width:100%;margin-top:12px" [disabled]="!canCheckout()" (click)="checkout()">
-          {{ checkingOut() ? 'Processing checkout…' : 'Confirm & complete checkout · ₹' + total().toFixed(2) }}
-        </button>
-        @if (success(); as done) {
-          <div class="message">
-            <b>{{ done.invoice_number }}</b> · ₹{{ done.total | number:'1.2-2' }} collected.
-            <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px">
-              <button class="s" (click)="invoice(done.id)">Download invoice PDF</button>
-              <button class="s" (click)="invoice(done.id, true)">Share PDF</button>
-              <button class="s" (click)="newSale()">New sale</button>
-            </div>
-          </div>
-        }
-      </section>
-    </div>
-  </div>
-
-  <section class="pos-card" style="margin-top:14px">
-    <div class="section-head"><div><h2>Invoice history</h2><small>Search invoices by number or customer across a date range</small></div><button class="s" (click)="resetSalesFilters()">Reset filters</button></div>
-    <div class="pos-fields" style="margin-bottom:12px">
-      <div><label>Search invoice / customer</label><input [(ngModel)]="salesQuery" (keyup.enter)="loadSales()" placeholder="Invoice number or customer name"></div>
-      <div><label>From date</label><input type="date" [(ngModel)]="salesFrom"></div>
-      <div><label>To date</label><input type="date" [(ngModel)]="salesTo"></div>
-      <div style="display:flex;align-items:end"><button class="p" style="width:100%" (click)="loadSales()">Search invoices</button></div>
-    </div>
-    <div class="wrap"><table><tr><th>Invoice</th><th>Date / time</th><th>Customer</th><th class="num">Items</th><th class="num">Total</th><th></th></tr>
-      @for (sale of sales().slice((salesPage() - 1) * salesPageSize(), salesPage() * salesPageSize()); track sale.id) {
-        <tr><td><b>{{ sale.invoice_number }}</b></td><td>{{ when(sale.created_at) }}</td>
-          <td>{{ sale.customer || 'Walk-in customer' }}</td><td class="num">{{ sale.item_count }}</td><td class="num">₹{{ sale.total | number:'1.2-2' }}</td>
-          <td><button class="s" (click)="invoice(sale.id)">Invoice PDF</button></td></tr>
-      } @empty { <tr><td colspan="6">No invoices recorded today.</td></tr> }
-    </table></div>
-    <app-pagination [total]="sales().length" [page]="salesPage()" [pageSize]="salesPageSize()" (pageChange)="salesPage.set($event)" (sizeChange)="salesPageSize.set($event); salesPage.set(1)" />
-  </section>
-  `,
+  styleUrl: './pos.css',
+  templateUrl: './pos.html',
 })
 export class Pos implements OnInit {
   private api = inject(Api);
@@ -251,6 +50,13 @@ export class Pos implements OnInit {
   checkingOut = signal(false);
   error = signal('');
   success = signal<{ id: number; invoice_number: string; total: number } | null>(null);
+  receipt = signal<SaleReceipt | null>(null);
+  receiptOpen = signal(false);
+  printing = signal(false);
+  private static METHODS: Record<string, string> = { cash: 'Cash', upi: 'UPI', card: 'Card', bank_transfer: 'Bank transfer', other: 'Other' };
+  methodLabel(m: string) { return Pos.METHODS[m] ?? m; }
+  @HostListener('document:keydown.escape') onEscape() { if (this.receiptOpen()) this.closeReceipt(); }
+  closeReceipt() { this.receiptOpen.set(false); }
 
   customerQuery = '';
   customerId: number | null = null;
@@ -420,6 +226,8 @@ export class Pos implements OnInit {
     this.notes = '';
     this.tenders = [this.blankTender()];
     this.success.set(null);
+    this.receipt.set(null);
+    this.receiptOpen.set(false);
   }
 
   subtotal() { return this.money(this.cart.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0)); }
@@ -494,8 +302,11 @@ export class Pos implements OnInit {
         payments,
         notes: this.notes.trim() || null
       };
-      const result = await this.api.post<{ id: number; invoice_number: string; total: number }>('/pos/checkout', body);
+      type CheckoutResult = { id: number; invoice_number: string; subtotal: number; discount: number; tax_amount: number; tip_amount: number; total: number; membership_ids?: number[] };
+      const result = await this.api.post<CheckoutResult>('/pos/checkout', body);
       this.success.set(result);
+      this.receipt.set(this.snapshot(result, payments));  // before the cart and form are cleared
+      this.receiptOpen.set(true);
       this.cart = [];
       this.discountType = 'none'; this.discountValue = 0; this.taxRate = 0; this.tipAmount = 0; this.notes = '';
       this.tenders = [this.blankTender()];
@@ -531,7 +342,75 @@ export class Pos implements OnInit {
     } catch (e) { this.error.set(errorText(e)); }
   }
 
-  newSale() { this.clearCart(); this.success.set(null); }
+  /** What was sold, to whom and how it was paid, taken from the form just before it is cleared. */
+  private snapshot(r: { id: number; invoice_number: string; subtotal: number; discount: number; tax_amount: number; tip_amount: number; total: number; membership_ids?: number[] },
+                   payments: { amount: number; method: string; reference: string | null }[]): SaleReceipt {
+    const c = this.customers().find(x => x.id === this.customerId);
+    const appt = this.appointments().find(a => a.id === this.appointmentId);
+    const kind = { appointment: 'Service', product: 'Retail', membership: 'Membership' };
+    return {
+      id: r.id, invoice_number: r.invoice_number, at: new Date(),
+      customer: c?.name ?? 'Walk-in customer', phone: c?.phone ?? '',
+      appointment: appt ? `${appt.service} · ${this.when(appt.start_at)}` : '',
+      lines: this.cart.map(l => ({ label: l.label, kind: kind[l.type], qty: l.quantity, unit: l.unitPrice, amount: this.money(l.unitPrice * l.quantity) })),
+      subtotal: r.subtotal, discount: r.discount, taxRate: Number(this.taxRate) || 0, tax: r.tax_amount, tip: r.tip_amount, total: r.total,
+      payments: payments.map(p => ({ method: p.method, amount: Number(p.amount), reference: p.reference ?? '' })),
+      notes: this.notes.trim(), memberships: r.membership_ids?.length ?? 0,
+    };
+  }
+
+  /** Prints the real invoice PDF: loads it into a hidden frame and opens the browser's print dialog. */
+  async printInvoice(id: number) {
+    this.printing.set(true);
+    try {
+      const res = await this.api.download('/pos/sales/' + id + '/invoice');
+      const url = URL.createObjectURL(res.blob);
+      const frame = document.createElement('iframe');
+      frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+      frame.onload = () => {
+        try { frame.contentWindow?.focus(); frame.contentWindow?.print(); }
+        catch { window.open(url, '_blank', 'noopener'); }  // some browsers will not print a PDF in a frame: open it instead
+        setTimeout(() => { frame.remove(); URL.revokeObjectURL(url); }, 60000);
+      };
+      frame.src = url;
+      document.body.appendChild(frame);
+    } catch (e) { this.error.set(errorText(e)); }
+    finally { this.printing.set(false); }
+  }
+
+  async previewInvoice(id: number) {
+    try {
+      const res = await this.api.download('/pos/sales/' + id + '/invoice');
+      const url = URL.createObjectURL(res.blob);
+      window.open(url, '_blank', 'noopener');
+      setTimeout(() => URL.revokeObjectURL(url), 120000);
+    } catch (e) { this.error.set(errorText(e)); }
+  }
+
+  /** A narrow (80 mm) receipt slip for a thermal printer, printed from its own small window. */
+  printSlip(r: SaleReceipt) {
+    const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]!));
+    const m = (n: number) => '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const row = (a: string, b: string, bold = false) => `<tr${bold ? ' class="b"' : ''}><td>${a}</td><td class="r">${b}</td></tr>`;
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(r.invoice_number)}</title><style>
+      @page{size:80mm auto;margin:4mm}body{font:12px/1.35 system-ui,Arial,sans-serif;width:72mm;margin:0;color:#000}
+      h1{font-size:15px;text-align:center;margin:0 0 2px}.c{text-align:center}.mut{color:#444;font-size:11px}
+      table{width:100%;border-collapse:collapse}td{padding:2px 0;vertical-align:top}.r{text-align:right;white-space:nowrap}.b td{font-weight:700;border-top:1px dashed #000;padding-top:4px}
+      hr{border:0;border-top:1px dashed #000;margin:6px 0}</style></head><body>
+      <h1>${esc(r.invoice_number)}</h1><div class="c mut">${esc(r.at.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }))}</div>
+      <div class="c">${esc(r.customer)}${r.phone ? '<br><span class="mut">' + esc(r.phone) + '</span>' : ''}</div><hr>
+      <table>${r.lines.map(l => `<tr><td>${esc(l.label)}<br><span class="mut">${l.qty} × ${esc(m(l.unit))}</span></td><td class="r">${esc(m(l.amount))}</td></tr>`).join('')}</table><hr>
+      <table>${row('Subtotal', esc(m(r.subtotal)))}${r.discount ? row('Discount', '− ' + esc(m(r.discount))) : ''}${r.tax ? row(`Tax (${esc(r.taxRate)}%)`, esc(m(r.tax))) : ''}${r.tip ? row('Tip', esc(m(r.tip))) : ''}${row('TOTAL', esc(m(r.total)), true)}</table><hr>
+      <table>${r.payments.map(p => row(esc(this.methodLabel(p.method)) + (p.reference ? ' <span class="mut">ref ' + esc(p.reference) + '</span>' : ''), esc(m(p.amount)))).join('')}</table>
+      <p class="c mut" style="margin-top:10px">Thank you. Please visit again.</p></body></html>`;
+    const w = window.open('', '_blank', 'width=380,height=640');
+    if (!w) { this.error.set('Allow pop-ups to print the receipt slip, or use "Print invoice".'); return; }
+    w.document.open(); w.document.write(html); w.document.close();
+    w.onload = () => { w.focus(); w.print(); };
+    setTimeout(() => { try { w.focus(); w.print(); } catch { /* already printed or closed */ } }, 600);
+  }
+
+  newSale() { this.clearCart(); this.success.set(null); this.receipt.set(null); this.receiptOpen.set(false); }
   async loadSales() {
     if (this.salesFrom && this.salesTo && this.salesFrom > this.salesTo) {
       this.error.set('The invoice date range is invalid: From date must be on or before To date.');

@@ -12,7 +12,8 @@ export async function loadConfig(): Promise<void> {
     if (!r.ok) return;
     const base = String((await r.json()).apiBase ?? '').trim().replace(/\/+$/, '');
     // a relative path, https, or plain http only for local development - never send logins over http to a remote host
-    if (/^(\/|https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/)/.test(base + '/')) config.apiBase = base;
+    // (`//host/...` is protocol-relative, i.e. another host, so it is refused; so is an empty value)
+    if (base && !base.startsWith('//') && /^(\/|https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/)/.test(base + '/')) config.apiBase = base;
   } catch {
     /* missing or invalid file (a SPA host may answer index.html): keep the default */
   }

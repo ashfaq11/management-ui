@@ -1,6 +1,6 @@
 import { DtPipe, fmtDt } from '../shared/dt.pipe';
 import { DecimalPipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DurationPipe } from '../shared/duration.pipe';
 import { Insights } from './insights';
@@ -301,32 +301,32 @@ interface ShiftReport {
   @if (tab === 'shifts' && shiftReport(); as sh) {
     <h2 style="margin-top:24px">Therapist shift reporting</h2>
     <p style="color:var(--mut)">Weekly roster and service activity for {{ sh.from }} to {{ sh.to }}. Shift hours are configured under Therapists &amp; services.</p>
-    <div class="grid">
-      <div class="kpi"><span>Shift templates</span><b>{{ sh.summary.shift_templates }}</b></div>
-      <div class="kpi"><span>Therapists assigned</span><b>{{ sh.summary.assigned_therapists }}</b></div>
-      <div class="kpi"><span>Weekly assignments</span><b>{{ sh.summary.shift_assignments }}</b></div>
-      <div class="kpi"><span>Appointments in shifts</span><b>{{ sh.summary.appointments }}</b></div>
-      <div class="kpi"><span>Completed appointments</span><b>{{ sh.summary.completed }}</b></div>
-      <div class="kpi"><span>Completed time</span><b>{{ hrs(sh.summary.completed_minutes) }}</b></div>
-      <div class="kpi"><span>Completed service value</span><b>Rs {{ sh.summary.completed_revenue | number: '1.2-2' }}</b></div>
-    </div>
 
-    <h3>Shift templates</h3>
-    <div class="wrap"><table><tr><th>Shift</th><th>Working hours</th><th>Status</th></tr>
-      @for (x of sh.shifts; track x.id) {
-        <tr><td><strong>{{ x.name }}</strong></td><td>{{ x.start_time.slice(0,5) }} – {{ x.end_time.slice(0,5) }}</td>
-          <td>{{ x.is_active ? 'Active' : 'Inactive' }}</td></tr>
-      } @empty { <tr><td colspan="3">No shift templates created yet.</td></tr> }
+    <div class="wrap shift-sum"><table>
+      <tr><th class="num">Therapists assigned</th><th class="num">Weekly assignments</th><th class="num">Appointments in shifts</th><th class="num">Completed</th><th class="num">Time delivered</th><th class="num">Service value</th></tr>
+      <tr><td class="num"><strong>{{ sh.summary.assigned_therapists }}</strong></td><td class="num"><strong>{{ sh.summary.shift_assignments }}</strong></td>
+        <td class="num"><strong>{{ sh.summary.appointments }}</strong></td><td class="num"><strong>{{ sh.summary.completed }}</strong></td>
+        <td class="num"><strong>{{ hrs(sh.summary.completed_minutes) }}</strong></td><td class="num"><strong>Rs {{ sh.summary.completed_revenue | number: '1.2-2' }}</strong></td></tr>
     </table></div>
 
-    <h3 style="margin-top:16px">Weekly roster and shift performance</h3>
-    <div class="wrap"><table><tr><th>Day</th><th>Therapist</th><th>Shift</th><th>Hours</th><th class="num">Appointments</th><th class="num">Completed</th><th class="num">Time delivered</th><th class="num">Value</th></tr>
-      @for (x of sh.assignments; track x.shift_id + '-' + x.therapist_id + '-' + x.day_of_week) {
-        <tr><td><strong>{{ x.day_name }}</strong></td><td>{{ x.therapist }}</td><td>{{ x.shift_name }}</td>
-          <td>{{ x.start_time.slice(0,5) }}–{{ x.end_time.slice(0,5) }}</td>
-          <td class="num">{{ x.appointment_count }}</td><td class="num">{{ x.completed_count }}</td>
-          <td class="num">{{ hrs(x.completed_minutes) }}</td><td class="num">Rs {{ x.completed_revenue | number: '1.2-2' }}</td></tr>
-      } @empty { <tr><td colspan="8">No weekly therapist shifts assigned.</td></tr> }
+    <h3 style="margin-top:16px">Shift templates <span class="badge mute">{{ sh.summary.shift_templates }}</span></h3>
+    <div class="chips" style="margin:0 0 6px">
+      @for (x of sh.shifts; track x.id) {
+        <span class="badge" [class.mute]="!x.is_active">{{ x.name }} · {{ x.start_time.slice(0,5) }}–{{ x.end_time.slice(0,5) }}{{ x.is_active ? '' : ' (inactive)' }}</span>
+      } @empty { <span style="color:var(--mut)">No shift templates created yet.</span> }
+    </div>
+
+    <h3 style="margin-top:16px">Weekly roster</h3>
+    <div class="wrap"><table class="roster">
+      <tr><th>Therapist</th>@for (d of dayShort; track d) { <th>{{ d }}</th> }
+        <th class="num">Appts</th><th class="num">Completed</th><th class="num">Time</th><th class="num">Value</th></tr>
+      @for (r of roster(); track r.id) {
+        <tr><td><strong>{{ r.name }}</strong></td>
+          @for (d of days; track d) {
+            <td>@for (x of r.days[d]; track x.shift_id) { <div class="rs" [class.off]="!x.shift_is_active"><b>{{ x.shift_name }}</b><small>{{ x.start_time.slice(0,5) }}–{{ x.end_time.slice(0,5) }}</small></div> } @empty { <span class="dash">–</span> }</td>
+          }
+          <td class="num">{{ r.appts }}</td><td class="num">{{ r.done }}</td><td class="num">{{ hrs(r.minutes) }}</td><td class="num">Rs {{ r.value | number: '1.2-2' }}</td></tr>
+      } @empty { <tr><td colspan="12">No weekly therapist shifts assigned.</td></tr> }
     </table></div>
   }
 
@@ -366,6 +366,17 @@ export class Reports implements OnInit {
   busy = signal(false); pageSize = signal(10); planLinesPage = signal(1); productsPage = signal(1); plansPage = signal(1); redemptionsPage = signal(1); serviceLinesPage = signal(1); sum = signal<Summary | null>(null); inc = signal<IncentiveReport | null>(null);
   planReport = signal<PlanReport | null>(null); shiftReport = signal<ShiftReport | null>(null);
   shiftErr = signal(''); err = signal('');
+  readonly days = [0, 1, 2, 3, 4, 5, 6]; readonly dayShort = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  roster = computed(() => {
+    const byT = new Map<number, { id: number; name: string; days: ShiftReport['assignments'][]; appts: number; done: number; minutes: number; value: number }>();
+    for (const x of this.shiftReport()?.assignments ?? []) {
+      let r = byT.get(x.therapist_id);
+      if (!r) { r = { id: x.therapist_id, name: x.therapist, days: this.days.map(() => []), appts: 0, done: 0, minutes: 0, value: 0 }; byT.set(x.therapist_id, r); }
+      r.days[x.day_of_week].push(x);
+      r.appts += x.appointment_count; r.done += x.completed_count; r.minutes += +x.completed_minutes; r.value += +x.completed_revenue;
+    }
+    return [...byT.values()].sort((a, b) => a.name.localeCompare(b.name));
+  });
 
   async ngOnInit() {
     try {

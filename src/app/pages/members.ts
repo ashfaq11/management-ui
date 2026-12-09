@@ -22,7 +22,7 @@ type Row = (string | number | null)[];
   </div>
   <div class="card">
     <div class="row" style="align-items:flex-end">
-      <div style="flex:2"><label>Search</label><input [ngModel]="q()" (ngModelChange)="q.set($event); page.set(1)" placeholder="Customer, plan…"></div>
+      <div style="flex:2"><label>Search</label><input [ngModel]="q()" (ngModelChange)="q.set($event); page.set(1)" placeholder="Customer, phone, plan…"></div>
       <div style="flex:0 0 200px"><label>Show</label><select [ngModel]="show()" (ngModelChange)="show.set($event); page.set(1)">
         <option value="all">All plans</option><option value="active">Active</option><option value="pending">Payment pending</option>
         <option value="ended">Expired / used up</option><option value="low">Low balance</option></select></div>
@@ -31,10 +31,10 @@ type Row = (string | number | null)[];
     </div>
     @if (err()) { <div class="msg err">{{ err() }}</div> }
     <div class="wrap" style="margin-top:10px"><table>
-      <tr><th>Customer</th><th>Membership</th><th>Purchased</th><th class="num">Bought</th><th class="num">Used</th><th class="num">Left</th><th class="num">Price</th><th>Payment</th><th>Expires</th><th>Status</th><th></th></tr>
+      <tr><th>Customer</th><th>Membership</th><th>Purchased</th><th class="num">Bought</th><th class="num">Used</th><th class="num">Left</th><th class="num">Sessions</th><th>Last used</th><th class="num">Price</th><th>Payment</th><th>Expires</th><th>Status</th><th></th></tr>
       @for (r of shown().slice((page() - 1) * pageSize(), page() * pageSize()); track $index) {
-        <tr><td><b>{{ r[0] }}</b></td><td>{{ r[1] }}</td><td>{{ r[10] | dt: 'd' }}</td><td class="num">{{ unit(r, 3) }}</td><td class="num">{{ unit(r, 4) }}</td>
-          <td class="num"><b>{{ unit(r, 5) }}</b></td><td class="num">₹{{ n(r[6]).toLocaleString('en-IN') }}</td>
+        <tr><td><b>{{ r[0] }}</b>@if (r[9]) { <br><small style="color:var(--mut)">{{ r[9] }}</small> }</td><td>{{ r[1] }}@if (r[14]) { <br><small style="color:var(--mut)">{{ r[14] }}</small> }@if (n(r[13]) > 0) { <br><small style="color:var(--mut)">{{ r[13] }} top-up{{ n(r[13]) > 1 ? 's' : '' }}</small> }</td><td>{{ r[10] | dt: 'd' }}</td><td class="num">{{ unit(r, 3) }}</td><td class="num">{{ unit(r, 4) }}</td>
+          <td class="num"><b>{{ unit(r, 5) }}</b></td><td class="num">{{ n(r[12]) }}</td><td>{{ r[11] ? (r[11] | dt: 'd') : '—' }}</td><td class="num">₹{{ n(r[6]).toLocaleString('en-IN') }}</td>
           <td>@if (r[7] === 'Pending') { <span class="badge" style="background:var(--gold-soft);color:var(--gold)">Pending</span> }
             @else { <span class="badge" style="background:var(--ok-soft);color:var(--ok)">Paid · {{ src(r[7]) }}</span> }</td>
           <td>{{ r[8] || 'No expiry' }}</td>
@@ -44,7 +44,7 @@ type Row = (string | number | null)[];
             @if (isLow(r)) { <span class="badge" style="background:var(--gold-soft);color:var(--gold);margin-left:4px">Low</span> }</td>
           <td>@if (r[9] && (isLow(r) || state(r) !== 'active')) { <a [href]="offer(r)" target="_blank" rel="noopener"
             style="display:inline-block;padding:3px 9px;border-radius:99px;background:#25d366;color:#fff;font-size:12px;font-weight:600;text-decoration:none">WhatsApp offer</a> }</td></tr>
-      } @empty { <tr><td colspan="11">No members match.</td></tr> }
+      } @empty { <tr><td colspan="13">{{ rows().length ? 'No members match.' : 'No memberships have been sold yet.' }}</td></tr> }
     </table></div>
     <app-pagination [total]="shown().length" [page]="page()" [pageSize]="pageSize()" (pageChange)="page.set($event)" (sizeChange)="pageSize.set($event); page.set(1)" />
     <p class="hint">To add or top up a membership, open the customer from <a routerLink="/customers">Customers</a>.</p>
@@ -74,19 +74,19 @@ export class Members implements OnInit {
   ended = computed(() => this.rows().filter((r) => this.state(r) !== 'active').length);
   shown = computed(() => {
     const q = this.q().trim().toLowerCase(), f = this.show();
-    return this.rows().filter((r) => (!q || `${r[0]} ${r[1]}`.toLowerCase().includes(q))
+    return this.rows().filter((r) => (!q || `${r[0]} ${r[1]} ${r[9] ?? ''}`.toLowerCase().includes(q))
       && (f === 'all' || (f === 'low' ? this.isLow(r) : f === 'pending' ? r[7] === 'Pending' : f === 'active' ? this.state(r) === 'active' : this.state(r) !== 'active')));
   });
   async file(ext: 'pdf' | 'xlsx') {
     try {
-      const res = await this.api.download(`/reports/insights/plans/${ext}?month=${new Date().toISOString().slice(0, 7)}`);
+      const res = await this.api.download(`/reports/insights/memberships/${ext}`);
       const a = document.createElement('a'); a.href = URL.createObjectURL(res.blob); a.download = res.name || `members.${ext}`; a.click();
     } catch (e) { this.err.set(errorText(e)); }
   }
   async ngOnInit() {
     try {
-      const month = new Date().toISOString().slice(0, 7);
-      this.rows.set((await this.api.get<{ rows: Row[] }>('/reports/insights/plans', { month })).rows);
+      // every membership ever sold (not just this month's sales), so older and past memberships show too
+      this.rows.set((await this.api.get<{ rows: Row[] }>('/reports/insights/memberships')).rows);
     } catch (e) { this.err.set(errorText(e)); }
   }
 }

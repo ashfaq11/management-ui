@@ -115,9 +115,18 @@ function enhance(table: HTMLTableElement) {
     if (!angularPager) {
     const bar = document.createElement('div');
     bar.className = 'tbar';
-    bar.innerHTML = `<input class="tsearch" type="search" placeholder="Filter rows…">
-      <span class="tsp"></span><select class="tsize">${PAGE_SIZES.map((n) => `<option ${n === 25 ? 'selected' : ''}>${n}</option>`).join('')}</select>
-      <span class="tinfo"></span><button type="button" class="s tprev">‹</button><button type="button" class="s tnext">›</button>`;
+    // Built with the DOM API (not innerHTML) so nothing here can ever become an injection point.
+    const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, attrs: Record<string, string> = {}, text = '') => {
+      const e = document.createElement(tag); e.className = cls; e.textContent = text;
+      for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+      return e;
+    };
+    const search = el('input', 'tsearch', { type: 'search', placeholder: 'Filter rows…', 'aria-label': 'Filter rows' });
+    const size = el('select', 'tsize', { 'aria-label': 'Rows per page' });
+    for (const n of PAGE_SIZES) { const o = document.createElement('option'); o.textContent = String(n); o.selected = n === 25; size.appendChild(o); }
+    const prev = el('button', 's tprev', { type: 'button', 'aria-label': 'Previous page' }, '‹');
+    const next = el('button', 's tnext', { type: 'button', 'aria-label': 'Next page' }, '›');
+    bar.append(search, el('span', 'tsp'), size, el('span', 'tinfo'), prev, next);
     const host = table.closest('.wrap, .table-wrap') ?? table;
     host.parentElement?.insertBefore(bar, host);
     bar.querySelector('.tsearch')!.addEventListener('input', (e) => { st!.q = (e.target as HTMLInputElement).value; st!.page = 1; apply(table); });

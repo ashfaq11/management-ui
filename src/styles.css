@@ -371,3 +371,14 @@ app-shell .out, app-shell .tour-launch { min-height: 38px; }
   html { scroll-behavior: auto; }
   :where(.fig,.kpi,.mcard,.step) { transition: none; }
 }
+
+/* Therapist shift report: roster grid */
+.roster th:not(:first-child):not(.num){text-align:center}
+.roster td{vertical-align:middle}
+.roster td:not(:first-child):not(.num){text-align:center;min-width:92px}
+.roster .rs{display:inline-flex;flex-direction:column;align-items:center;line-height:1.25;padding:3px 8px;margin:1px 0;border-radius:8px;background:var(--acc-soft);color:var(--acc)}
+.roster .rs{white-space:nowrap}
+.roster .rs b{font-size:12px;font-weight:600}.roster .rs small{font-size:11px;opacity:.85}
+.roster .rs.off{background:var(--bg);color:var(--mut)}
+.roster .dash{color:var(--mut)}
+.shift-sum td{font-size:16px}

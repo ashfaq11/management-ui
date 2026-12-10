@@ -390,8 +390,8 @@ export class Appointments implements OnInit {
       if (!this.f.start_at) throw new Error('Pick a date and a time.');
       if (!this.slotValid) throw new Error('Choose a free appointment time within the therapist\'s assigned shift.');
       const id = this.editId();
-      if (!id && this.bookPlan && this.bookPreview().short)
-        throw new Error('This membership does not have enough balance for the full visit. Choose “No — decide at completion” or another membership.');
+      if (!id && this.bookPlan && !(this.bookPreview().short || this.activePlans().some((p) => p.plan_type === this.bookPlan && Number(p.balance) > 0)))
+        throw new Error('This membership has no balance left. Choose another membership or pay in full.');
       if (!id && this.sellPkg && this.sellUse && this.sellPay === 'pending')
         throw new Error('Collect the membership payment before using it for this visit, or choose not to use it now.');
       if (!(await this.confirm.ask(id ? 'Save changes to this appointment?' : 'Book this appointment?',
@@ -411,12 +411,13 @@ export class Appointments implements OnInit {
       if (!id && this.bookPlan) {
         body['plan_type'] = this.bookPlan;
         if (this.bookPlanId) body['plan_id'] = this.bookPlanId;
+        if (this.bookPreview().short) body['plan_partial'] = true;
         if (this.bookPlan === 'hours') body['deduct_amount'] = Number(this.bookHours || this.autoHours());
       }
       if (!id && this.pastDone) {
         body['complete_now'] = true;
-        const amount = Number(this.payAmount ?? this.finalPrice());
-        if (this.payNow && !(this.sellPkg && this.sellUse) && !this.bookPlan && amount > 0) {
+        const amount = Number(this.payAmount ?? this.payDefault());
+        if (this.payNow && !(this.sellPkg && this.sellUse) && (!this.bookPlan || this.bookPreview().short) && amount > 0) {
           body['collect_amount'] = amount;
           body['collect_method'] = this.payNow;
         }
@@ -649,7 +650,8 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
       { k: 'Price', v: '₹' + price.toLocaleString('en-IN', { minimumFractionDigits: 2 }) + (list > price ? ` (₹${(list - price).toLocaleString('en-IN')} off)` : '') },
     ];
     if (payment) rows.push({ k: 'Paid by', v: ({ upi: 'UPI', cash: 'Cash', card: 'Card', bank_transfer: 'Bank transfer', other: 'Other' } as Record<string, string>)[method] ?? method }, { k: 'Balance due', v: '₹' + Number(payment.balance_due).toLocaleString('en-IN', { minimumFractionDigits: 2 }) });
-    if (d) rows.push({ k: 'From membership', v: `${d.amount} ${d.unit} · ${d.plan_name}` }, { k: 'Membership left', v: `${d.remaining_balance} ${d.unit}` });
+    const unit = (n: number) => d?.unit === 'hours' ? `${n} hrs` : '₹' + n.toLocaleString('en-IN');
+    if (d) rows.push({ k: 'From membership', v: `${unit(d.amount)} · ${d.plan_name}` }, { k: 'Membership left', v: unit(d.remaining_balance) });
     if (!payment && !d && this.pastDone) rows.push({ k: 'Payment', v: 'Not collected yet' });
     const completed = this.pastDone;
     return {
@@ -695,12 +697,21 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
   bookPreview() {
     const t = this.bookPlan as 'hours' | 'rupees';
     const chosen = this.activePlans().find((p) => p.id === this.bookPlanId);
-    const bal = chosen ? Number(chosen.balance) : this.activePlans().filter((p) => p.plan_type === t).reduce((s, p) => s + Number(p.balance), 0);
-    if (t !== 'hours') return { text: `₹${bal.toLocaleString('en-IN')} available`, short: false };
-    const need = Number(this.bookHours || this.autoHours());
-    return bal >= need ? { text: `Will deduct ${need} hrs · ${+(bal - need).toFixed(2)} hrs left after`, short: false }
-      : { text: `Only ${bal} hrs left — short by ${+(need - bal).toFixed(2)} hrs. Deduct at completion instead.`, short: true };
+    // one membership pays a visit: the chosen one, else the biggest balance of that kind
+    const bal = chosen ? Number(chosen.balance) : Math.max(0, ...this.activePlans().filter((p) => p.plan_type === t).map((p) => Number(p.balance)));
+    const price = this.finalPrice();
+    const need = t === 'hours' ? Number(this.bookHours || this.autoHours()) : price;
+    if (bal >= need) {
+      return { text: t === 'hours' ? `Will deduct ${need} hrs · ${+(bal - need).toFixed(2)} hrs left after` : `₹${bal.toLocaleString('en-IN')} available`, short: false, due: 0 };
+    }
+    const unit = t === 'hours' ? 'hrs' : '';
+    const covered = need > 0 ? Math.round(price * bal / need * 100) / 100 : 0;
+    const due = Math.max(0, Math.round((price - covered) * 100) / 100);
+    return { text: `Membership covers ${t === 'hours' ? bal + ' ' + unit : '₹' + bal.toLocaleString('en-IN')} (₹${covered.toLocaleString('en-IN')}). Customer pays the remaining ₹${due.toLocaleString('en-IN')} by cash, UPI or card${this.pastDone ? ' now' : ' when the visit is completed'}.`,
+      short: bal > 0, due };
   }
+  /** What the payment box starts with: the whole price, or just the part the membership cannot cover. */
+  payDefault() { return this.bookPlan && this.bookPreview().short ? this.bookPreview().due : this.finalPrice(); }
   thanks(a: Appointment) {
     const x = a as any;
     const used = x.plan_name ? ` ${x.plan_unit === 'hours' ? x.plan_deducted + ' hrs' : '₹' + x.plan_deducted} used from your ${x.plan_name} membership.` : '';

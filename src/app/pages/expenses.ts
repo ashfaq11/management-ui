@@ -1,3 +1,4 @@
+import { inr } from '../shared/money';
 import { DtPipe } from '../shared/dt.pipe';
 import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
@@ -20,7 +21,7 @@ import { PaginationComponent } from '../shared/pagination';
 
   <div class="card pop"><h2>Add expense</h2>
     <div class="row">
-      <div style="flex:0 0 150px"><label>Amount (Rs) *</label><input type="number" min="1" step="1" [(ngModel)]="f.amount" placeholder="0"></div>
+      <div style="flex:0 0 150px"><label>Amount (₹) *</label><input type="number" min="1" step="1" [(ngModel)]="f.amount" placeholder="0"></div>
       <div style="flex:2"><label>Reason *</label><input [(ngModel)]="f.note" placeholder="e.g. AC service, towels, plumber" (keyup.enter)="add()"></div>
       <div style="flex:0 0 160px"><label>Date</label><input type="date" [(ngModel)]="f.on_date"></div>
       <div style="flex:0 0 180px"><label>Type</label><select [(ngModel)]="f.category">@for (c of cats; track c) {<option>{{ c }}</option>}</select></div>
@@ -66,7 +67,7 @@ import { PaginationComponent } from '../shared/pagination';
       <app-pagination [total]="data()?.regular?.length ?? 0" [page]="regularPage()" [pageSize]="pageSize()" (pageChange)="regularPage.set($event)" (sizeChange)="pageSize.set($event); linePage.set(1); regularPage.set(1)" />
       <div class="row">
         <div><label>Name *</label><input [(ngModel)]="r.name" placeholder="e.g. Shop rent"></div>
-        <div style="flex:0 0 140px"><label>Monthly (Rs) *</label><input type="number" min="1" [(ngModel)]="r.amount"></div>
+        <div style="flex:0 0 140px"><label>Monthly (₹) *</label><input type="number" min="1" [(ngModel)]="r.amount"></div>
         <div style="flex:0 0 170px"><label>Type</label><select [(ngModel)]="r.category">@for (c of cats; track c) {<option>{{ c }}</option>}</select></div>
         <div style="flex:0 0 110px"><label>Due day</label><input type="number" min="1" max="28" [(ngModel)]="r.day_of_month"></div>
         <div style="flex:0 0 160px"><label>From</label><input type="date" [(ngModel)]="r.starts_on"></div>
@@ -103,7 +104,7 @@ export class Expenses implements OnInit {
       const body = { ...this.f, amount: Number(this.f.amount), note: this.f.note.trim() };
       const id = this.editId();
       if (id) await this.api.put(`/expenses/${id}`, body); else await this.api.post('/expenses', body);
-      this.say(id ? 'Expense updated.' : `Added Rs ${Number(this.f.amount).toLocaleString('en-IN')} — ${this.f.note.trim()}`);
+      this.say(id ? 'Expense updated.' : `Added ${inr(this.f.amount)} — ${this.f.note.trim()}`);
       this.month = this.f.on_date.slice(0, 7); this.reset(); await this.load();
     } catch (e) { this.say(errorText(e), true); }
     this.busy.set(false);

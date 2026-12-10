@@ -1,4 +1,5 @@
 import { DtPipe, fmtDt } from '../shared/dt.pipe';
+import { inr, inr2 } from '../shared/money';
 import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -50,7 +51,15 @@ interface ShiftReport {
   <nav class="rsub">@for (t of group().tabs; track t[0]) { <button [class.on]="tab === t[0]" (click)="tab = t[0]">{{ t[1] }}</button> }</nav>
   @if (tab === 'daily' || tab === 'monthly') { <app-closing [mode]="tab" /> }
   @else if (!isLocal()) { <app-insights [kind]="tab" /> } @else {
-  <div class="card"><div class="row">
+  <header class="rhead">
+    <h2 class="crumb">{{ group().name }} <i>&rsaquo;</i> {{ tabLabel() }} <span class="dot">&middot;</span> <span class="per">{{ periodLabel() }}</span>
+      <span class="rchip" title="Date range">{{ rangeText() }}</span></h2>
+    <div class="racts">
+      <button class="s" (click)="download('pdf')" [disabled]="busy()">{{ busy() ? 'Preparing...' : 'Download PDF' }}</button>
+      <button class="s" (click)="download('xlsx')" [disabled]="busy()">Export to Excel</button>
+    </div>
+  </header>
+  <div class="card rfilters"><div class="fline">
     <div><label>Period</label>
       <select [ngModel]="mode" (ngModelChange)="mode = $event; load()">
         <option value="month">Month</option><option value="range">Date range</option><option value="year">Yearly financial report</option></select></div>
@@ -62,13 +71,14 @@ interface ShiftReport {
         <option value="financial">Financial year (Apr–Mar)</option><option value="calendar">Calendar year (Jan–Dec)</option></select></div>
       <div><label>{{ basis === 'financial' ? 'Financial year ending' : 'Calendar year' }}</label>
         <input type="number" min="2000" max="2100" [ngModel]="year" (ngModelChange)="year = +$event; changeYear()"></div>
-      <div><label>Date range</label><strong>{{ period()['from'] }} – {{ period()['to'] }}</strong></div>
     } @else {
       <div><label>From</label><input type="date" [max]="to" [ngModel]="from" (ngModelChange)="from = $event; load()"></div>
       <div><label>To</label><input type="date" [min]="from" [ngModel]="to" (ngModelChange)="to = $event; load()"></div>
     }
+    <div class="more"><button type="button" class="s" [class.on]="moreOpen || filtered()" (click)="moreOpen = !moreOpen" [attr.aria-expanded]="moreOpen || filtered()">More filters{{ filtered() ? ' (on)' : '' }} {{ moreOpen || filtered() ? '▴' : '▾' }}</button>
+      @if (filtered()) { <button type="button" class="s" (click)="clear()">Clear</button> }</div>
   </div>
-  <details class="sec" [open]="filtered()" style="margin:0 0 12px"><summary>More filters <small>therapist, customer, service, payment type</small></summary><div class="row body">
+  @if (moreOpen || filtered()) { <div class="row body" style="margin-top:10px">
     <div><label>Therapist</label>
       <select [ngModel]="therapistId" (ngModelChange)="therapistId = $event; load()">
         <option [ngValue]="null">All therapists</option>
@@ -91,11 +101,7 @@ interface ShiftReport {
         <option value="bank_transfer">Bank transfer</option><option value="other">Other</option>
         <option value="plan">Paid from plan</option><option value="unpaid">Unpaid</option>
       </select></div>
-  </div></details>
-  <div class="report-export-actions" style="display:flex;align-items:center;column-gap:16px;row-gap:12px;flex-wrap:wrap;min-width:0;margin:0 0 22px">
-    <button class="p" style="margin:0;white-space:nowrap;flex:0 0 auto" (click)="download('pdf')" [disabled]="busy()">{{ busy() ? 'Preparing...' : 'Download PDF' }}</button>
-    <button class="p" style="background:var(--gold);margin:0;white-space:nowrap;flex:0 0 auto" (click)="download('xlsx')" [disabled]="busy()">Export to Excel</button>
-    @if (filtered()) { <button class="s" style="margin:0;white-space:nowrap;flex:0 0 auto" (click)="clear()">Clear filters</button> }
+  </div> }
   </div>
   @if (err()) { <div class="msg err">{{ err() }}</div> }
   @if (yearly(); as annual) {
@@ -197,7 +203,7 @@ interface ShiftReport {
       <div class="wrap"><table><tr><th>Date</th><th>Customer</th><th>Plan</th><th>Kind</th><th class="num">Amount</th><th class="num">Paid</th></tr>
       @for (x of s.plan_lines.slice((planLinesPage() - 1) * pageSize(), planLinesPage() * pageSize()); track $index) {
         <tr><td>{{ when(x.at) }}</td><td>{{ x.customer }}</td><td>{{ x.plan }}</td><td>{{ x.kind === 'topup' ? 'Top-up' : 'New' }}</td>
-          <td class="num">{{ x.amount | number: '1.0-2' }} {{ x.plan_type === 'hours' ? 'hrs' : 'Rs' }}</td><td class="num">{{ x.price_paid | number: '1.2-2' }}</td></tr>
+          <td class="num">{{ x.amount | number: '1.0-2' }} {{ x.plan_type === 'hours' ? 'hrs' : '₹' }}</td><td class="num">{{ x.price_paid | number: '1.2-2' }}</td></tr>
       }
       <tr><th colspan="5">Total</th><th class="num">{{ s.plan_sales | number: '1.2-2' }}</th></tr></table></div>
       <app-pagination [total]="s.plan_lines.length" [page]="planLinesPage()" [pageSize]="pageSize()" (pageChange)="planLinesPage.set($event)" (sizeChange)="pageSize.set($event); resetPages()" />
@@ -260,15 +266,15 @@ interface ShiftReport {
     <p style="color:var(--mut)">Plan sales are for the selected period. Available balances show current, non-expired customer wallets.</p>
     <div class="grid">
       <div><label>Hours sold in period</label><h2>{{ p.summary.sold_hours | number: '1.2-2' }} hrs</h2></div>
-      <div><label>Rupees sold in period</label><h2>Rs {{ p.summary.sold_rupees | number: '1.2-2' }}</h2></div>
+      <div><label>Rupees sold in period</label><h2>{{ inr2(p.summary.sold_rupees) }}</h2></div>
       <div><label>Hours available now</label><h2>{{ p.summary.available_hours | number: '1.2-2' }} hrs</h2></div>
-      <div><label>Rupees available now</label><h2>Rs {{ p.summary.available_rupees | number: '1.2-2' }}</h2></div>
+      <div><label>Rupees available now</label><h2>{{ inr2(p.summary.available_rupees) }}</h2></div>
       <div><label>Hours deducted in period</label><h2>{{ p.summary.deducted_hours | number: '1.2-2' }} hrs</h2>
         <small>Reversed: {{ p.summary.reversed_hours | number: '1.2-2' }} hrs</small></div>
-      <div><label>Rupees deducted in period</label><h2>Rs {{ p.summary.deducted_rupees | number: '1.2-2' }}</h2>
-        <small>Reversed: Rs {{ p.summary.reversed_rupees | number: '1.2-2' }}</small></div>
+      <div><label>Rupees deducted in period</label><h2>{{ inr2(p.summary.deducted_rupees) }}</h2>
+        <small>Reversed: {{ inr2(p.summary.reversed_rupees) }}</small></div>
       <div><label>Memberships sold</label><h2>{{ p.summary.plans_added }}</h2>
-        <small>Top-ups: {{ p.summary.topups }} · {{ p.summary.topped_up_hours | number: '1.0-2' }} hrs · Rs {{ p.summary.topped_up_rupees | number: '1.0-2' }}</small></div>
+        <small>Top-ups: {{ p.summary.topups }} · {{ p.summary.topped_up_hours | number: '1.0-2' }} hrs · {{ inr2(p.summary.topped_up_rupees) }}</small></div>
       <div><label>Redemption records</label><h2>{{ p.summary.redemptions }}</h2></div>
     </div>
 
@@ -277,9 +283,9 @@ interface ShiftReport {
       @for (x of p.plans.slice((plansPage() - 1) * pageSize(), plansPage() * pageSize()); track x.id) {
         <tr><td>{{ x.customer }}<br><small>{{ x.phone }}</small></td><td>{{ x.name }}</td>
           <td>{{ x.plan_type === 'hours' ? 'Hours' : 'Rupees' }}</td>
-          <td class="num">{{ x.plan_type === 'hours' ? (x.purchased_amount | number: '1.2-2') + ' hrs' : ('Rs ' + (x.purchased_amount | number: '1.2-2')) }}</td>
-          <td class="num">{{ x.plan_type === 'hours' ? (x.used_amount | number: '1.2-2') + ' hrs' : ('Rs ' + (x.used_amount | number: '1.2-2')) }}</td>
-          <td class="num"><strong>{{ x.plan_type === 'hours' ? (x.balance | number: '1.2-2') + ' hrs' : ('Rs ' + (x.balance | number: '1.2-2')) }}</strong></td>
+          <td class="num">{{ x.plan_type === 'hours' ? (x.purchased_amount | number: '1.2-2') + ' hrs' : inr2(x.purchased_amount) }}</td>
+          <td class="num">{{ x.plan_type === 'hours' ? (x.used_amount | number: '1.2-2') + ' hrs' : inr2(x.used_amount) }}</td>
+          <td class="num"><strong>{{ x.plan_type === 'hours' ? (x.balance | number: '1.2-2') + ' hrs' : inr2(x.balance) }}</strong></td>
           <td>{{ (x.expires_on | dt) || 'Never' }}</td></tr>
       } @empty { <tr><td colspan="7">No plans were added in this period.</td></tr> }
     </table></div>
@@ -290,7 +296,7 @@ interface ShiftReport {
       @for (x of p.redemptions.slice((redemptionsPage() - 1) * pageSize(), redemptionsPage() * pageSize()); track x.id) {
         <tr><td>#{{ x.appointment_id }}<br><small>{{ when(x.start_at) }}</small></td>
           <td>{{ x.customer }}<br><small>{{ x.phone }}</small></td><td>{{ x.service }}</td><td>{{ x.therapist }}</td><td>{{ x.plan_name }}</td>
-          <td class="num">{{ x.unit === 'hours' ? (x.amount | number: '1.2-2') + ' hrs' : ('Rs ' + (x.amount | number: '1.2-2')) }}</td>
+          <td class="num">{{ x.unit === 'hours' ? (x.amount | number: '1.2-2') + ' hrs' : inr2(x.amount) }}</td>
           <td>{{ when(x.deducted_at) }}</td><td>{{ x.reversed_at ? when(x.reversed_at) : '—' }}</td></tr>
       } @empty { <tr><td colspan="8">No plan deductions or reversals in this period.</td></tr> }
     </table></div>
@@ -302,12 +308,16 @@ interface ShiftReport {
     <h2 style="margin-top:24px">Therapist shift reporting</h2>
     <p style="color:var(--mut)">Weekly roster and service activity for {{ sh.from }} to {{ sh.to }}. Shift hours are configured under Therapists &amp; services.</p>
 
+    @if (sh.summary.appointments > 0) {
     <div class="wrap shift-sum"><table>
       <tr><th class="num">Therapists assigned</th><th class="num">Weekly assignments</th><th class="num">Appointments in shifts</th><th class="num">Completed</th><th class="num">Time delivered</th><th class="num">Service value</th></tr>
       <tr><td class="num"><strong>{{ sh.summary.assigned_therapists }}</strong></td><td class="num"><strong>{{ sh.summary.shift_assignments }}</strong></td>
         <td class="num"><strong>{{ sh.summary.appointments }}</strong></td><td class="num"><strong>{{ sh.summary.completed }}</strong></td>
-        <td class="num"><strong>{{ hrs(sh.summary.completed_minutes) }}</strong></td><td class="num"><strong>Rs {{ sh.summary.completed_revenue | number: '1.2-2' }}</strong></td></tr>
+        <td class="num"><strong>{{ hrs(sh.summary.completed_minutes) }}</strong></td><td class="num"><strong>{{ inr2(sh.summary.completed_revenue) }}</strong></td></tr>
     </table></div>
+    } @else {
+    <p class="hint" style="margin:8px 0">No appointments in shifts yet &middot; {{ sh.summary.assigned_therapists }} therapist(s) rostered on {{ sh.summary.shift_assignments }} weekly shift(s).</p>
+    }
 
     <h3 style="margin-top:16px">Shift templates <span class="badge mute">{{ sh.summary.shift_templates }}</span></h3>
     <div class="chips" style="margin:0 0 6px">
@@ -317,15 +327,18 @@ interface ShiftReport {
     </div>
 
     <h3 style="margin-top:16px">Weekly roster</h3>
-    <div class="wrap"><table class="roster">
-      <tr><th>Therapist</th>@for (d of dayShort; track d) { <th>{{ d }}</th> }
-        <th class="num">Appts</th><th class="num">Completed</th><th class="num">Time</th><th class="num">Value</th></tr>
+    <div class="rlegend"><span><i class="sd morning"></i>Morning</span><span><i class="sd evening"></i>Evening</span>
+      <span><i class="sd today"></i>Today</span><span class="badge ok">On now</span><span class="badge gold">Next shift</span></div>
+    <div class="wrap rscroll"><table class="roster">
+      <tr><th class="stick">Therapist</th>@for (d of dayShort; track d; let i = $index) { <th [class.todaycol]="i === todayIdx()">{{ d }}{{ i === todayIdx() ? ' · today' : '' }}</th> }
+        <th class="num">Appts</th><th class="num">Done</th><th class="num">Time</th><th class="num">Value</th></tr>
       @for (r of roster(); track r.id) {
-        <tr><td><strong>{{ r.name }}</strong></td>
+        <tr><td class="stick"><strong>{{ r.name }}</strong>
+            @if (status(r); as st) { <br><span class="badge" [class.ok]="st.kind === 'now'" [class.gold]="st.kind === 'next'">{{ st.text }}</span> }</td>
           @for (d of days; track d) {
-            <td>@for (x of r.days[d]; track x.shift_id) { <div class="rs" [class.off]="!x.shift_is_active"><b>{{ x.shift_name }}</b><small>{{ x.start_time.slice(0,5) }}–{{ x.end_time.slice(0,5) }}</small></div> } @empty { <span class="dash">–</span> }</td>
+            <td [class.todaycol]="d === todayIdx()">@for (x of r.days[d]; track x.shift_id) { <div class="rs" [class.off]="!x.shift_is_active"><b><i class="sd" [class]="'sd ' + shiftKind(x)"></i>{{ x.shift_name }}</b><small>{{ x.start_time.slice(0,5) }}–{{ x.end_time.slice(0,5) }}</small></div> } @empty { <span class="dash">–</span> }</td>
           }
-          <td class="num">{{ r.appts }}</td><td class="num">{{ r.done }}</td><td class="num">{{ hrs(r.minutes) }}</td><td class="num">Rs {{ r.value | number: '1.2-2' }}</td></tr>
+          <td class="num">{{ r.appts }}</td><td class="num">{{ r.done }}</td><td class="num">{{ hrs(r.minutes) }}</td><td class="num">{{ inr2(r.value) }}</td></tr>
       } @empty { <tr><td colspan="12">No weekly therapist shifts assigned.</td></tr> }
     </table></div>
   }
@@ -340,8 +353,30 @@ interface ShiftReport {
     @if (therapistId == null) {
       <tr><th colspan="5">Total incentive (incl. extra)</th><th class="num">{{ i.total_incentive | number: '1.2-2' }}</th></tr>
     }</table></div>
-  }</div>
+  }
   }`,
+  styles: [`
+    .rhead{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin:0 0 10px}
+    .crumb{margin:0;font-size:18px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .crumb i{font-style:normal;color:var(--mut)} .crumb .dot,.crumb .per{color:var(--mut);font-weight:600}
+    .rchip{font-size:12px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--acc-soft);color:var(--acc)}
+    .racts{display:flex;gap:8px;flex-wrap:wrap} .racts button{margin:0;white-space:nowrap;min-height:34px;padding:6px 14px}
+    .rfilters{padding:12px 14px;margin-bottom:14px}
+    .fline{display:flex;align-items:flex-end;gap:10px 14px;flex-wrap:wrap}
+    .fline>div{min-width:0} .fline select,.fline input{min-width:140px}
+    .more{display:flex;gap:8px;margin-left:auto} .more button{margin:0;min-height:38px;white-space:nowrap}
+    .more button.on{border-color:var(--acc);color:var(--acc)}
+    .rscroll{overflow-x:auto;max-width:100%}
+    .roster{min-width:900px} .roster th,.roster td{padding:6px 8px;vertical-align:top}
+    .roster td.num,.roster th.num{white-space:nowrap}
+    .roster .stick{position:sticky;left:0;z-index:1;background:var(--card);min-width:110px;box-shadow:1px 0 0 var(--line)}
+    .roster .todaycol{background:var(--acc-soft)} .roster th.todaycol{color:var(--acc)}
+    .roster tr:hover td.stick{background:var(--acc-soft)}
+    .sd{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle;background:var(--mut)}
+    .sd.morning{background:var(--gold)} .sd.evening{background:var(--violet)} .sd.today{background:var(--acc)}
+    .rlegend{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:0 0 8px}
+    .badge.ok{background:var(--ok-soft);color:var(--ok)}
+  `],
 })
 export class Reports implements OnInit {
   tab = 'revenue';
@@ -353,6 +388,40 @@ export class Reports implements OnInit {
     { name: 'Memberships', tabs: [['plans', 'All memberships'], ['musage', 'Sold & used'], ['expiring', 'Expiring soon']] },
     { name: 'Expenses', tabs: [['expenses', 'By type']] },
   ];
+  moreOpen = false;
+  tabLabel() { return this.group().tabs.find((t) => t[0] === this.tab)?.[1] ?? ''; }
+  periodLabel() {
+    if (this.mode === 'month') { const [y, m] = this.month.split('-'); return m ? `${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m - 1]} ${y}` : ''; }
+    if (this.mode === 'year') return this.basis === 'financial' ? `FY ${this.year - 1}-${String(this.year).slice(2)}` : `${this.year}`;
+    return 'Custom range';
+  }
+  rangeText() {
+    const d = (v: string) => fmtDt(v + 'T00:00', 'd');
+    if (this.mode === 'month' && this.month) {
+      const [y, m] = this.month.split('-').map(Number);
+      const last = new Date(y, m, 0).getDate();
+      return `${d(this.month + '-01')} – ${d(this.month + '-' + String(last).padStart(2, '0'))}`;
+    }
+    const p = this.period();
+    return `${d(p['from'])} – ${d(p['to'])}`;
+  }
+  /** 0 = Monday, matching the roster's day_of_week. */
+  todayIdx() { return (new Date(today() + 'T00:00').getDay() + 6) % 7; }
+  shiftKind(x: { start_time: string; shift_name: string }) {
+    return /even|night|pm/i.test(x.shift_name) ? 'evening' : /morn|am\b/i.test(x.shift_name) ? 'morning' : (+x.start_time.slice(0, 2) < 12 ? 'morning' : 'evening');
+  }
+  status(r: { days: ShiftReport['assignments'][] }): { kind: 'now' | 'next'; text: string } | null {
+    const now = new Date(); const t = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    const ti = this.todayIdx();
+    const cur = r.days[ti].find((x) => x.shift_is_active && x.start_time.slice(0, 5) <= t && t < x.end_time.slice(0, 5));
+    if (cur) return { kind: 'now', text: 'On now' };
+    for (let k = 0; k < 7; k++) {
+      const d = (ti + k) % 7;
+      const nx = r.days[d].filter((x) => x.shift_is_active && (k > 0 || x.start_time.slice(0, 5) > t)).sort((a, b) => a.start_time.localeCompare(b.start_time))[0];
+      if (nx) return { kind: 'next', text: `Next shift ${k === 0 ? 'today' : k === 1 ? 'tomorrow' : this.dayShort[d]} ${nx.start_time.slice(0, 5)}` };
+    }
+    return null;
+  }
   isLocal() { return ['revenue', 'visits', 'musage', 'shifts', 'incentives'].includes(this.tab); }
   ov = signal<any>(null);
   hr(h: number) { return `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`; }
@@ -476,11 +545,7 @@ export class Reports implements OnInit {
   when(v: string): string { return fmtDt(v); }
   /** 90 -> '1 h 30 min' */
   hrs(m?: number) { m = Math.round(+(m ?? 0)); const h = Math.floor(m / 60); return (h ? h + ' h ' : '') + (m % 60 || !h ? (m % 60) + ' min' : '').trim(); }
-  /** -5900 -> '−₹5,900' (Indian grouping, sign before the symbol). */
-  inr(v: number | null | undefined) {
-    const n = Number(v ?? 0);
-    return (n < 0 ? '\u2212' : '') + '\u20B9' + Math.abs(n).toLocaleString('en-IN', { maximumFractionDigits: n % 1 ? 2 : 0 });
-  }
+  readonly inr = inr; readonly inr2 = inr2;
   pct(part: number, whole: number) { return whole > 0 ? Math.max(0, Math.min(100, (part / whole) * 100)) : 0; }
   methodLabel(m: string) { return ({ cash: 'Cash', upi: 'UPI', card: 'Card', bank_transfer: 'Bank transfer', other: 'Other' } as Record<string, string>)[m] ?? m; }
   inGroup(keys: string[]) { return keys.includes(this.tab); }

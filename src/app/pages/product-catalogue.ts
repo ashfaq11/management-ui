@@ -7,6 +7,7 @@ import { PosProduct } from '../core/models';
 import { Confirm } from '../shared/confirm';
 import { PaginationComponent } from '../shared/pagination';
 
+import { CUR } from '../shared/money';
 type StockFilter = 'all' | 'low' | 'out' | 'healthy';
 type StatusFilter = 'all' | 'active' | 'inactive';
 type StockMovement = {
@@ -67,7 +68,7 @@ type StockMovement = {
     <div class="stat"><span>Products</span><strong>{{ products().length }}</strong></div>
     <div class="stat"><span>Active for sale</span><strong>{{ activeCount() }}</strong></div>
     <div class="stat"><span>Low / out of stock</span><strong>{{ lowCount() }}</strong></div>
-    <div class="stat"><span>Stock cost value</span><strong>₹{{ stockValue() | number:'1.0-2' }}</strong></div>
+    <div class="stat"><span>Stock cost value</span><strong>{{ C.sym }}{{ stockValue() | number:'1.0-2' }}</strong></div>
   </div>
 
   @if (formOpen()) {
@@ -77,8 +78,8 @@ type StockMovement = {
         <div class="field-wide"><label for="product-catalogue-f1">Product name *</label><input id="product-catalogue-f1" [(ngModel)]="form.name" maxlength="120" placeholder="e.g. Aroma massage oil"></div>
         <div><label for="product-catalogue-f2">SKU / Barcode</label><input id="product-catalogue-f2" [(ngModel)]="form.sku" maxlength="60" placeholder="Optional"></div>
         <div><label for="product-catalogue-f3">Category</label><input id="product-catalogue-f3" [(ngModel)]="form.category" maxlength="80" placeholder="Skincare"></div>
-        <div><label for="product-catalogue-f4">Selling price (₹) *</label><input id="product-catalogue-f4" type="number" min="0" step="0.01" [(ngModel)]="form.price"></div>
-        <div><label for="product-catalogue-f5">Cost price (₹)</label><input id="product-catalogue-f5" type="number" min="0" step="0.01" [(ngModel)]="form.cost_price"></div>
+        <div><label for="product-catalogue-f4">Selling price ({{ C.sym }}) *</label><input id="product-catalogue-f4" type="number" min="0" step="0.01" [(ngModel)]="form.price"></div>
+        <div><label for="product-catalogue-f5">Cost price ({{ C.sym }})</label><input id="product-catalogue-f5" type="number" min="0" step="0.01" [(ngModel)]="form.cost_price"></div>
         <div><label for="product-catalogue-f6">Opening / current stock</label><input id="product-catalogue-f6" type="number" min="0" step="0.001" [(ngModel)]="form.stock_qty"></div>
         <div><label for="product-catalogue-f7">Low-stock alert at</label><input id="product-catalogue-f7" type="number" min="0" step="0.001" [(ngModel)]="form.low_stock_qty"></div>
         <label class="checkbox"><input type="checkbox" [(ngModel)]="form.is_active"> Available for POS sale</label>
@@ -164,10 +165,10 @@ type StockMovement = {
         <tbody>
           @for (p of filtered().slice((page() - 1) * pageSize(), page() * pageSize()); track p.id) {
             <tr>
-              <td><span class="product-name">{{ p.name }}</span><small>Margin ₹{{ (p.price - p.cost_price) | number:'1.0-2' }} / unit</small></td>
+              <td><span class="product-name">{{ p.name }}</span><small>Margin {{ C.sym }}{{ (p.price - p.cost_price) | number:'1.0-2' }} / unit</small></td>
               <td>{{ p.sku || '—' }}</td><td>{{ p.category || '—' }}</td>
-              <td class="num">₹{{ p.cost_price | number:'1.2-2' }}</td>
-              <td class="num">₹{{ p.price | number:'1.2-2' }}</td>
+              <td class="num">{{ C.sym }}{{ p.cost_price | number:'1.2-2' }}</td>
+              <td class="num">{{ C.sym }}{{ p.price | number:'1.2-2' }}</td>
               <td class="num"><b [class.stock-low]="p.low_stock">{{ p.stock_qty | number:'1.0-3' }}</b><small>Alert at {{ p.low_stock_qty | number:'1.0-3' }}</small></td>
               <td><span class="badge" [class.good]="p.is_active" [class.muted]="!p.is_active">{{ p.is_active ? 'Active' : 'Inactive' }}</span>
                 @if (p.low_stock) { <span class="badge warn" style="margin-top:4px">Low stock</span> }</td>
@@ -184,6 +185,7 @@ type StockMovement = {
   `,
 })
 export class ProductCatalogue implements OnInit {
+  protected readonly C = CUR;
   private api = inject(Api);
   private confirm = inject(Confirm);
 

@@ -4,6 +4,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, errorText } from '../core/api';
 import { Auth } from '../core/auth';
+import { CUR, CURRENCIES, setCurrency } from '../shared/money';
 import { AiStore } from '../core/ai-store';
 
 import { SpaProfile, SpaProfileForm, blankProfile, profileBody, profileMissing } from '../shared/spa-profile-form';
@@ -28,6 +29,20 @@ import { SpaProfile, SpaProfileForm, blankProfile, profileBody, profileMissing }
       }
       <button class="p" (click)="saveTpl()">Save messages</button>
       @if (tmsg()) { <div class="msg" [class.err]="terr()">{{ tmsg() }}</div> }
+    </section>
+  }
+  @if (auth.isAdmin() && auth.hasSpa()) {
+    <section class="card" style="max-width:520px;margin-bottom:16px">
+      <h2>Currency</h2>
+      <p style="margin:0 0 12px;color:var(--mut)">The currency shown on every screen, receipt, report and WhatsApp message. Amounts are not converted.</p>
+      <label for="spa-currency">Currency</label>
+      <select id="spa-currency" name="currency" [(ngModel)]="currency">
+        @for (c of currencyCodes; track c) { <option [value]="c">{{ currencies[c].name }}</option> }
+      </select>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:10px">
+        <button class="p" type="button" (click)="saveCurrency()" [disabled]="currencyBusy() || currency === savedCurrency">Save currency</button>
+        @if (currencyMsg()) { <small [style.color]="currencyErr() ? 'var(--danger)' : 'var(--mut)'">{{ currencyMsg() }}</small> }
+      </div>
     </section>
   }
   @if (auth.isAdmin() && auth.hasSpa()) {
@@ -91,6 +106,23 @@ import { SpaProfile, SpaProfileForm, blankProfile, profileBody, profileMissing }
   </form>`,
 })
 export class Account implements OnInit {
+  readonly currencies = CURRENCIES; readonly currencyCodes = Object.keys(CURRENCIES);
+  currency = CUR.code; savedCurrency = CUR.code;
+  currencyBusy = signal(false); currencyMsg = signal(''); currencyErr = signal(false);
+  async saveCurrency() {
+    const pick = this.currency;
+    if (!(await this.confirm.ask('Change the currency?', `Every screen, receipt and report will show ${CURRENCIES[pick].name}. Amounts are not converted.`, 'Change currency', false))) {
+      this.currency = this.savedCurrency; return;
+    }
+    this.currencyBusy.set(true); this.currencyErr.set(false); this.currencyMsg.set('');
+    try {
+      const r = await this.api.put<{ currency: string }>('/spa/currency', { currency: pick });
+      setCurrency(r.currency); this.savedCurrency = r.currency;
+      this.currencyMsg.set('Saved. Reloading to apply everywhere…');
+      setTimeout(() => location.reload(), 800);
+    } catch (e) { this.currencyErr.set(true); this.currencyMsg.set(errorText(e)); this.currency = this.savedCurrency; }
+    finally { this.currencyBusy.set(false); }
+  }
   private api = inject(Api);
   auth = inject(Auth);
   cur = ''; next = ''; again = ''; msg = signal(''); isErr = signal(false);
@@ -153,6 +185,7 @@ export class Account implements OnInit {
     void this.loadAiSettings();
     this.api.get<Record<string, string>>('/spa/templates').then((t) => (this.tpl = { ...t })).catch(() => undefined);
     void this.loadProfile().catch(() => undefined);
+    this.api.get<{ currency: string }>('/spa/currency').then((r) => { setCurrency(r.currency); this.currency = this.savedCurrency = r.currency; }).catch(() => undefined);
     try {
       const [logo, details] = await Promise.all([
         this.api.get<{ logo_data_url: string | null }>('/spa/logo'),

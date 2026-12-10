@@ -13,6 +13,7 @@ import { exportTable } from '../shared/export';
 import { Confirm } from '../shared/confirm';
 import { Toast } from '../shared/toast';
 import { PaginationComponent } from '../shared/pagination';
+import { CUR } from '../shared/money';
 @Component({
   selector: 'app-payments', imports: [EmptyState, Skeleton, DtPipe, FormsModule, DecimalPipe, PaginationComponent],
   styles: [`
@@ -30,16 +31,16 @@ import { PaginationComponent } from '../shared/pagination';
   </div>
   @if (error()) { <div class="msg err">{{ error() }}</div> }
   <div class="summary">
-    <div class="settle"><span>Gross received</span><strong>₹{{ summary().gross | number:'1.2-2' }}</strong></div>
-    <div class="settle"><span>Refunds issued</span><strong>₹{{ summary().refunds | number:'1.2-2' }}</strong></div>
-    <div class="settle"><span>Net collections</span><strong>₹{{ summary().net | number:'1.2-2' }}</strong></div>
+    <div class="settle"><span>Gross received</span><strong>{{ C.sym }}{{ summary().gross | number:'1.2-2' }}</strong></div>
+    <div class="settle"><span>Refunds issued</span><strong>{{ C.sym }}{{ summary().refunds | number:'1.2-2' }}</strong></div>
+    <div class="settle"><span>Net collections</span><strong>{{ C.sym }}{{ summary().net | number:'1.2-2' }}</strong></div>
     <div class="settle"><span>Payment activities</span><strong>{{ rows().length }}</strong></div>
   </div>
   @if (summary().methods.length) {
     <div class="card"><h2>Collection by method</h2>
       @for (m of summary().methods; track m.method) {
         <div class="method"><span>{{ methodName(m.method) }} <small>· {{ m.count }} received</small></span>
-          <strong>₹{{ m.gross | number:'1.2-2' }} <small>· refunds ₹{{ m.refunds | number:'1.2-2' }}</small></strong></div>
+          <strong>{{ C.sym }}{{ m.gross | number:'1.2-2' }} <small>· refunds {{ C.sym }}{{ m.refunds | number:'1.2-2' }}</small></strong></div>
       }
     </div>
   }
@@ -67,7 +68,7 @@ import { PaginationComponent } from '../shared/pagination';
         @if (refundId() === p.id) {
           <tr class="detail"><td colspan="8">
             <div class="refund-box">
-              <div><label>Refund amount (max ₹{{ (p.amount-p.refunded_amount) | number:'1.2-2' }})</label>
+              <div><label>Refund amount (max {{ C.sym }}{{ (p.amount-p.refunded_amount) | number:'1.2-2' }})</label>
                 <input type="number" min="0.01" step="0.01" [max]="p.amount-p.refunded_amount" [(ngModel)]="refundAmount"></div>
               <div><label>Reason (optional)</label><input [(ngModel)]="refundReason" maxlength="500"></div>
               <div style="display:flex;gap:8px;align-items:end"><button class="p" (click)="refund(p)">Confirm refund</button>
@@ -75,13 +76,14 @@ import { PaginationComponent } from '../shared/pagination';
             </div>
           </td></tr>
         }
-      } @empty { <tr><td colspan="8">@if (loading()) { <app-skeleton [rows]="4" [height]="34" /> } @else { <app-empty-state icon="₹" title="No payments on this date" hint="Pick another settlement date to see its payments." /> }</td></tr> }
+      } @empty { <tr><td colspan="8">@if (loading()) { <app-skeleton [rows]="4" [height]="34" /> } @else { <app-empty-state icon="{{ C.sym }}" title="No payments on this date" hint="Pick another settlement date to see its payments." /> }</td></tr> }
     </table></div>
     <app-pagination [total]="rows().length" [page]="page()" [pageSize]="pageSize()" (pageChange)="page.set($event)" (sizeChange)="pageSize.set($event); page.set(1)" />
   </div>
   `,
 })
 export class Payments implements OnInit {
+  protected readonly C = CUR;
   private confirm = inject(Confirm);
   private toast = inject(Toast);
   private api = inject(Api);
@@ -143,15 +145,15 @@ export class Payments implements OnInit {
     const amount = Number(this.refundAmount);
     const max = Number(p.amount) - Number(p.refunded_amount);
     if (!(amount > 0)) { this.error.set('Enter a refund amount greater than zero.'); return; }
-    if (amount > max + 1e-9) { this.error.set(`You can refund at most ₹${max.toFixed(2)} on this payment.`); return; }
+    if (amount > max + 1e-9) { this.error.set(`You can refund at most ${CUR.sym}${max.toFixed(2)} on this payment.`); return; }
     this.error.set('');
-    const detail = `₹${amount.toFixed(2)} back to ${p.customer} by ${this.methodName(p.method)}`
+    const detail = `${CUR.sym}${amount.toFixed(2)} back to ${p.customer} by ${this.methodName(p.method)}`
       + (this.refundReason.trim() ? `\nReason: ${this.refundReason.trim()}` : '') + '\nThis cannot be undone from here.';
-    if (!(await this.confirm.ask(`Refund ₹${amount.toFixed(2)}?`, detail, `Refund ₹${amount.toFixed(2)}`, true))) return;
+    if (!(await this.confirm.ask(`Refund ${CUR.sym}${amount.toFixed(2)}?`, detail, `Refund ${CUR.sym}${amount.toFixed(2)}`, true))) return;
     try {
       await this.api.post('/payments/'+p.id+'/refunds',{amount,reason:this.refundReason.trim()||null});
       this.refundId.set(null);
-      this.toast.ok(`Refunded ₹${amount.toFixed(2)} to ${p.customer}`);
+      this.toast.ok(`Refunded ${CUR.sym}${amount.toFixed(2)} to ${p.customer}`);
       await this.load();
     } catch (e) { this.error.set(errorText(e)); }
   }

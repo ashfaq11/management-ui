@@ -4,6 +4,7 @@ import { Api } from '../core/api';
 import { Appointment, Customer, CustomerPage, Payment } from '../core/models';
 import { Icon } from './icons';
 
+import { CUR } from './money';
 export interface SearchHit { group: 'Customers' | 'Appointments' | 'Payments'; id: string; title: string; sub: string; url: string; query?: Record<string, string | number>; }
 
 const has = (q: string, ...parts: (string | number | null | undefined)[]) => {
@@ -25,7 +26,7 @@ export function matchPayments(list: Payment[], term: string, limit = 5): SearchH
   if (!q) return [];
   return list.filter((p) => has(q, p.invoice_number, p.customer, p.phone, p.reference, p.amount, p.method)).slice(0, limit).map((p) => ({
     group: 'Payments' as const, id: 'p' + p.id, title: `${p.invoice_number ?? 'Payment #' + p.id} · ${p.customer ?? ''}`.replace(/ · $/, ''),
-    sub: `₹${p.amount} · ${p.method} · ${(p.received_at ?? '').replace('T', ' ').slice(0, 16)}`, url: '/payments',
+    sub: `${CUR.sym}${p.amount} · ${p.method} · ${(p.received_at ?? '').replace('T', ' ').slice(0, 16)}`, url: '/payments',
   }));
 }
 

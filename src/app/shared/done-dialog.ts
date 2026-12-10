@@ -4,6 +4,7 @@ import { errorText } from '../core/api';
 import { printPdf, previewPdf, savePdf, sharePdf } from './pdf-actions';
 import { Toast } from './toast';
 
+import { CUR } from './money';
 export interface DoneSpec {
   title: string;
   subtitle?: string;
@@ -48,7 +49,7 @@ export class Done {
           <div class="tick" aria-hidden="true">&#10003;</div>
           <h3 id="done-title">{{ s.title }}</h3>
           @if (s.subtitle) { <small>{{ s.subtitle }}</small> }
-          @if (s.amount != null) { <div class="amt">₹{{ s.amount | number:'1.2-2' }}</div>@if (s.amountLabel) { <small>{{ s.amountLabel }}</small> } }
+          @if (s.amount != null) { <div class="amt">{{ C.sym }}{{ s.amount | number:'1.2-2' }}</div>@if (s.amountLabel) { <small>{{ s.amountLabel }}</small> } }
         </header>
         @if (s.rows?.length) { <dl>@for (r of s.rows!; track $index) { <dt>{{ r.k }}</dt><dd>{{ r.v }}</dd> }</dl> }
         <div class="acts">
@@ -66,6 +67,7 @@ export class Done {
   }`,
 })
 export class DoneHost {
+  protected readonly C = CUR;
   d = inject(Done);
   private toast = inject(Toast);
   busy = signal(false);

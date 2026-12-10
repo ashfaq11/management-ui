@@ -10,6 +10,7 @@ import { SpaProfileForm, blankProfile, profileBody, profileMissing } from '../sh
 
 import { Confirm } from '../shared/confirm';
 import { PaginationComponent } from '../shared/pagination';
+import { CUR } from '../shared/money';
 @Component({
   selector: 'app-spas', imports: [SpaProfileForm, FormsModule, DecimalPipe, DtPipe, PaginationComponent],
   styles: [`
@@ -101,7 +102,7 @@ import { PaginationComponent } from '../shared/pagination';
       <div><label for="spas-f10">Email</label><input id="spas-f10" [(ngModel)]="pc.renewal_email"></div>
     </div>
     <div class="row">
-      <div style="flex:3"><label for="spas-f11">Message</label><input id="spas-f11" [(ngModel)]="pc.renewal_message" placeholder="e.g. Renew for ₹999/month — call or WhatsApp us"></div>
+      <div style="flex:3"><label for="spas-f11">Message</label><input id="spas-f11" [(ngModel)]="pc.renewal_message" placeholder="e.g. Renew for {{ C.sym }}999/month — call or WhatsApp us"></div>
       <div><label for="spas-f12">Trial days</label><input id="spas-f12" type="number" min="1" max="365" [(ngModel)]="pc.trial_days"></div>
       <div><label for="spas-f13">Public sign-up</label><select id="spas-f13" [(ngModel)]="pc.allow_signup"><option [ngValue]="true">Open</option><option [ngValue]="false">Closed</option></select></div>
     </div>
@@ -109,6 +110,7 @@ import { PaginationComponent } from '../shared/pagination';
   </div>`,
 })
 export class Spas implements OnInit {
+  protected readonly C = CUR;
   private confirm = inject(Confirm);
   private api = inject(Api); private auth = inject(Auth); private router = inject(Router);
   spas = signal<Spa[]>([]); page = signal(1); pageSize = signal(10); msg = signal(''); err = signal(false); busy = signal(false);

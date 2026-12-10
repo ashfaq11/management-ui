@@ -9,6 +9,7 @@ import { today } from '../core/util';
 import { Confirm } from '../shared/confirm';
 import { PaginationComponent } from '../shared/pagination';
 
+import { CUR } from '../shared/money';
 interface Product {
   id: number; name: string; sku?: string | null; category?: string | null;
   price: number; cost_price: number; stock_qty: number; low_stock_qty: number;
@@ -44,6 +45,7 @@ interface Tender { method: PaymentMethod; amount: number; reference: string; not
   templateUrl: './pos.html',
 })
 export class Pos implements OnInit {
+  protected readonly C = CUR;
   private api = inject(Api);
   private confirm = inject(Confirm);
   todayLabel = today();
@@ -182,7 +184,7 @@ export class Pos implements OnInit {
     const key = 'membership-' + p.id;
     const found = this.cart.find(x => x.key === key);
     if (found) found.quantity += 1;
-    else this.cart.push({ key, type: 'membership', label: p.name + (p.plan_type === 'hours' ? ' · ' + p.amount + ' hrs' : ' · ₹' + p.amount + ' wallet'),
+    else this.cart.push({ key, type: 'membership', label: p.name + (p.plan_type === 'hours' ? ' · ' + p.amount + ' hrs' : ' · ' + CUR.sym + p.amount + ' wallet'),
       quantity: 1, unitPrice: Number(p.price), packageId: p.id });
     this.error.set('');
     this.success.set(null);
@@ -243,7 +245,7 @@ export class Pos implements OnInit {
     if (!this.cart.length) return '';
     if (this.discountError()) return this.discountError();
     if (this.total() > 0 && Math.abs(this.tenderTotal() - this.total()) > 0.01)
-      return 'Split payment must equal ₹' + this.total().toFixed(2) + '.';
+      return 'Split payment must equal ' + CUR.sym + this.total().toFixed(2) + '.';
     if (this.tenders.some(x => Number(x.amount) < 0)) return 'Payment amounts cannot be negative.';
     return '';
   }
@@ -269,8 +271,8 @@ export class Pos implements OnInit {
     }
     const summary = this.cart.map(x => x.quantity + ' × ' + x.label).join(', ');
     const split = this.tenders.filter(x => Number(x.amount) > 0)
-      .map(x => x.method.toUpperCase() + ' ₹' + this.money(Number(x.amount)).toFixed(2)).join(' + ');
-    if (!(await this.confirm.ask('Confirm POS sale?', summary + '. Total ₹' + this.total().toFixed(2) +
+      .map(x => x.method.toUpperCase() + ' ' + CUR.sym + this.money(Number(x.amount)).toFixed(2)).join(' + ');
+    if (!(await this.confirm.ask('Confirm POS sale?', summary + '. Total ' + CUR.sym + this.total().toFixed(2) +
       '. Payment: ' + (split || 'not entered') + '. Stock, membership and payment records will be committed together.',
       'Confirm sale', false))) return;
     this.checkingOut.set(true);
@@ -379,7 +381,7 @@ export class Pos implements OnInit {
   /** A narrow (80 mm) receipt slip for a thermal printer, printed from its own small window. */
   printSlip(r: SaleReceipt) {
     const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]!));
-    const m = (n: number) => '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const m = (n: number) => CUR.sym + n.toLocaleString(CUR.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const row = (a: string, b: string, bold = false) => `<tr${bold ? ' class="b"' : ''}><td>${a}</td><td class="r">${b}</td></tr>`;
     const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(r.invoice_number)}</title><style>
       @page{size:80mm auto;margin:4mm}body{font:12px/1.35 system-ui,Arial,sans-serif;width:72mm;margin:0;color:#000}

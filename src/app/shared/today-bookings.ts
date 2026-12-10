@@ -6,6 +6,7 @@ import { Api, errorText } from '../core/api';
 import { Appointment, CustomerPlan } from '../core/models';
 import { DurationPipe } from './duration.pipe';
 
+import { CUR } from './money';
 const STATUS: Record<string, [string, string]> = {
   booked: ['Booked', 'acc'], completed: ['Completed', 'ok'], cancelled: ['Cancelled', 'bad'], no_show: ['No-show', 'bad'],
 };
@@ -38,7 +39,7 @@ const PAY: Record<string, [string, string]> = {
       <a routerLink="/appointments" class="hint">Open appointments →</a></div>
     <div class="sum">
       <span class="pill acc">{{ counts().booked }} booked</span><span class="pill ok">{{ counts().completed }} done</span>
-      <span class="pill bad">{{ counts().missed }} cancelled / no-show</span><span class="pill gold">₹{{ due().toLocaleString('en-IN') }} due</span>
+      <span class="pill bad">{{ counts().missed }} cancelled / no-show</span><span class="pill gold">{{ C.sym }}{{ due().toLocaleString(C.locale) }} due</span>
     </div>
     <div class="wrap"><table>
       <tr><th>Time</th><th>Customer</th><th>Service</th><th>Duration</th><th>Therapist</th><th>Status</th><th>Payment</th><th class="num">Due</th><th></th></tr>
@@ -48,7 +49,7 @@ const PAY: Record<string, [string, string]> = {
           <td>{{ a.duration_min | dur }}</td><td>{{ a.therapist }}</td>
           <td><span class="pill" [class]="'pill ' + st(a)[1]">{{ st(a)[0] }}</span></td>
           <td><span class="pill" [class]="'pill ' + py(a)[1]">{{ py(a)[0] }}</span></td>
-          <td class="num">{{ a.balance_due ? '₹' + (+a.balance_due).toLocaleString('en-IN') : '—' }}</td>
+          <td class="num">{{ a.balance_due ? C.sym + (+a.balance_due).toLocaleString(C.locale) : '—' }}</td>
           <td>@if (wa(a) && a.status === 'booked') { <a [href]="wa(a)" target="_blank" rel="noopener" (click)="$event.stopPropagation()" title="Send WhatsApp reminder"
             style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;background:#25d366;color:#fff;font-size:12px;font-weight:600;text-decoration:none">WhatsApp</a> }</td></tr>
       } @empty { <tr><td colspan="9" style="text-align:center;padding:18px">No bookings today · <a routerLink="/appointments">+ Book now</a></td></tr> }
@@ -66,8 +67,8 @@ const PAY: Record<string, [string, string]> = {
           <div><span>Therapist</span><b>{{ a.therapist }}</b></div>
           <div><span>Time</span><b>{{ a.start_at | dt: 't' }} – {{ endTime(a) }}</b></div>
           <div><span>Duration</span><b>{{ a.duration_min | dur }}</b></div>
-          <div><span>Price</span><b>₹{{ (+a.price).toLocaleString('en-IN') }}</b></div>
-          <div><span>Paid / due</span><b>₹{{ (+(a.paid_amount || 0)).toLocaleString('en-IN') }} / ₹{{ (+(a.balance_due || 0)).toLocaleString('en-IN') }}</b></div>
+          <div><span>Price</span><b>{{ C.sym }}{{ (+a.price).toLocaleString(C.locale) }}</b></div>
+          <div><span>Paid / due</span><b>{{ C.sym }}{{ (+(a.paid_amount || 0)).toLocaleString(C.locale) }} / {{ C.sym }}{{ (+(a.balance_due || 0)).toLocaleString(C.locale) }}</b></div>
           <div><span>Payment</span><b>{{ py(a)[0] }}{{ a.plan_name ? ' · ' + a.plan_name + ' (' + a.plan_deducted + ' ' + a.plan_unit + ')' : '' }}</b></div>
           <div><span>Prefers to pay</span><b>{{ a.preferred_payment_method || '—' }}</b></div>
           <div><span>Membership balance</span><b>{{ balance() }}</b></div>
@@ -79,7 +80,7 @@ const PAY: Record<string, [string, string]> = {
             @for (p of plans(); track p.id) {
               <div class="mcard" [class.low]="+p.balance <= 0 || (!!p.expires_on && p.expires_on < today)">
                 <div class="mtop"><b>{{ p.name }}</b><span class="pill" [class.ok]="!!p.paid_at" [class.gold]="!p.paid_at">{{ p.paid_at ? 'Paid' : 'Pending' }}</span></div>
-                <div class="mbal">{{ p.plan_type === 'hours' ? (+p.balance) + ' hrs' : '₹' + (+p.balance).toLocaleString('en-IN') }} <small>left of {{ p.plan_type === 'hours' ? (+p.purchased_amount) + ' hrs' : '₹' + (+p.purchased_amount).toLocaleString('en-IN') }}</small></div>
+                <div class="mbal">{{ p.plan_type === 'hours' ? (+p.balance) + ' hrs' : C.sym + (+p.balance).toLocaleString(C.locale) }} <small>left of {{ p.plan_type === 'hours' ? (+p.purchased_amount) + ' hrs' : C.sym + (+p.purchased_amount).toLocaleString(C.locale) }}</small></div>
                 <small>{{ p.expires_on ? (p.expires_on < today ? 'Expired ' : 'Valid till ') + (p.expires_on | dt) : 'No expiry' }}</small>
               </div>
             }
@@ -98,6 +99,7 @@ const PAY: Record<string, [string, string]> = {
   }`,
 })
 export class TodayBookings implements OnInit {
+  protected readonly C = CUR;
   private api = inject(Api); private router = inject(Router); private waT = inject(Wa);
   msg = signal(''); err = signal(false); busy = signal(false);
   /** Route to the shared completion flow so staff can choose hours, rupees or no membership consistently. */
@@ -119,7 +121,7 @@ export class TodayBookings implements OnInit {
   balance = computed(() => {
     const live = this.plans().filter((p) => Number(p.balance) > 0 && (!p.expires_on || p.expires_on >= this.today));
     if (!live.length) return 'No active membership';
-    return live.map((p) => p.plan_type === 'hours' ? `${+p.balance} hrs` : `₹${(+p.balance).toLocaleString('en-IN')}`).join(' + ');
+    return live.map((p) => p.plan_type === 'hours' ? `${+p.balance} hrs` : `${CUR.sym}${(+p.balance).toLocaleString('en-IN')}`).join(' + ');
   });
   today = new Date().toLocaleDateString('sv-SE');
   st(a: Appointment) { return STATUS[a.status] ?? [a.status, 'acc']; }

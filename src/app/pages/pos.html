@@ -20,7 +20,7 @@
               <select id="pos-f2" [ngModel]="appointmentId" (ngModelChange)="chooseAppointment($event)">
                 <option [ngValue]="null">No appointment on this invoice</option>
                 @for (a of appointments(); track a.id) {
-                  <option [ngValue]="a.id">#{{ a.id }} · {{ a.service }} · {{ when(a.start_at) }} · Due ₹{{ a.balance_due | number:'1.0-2' }} · {{ a.status }}</option>
+                  <option [ngValue]="a.id">#{{ a.id }} · {{ a.service }} · {{ when(a.start_at) }} · Due {{ C.sym }}{{ a.balance_due | number:'1.0-2' }} · {{ a.status }}</option>
                 }
               </select>
               <small>Appointments already invoiced are excluded.</small>
@@ -41,7 +41,7 @@
               <div class="catalog-item">
                 <b>{{ p.name }}</b>
                 <small>{{ p.category || p.sku || 'Retail product' }}</small>
-                <strong>₹{{ p.price | number:'1.2-2' }}</strong>
+                <strong>{{ C.sym }}{{ p.price | number:'1.2-2' }}</strong>
                 <small [class.stock-low]="p.low_stock || p.stock_qty <= p.low_stock_qty">{{ p.stock_qty | number:'1.0-3' }} in stock</small>
                 <button class="s" [disabled]="p.stock_qty <= 0" (click)="addProduct(p)">Add to invoice</button>
               </div>
@@ -58,8 +58,8 @@
             @for (p of packages(); track p.id) {
               <div class="catalog-item">
                 <b>{{ p.name }}</b>
-                <small>{{ p.plan_type === 'hours' ? (p.amount | number:'1.0-2') + ' hours' : '₹' + (p.amount | number:'1.0-2') + ' wallet' }}</small>
-                <strong>₹{{ p.price | number:'1.2-2' }}</strong>
+                <small>{{ p.plan_type === 'hours' ? (p.amount | number:'1.0-2') + ' hours' : C.sym + (p.amount | number:'1.0-2') + ' wallet' }}</small>
+                <strong>{{ C.sym }}{{ p.price | number:'1.2-2' }}</strong>
                 <small>{{ p.validity_days ? p.validity_days + ' days validity' : 'No expiry' }}</small>
                 <button class="s" [disabled]="!customerId" (click)="addPackage(p)">Add membership</button>
               </div>
@@ -85,8 +85,8 @@
                       <input class="qty" type="number" min="0.001" step="0.001" [ngModel]="line.quantity" (ngModelChange)="setQuantity(line, $event)">
                     } @else { {{ line.quantity }} }
                   </td>
-                  <td class="num">₹{{ line.unitPrice | number:'1.2-2' }}</td>
-                  <td class="num"><b>₹{{ line.unitPrice * line.quantity | number:'1.2-2' }}</b></td>
+                  <td class="num">{{ C.sym }}{{ line.unitPrice | number:'1.2-2' }}</td>
+                  <td class="num"><b>{{ C.sym }}{{ line.unitPrice * line.quantity | number:'1.2-2' }}</b></td>
                   <td><button class="s" title="Remove item" (click)="removeLine(line)">×</button></td>
                 </tr>
               }
@@ -96,19 +96,19 @@
 
         <h3>Discount and tax</h3>
         <div class="pos-fields">
-          <div><label for="pos-f5">Discount type</label><select id="pos-f5" [(ngModel)]="discountType" (ngModelChange)="syncSingleTender()"><option value="none">No discount</option><option value="amount">Amount off (₹)</option><option value="percent">Percentage off</option></select></div>
-          @if (discountType !== 'none') { <div><label for="pos-f6">{{ discountType === 'percent' ? 'Discount %' : 'Discount ₹' }}</label><input id="pos-f6" type="number" min="0" [max]="discountType === 'percent' ? 100 : subtotal()" step="0.01" [(ngModel)]="discountValue" (ngModelChange)="syncSingleTender()"></div> }
+          <div><label for="pos-f5">Discount type</label><select id="pos-f5" [(ngModel)]="discountType" (ngModelChange)="syncSingleTender()"><option value="none">No discount</option><option value="amount">Amount off ({{ C.sym }})</option><option value="percent">Percentage off</option></select></div>
+          @if (discountType !== 'none') { <div><label for="pos-f6">{{ discountType === 'percent' ? 'Discount %' : 'Discount ' + C.sym }}</label><input id="pos-f6" type="number" min="0" [max]="discountType === 'percent' ? 100 : subtotal()" step="0.01" [(ngModel)]="discountValue" (ngModelChange)="syncSingleTender()"></div> }
           <div><label for="pos-f7">Tax rate (%)</label><input id="pos-f7" type="number" min="0" max="28" step="0.01" [(ngModel)]="taxRate" (ngModelChange)="syncSingleTender()"></div>
-          <div><label for="pos-f8">Tip / gratuity (₹)</label><input id="pos-f8" type="number" min="0" step="0.01" [(ngModel)]="tipAmount" (ngModelChange)="syncSingleTender()"></div>
+          <div><label for="pos-f8">Tip / gratuity ({{ C.sym }})</label><input id="pos-f8" type="number" min="0" step="0.01" [(ngModel)]="tipAmount" (ngModelChange)="syncSingleTender()"></div>
           <div style="grid-column:1/-1"><label for="pos-f9">Invoice note (optional)</label><input id="pos-f9" [(ngModel)]="notes" placeholder="Additional checkout note"></div>
         </div>
         @if (discountError()) { <div class="message err">{{ discountError() }}</div> }
         <div class="totals">
-          <div class="total-row"><span>Subtotal</span><b>₹{{ subtotal() | number:'1.2-2' }}</b></div>
-          <div class="total-row"><span>Discount</span><b>− ₹{{ discountAmount() | number:'1.2-2' }}</b></div>
-          <div class="total-row"><span>Tax · {{ taxRate | number:'1.0-2' }}%</span><b>₹{{ taxAmount() | number:'1.2-2' }}</b></div>
-          <div class="total-row"><span>Tip</span><b>₹{{ money(tipAmount) | number:'1.2-2' }}</b></div>
-          <div class="total-row grand"><span>Total due</span><span>₹{{ total() | number:'1.2-2' }}</span></div>
+          <div class="total-row"><span>Subtotal</span><b>{{ C.sym }}{{ subtotal() | number:'1.2-2' }}</b></div>
+          <div class="total-row"><span>Discount</span><b>− {{ C.sym }}{{ discountAmount() | number:'1.2-2' }}</b></div>
+          <div class="total-row"><span>Tax · {{ taxRate | number:'1.0-2' }}%</span><b>{{ C.sym }}{{ taxAmount() | number:'1.2-2' }}</b></div>
+          <div class="total-row"><span>Tip</span><b>{{ C.sym }}{{ money(tipAmount) | number:'1.2-2' }}</b></div>
+          <div class="total-row grand"><span>Total due</span><span>{{ C.sym }}{{ total() | number:'1.2-2' }}</span></div>
         </div>
       </section>
 
@@ -117,19 +117,19 @@
         @for (tender of tenders; track $index; let i = $index) {
           <div class="tender">
             <div><label for="pos-f10">Method {{ i + 1 }}</label><select id="pos-f10" [(ngModel)]="tender.method"><option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option><option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select></div>
-            <div><label for="pos-f11">Amount (₹)</label><input id="pos-f11" type="number" min="0" step="0.01" [(ngModel)]="tender.amount"></div>
+            <div><label for="pos-f11">Amount ({{ C.sym }})</label><input id="pos-f11" type="number" min="0" step="0.01" [(ngModel)]="tender.amount"></div>
             <div><label for="pos-f12">Reference</label><input id="pos-f12" [(ngModel)]="tender.reference" placeholder="Optional"></div>
             <button class="s" title="Remove payment row" (click)="removeTender(i)" [disabled]="tenders.length === 1">×</button>
           </div>
         }
-        <div class="total-row"><span>Payment split</span><b>₹{{ tenderTotal() | number:'1.2-2' }} / ₹{{ total() | number:'1.2-2' }}</b></div>
+        <div class="total-row"><span>Payment split</span><b>{{ C.sym }}{{ tenderTotal() | number:'1.2-2' }} / {{ C.sym }}{{ total() | number:'1.2-2' }}</b></div>
         @if (cart.length && tenderError()) { <div class="message err">{{ tenderError() }}</div> }
         <button class="p" style="width:100%;margin-top:12px" [disabled]="!canCheckout()" (click)="checkout()">
-          {{ checkingOut() ? 'Processing checkout…' : 'Confirm & complete checkout · ₹' + total().toFixed(2) }}
+          {{ checkingOut() ? 'Processing checkout…' : 'Confirm & complete checkout · ' + C.sym + total().toFixed(2) }}
         </button>
         @if (success(); as done) {
           <div class="message">
-            <b>{{ done.invoice_number }}</b> · ₹{{ done.total | number:'1.2-2' }} collected.
+            <b>{{ done.invoice_number }}</b> · {{ C.sym }}{{ done.total | number:'1.2-2' }} collected.
             <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px">
               <button class="s" (click)="invoice(done.id)">Download invoice PDF</button>
               <button class="s" (click)="invoice(done.id, true)">Share PDF</button>
@@ -153,7 +153,7 @@
     <div class="wrap"><table><tr><th>Invoice</th><th>Date / time</th><th>Customer</th><th class="num">Items</th><th class="num">Total</th><th></th></tr>
       @for (sale of sales().slice((salesPage() - 1) * salesPageSize(), salesPage() * salesPageSize()); track sale.id) {
         <tr><td><b>{{ sale.invoice_number }}</b></td><td>{{ when(sale.created_at) }}</td>
-          <td>{{ sale.customer || 'Walk-in customer' }}</td><td class="num">{{ sale.item_count }}</td><td class="num">₹{{ sale.total | number:'1.2-2' }}</td>
+          <td>{{ sale.customer || 'Walk-in customer' }}</td><td class="num">{{ sale.item_count }}</td><td class="num">{{ C.sym }}{{ sale.total | number:'1.2-2' }}</td>
           <td><button class="s" (click)="invoice(sale.id)">Invoice PDF</button></td></tr>
       } @empty { <tr><td colspan="6">No invoices recorded today.</td></tr> }
     </table></div>
@@ -166,7 +166,7 @@
           <div class="tick" aria-hidden="true">&#10003;</div>
           <h3 id="sale-done-title">Sale complete · {{ r.invoice_number }}</h3>
           <small>{{ r.at.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) }}</small>
-          <div style="font-size:26px;font-weight:800;margin-top:6px">₹{{ r.total | number:'1.2-2' }}</div>
+          <div style="font-size:26px;font-weight:800;margin-top:6px">{{ C.sym }}{{ r.total | number:'1.2-2' }}</div>
           <small>collected</small>
         </header>
         <div class="body">
@@ -182,16 +182,16 @@
             }
           </table>
           <table class="sum" style="margin-top:8px;border-top:1px solid var(--line)">
-            <tr><td>Subtotal</td><td class="r">₹{{ r.subtotal | number:'1.2-2' }}</td></tr>
-            @if (r.discount) { <tr><td>Discount</td><td class="r">− ₹{{ r.discount | number:'1.2-2' }}</td></tr> }
-            @if (r.tax) { <tr><td>Tax ({{ r.taxRate }}%)</td><td class="r">₹{{ r.tax | number:'1.2-2' }}</td></tr> }
-            @if (r.tip) { <tr><td>Tip</td><td class="r">₹{{ r.tip | number:'1.2-2' }}</td></tr> }
-            <tr class="grand-row"><td>Total</td><td class="r">₹{{ r.total | number:'1.2-2' }}</td></tr>
+            <tr><td>Subtotal</td><td class="r">{{ C.sym }}{{ r.subtotal | number:'1.2-2' }}</td></tr>
+            @if (r.discount) { <tr><td>Discount</td><td class="r">− {{ C.sym }}{{ r.discount | number:'1.2-2' }}</td></tr> }
+            @if (r.tax) { <tr><td>Tax ({{ r.taxRate }}%)</td><td class="r">{{ C.sym }}{{ r.tax | number:'1.2-2' }}</td></tr> }
+            @if (r.tip) { <tr><td>Tip</td><td class="r">{{ C.sym }}{{ r.tip | number:'1.2-2' }}</td></tr> }
+            <tr class="grand-row"><td>Total</td><td class="r">{{ C.sym }}{{ r.total | number:'1.2-2' }}</td></tr>
           </table>
           <h3 style="font-size:12px;margin:14px 0 4px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em">Paid by</h3>
           <table class="sum">
             @for (pay of r.payments; track $index) {
-              <tr><td>{{ methodLabel(pay.method) }}@if (pay.reference) { <small style="color:var(--mut)"> · ref {{ pay.reference }}</small> }</td><td class="r">₹{{ pay.amount | number:'1.2-2' }}</td></tr>
+              <tr><td>{{ methodLabel(pay.method) }}@if (pay.reference) { <small style="color:var(--mut)"> · ref {{ pay.reference }}</small> }</td><td class="r">{{ C.sym }}{{ pay.amount | number:'1.2-2' }}</td></tr>
             } @empty { <tr><td>No payment entered</td><td class="r">—</td></tr> }
           </table>
           @if (r.memberships) { <p class="hint" style="margin:10px 0 0">{{ r.memberships }} membership{{ r.memberships > 1 ? 's' : '' }} created for this customer.</p> }

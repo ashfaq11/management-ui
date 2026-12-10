@@ -1,4 +1,4 @@
-import { inr } from '../shared/money';
+import { inr, CUR } from '../shared/money';
 import { EmptyState } from '../shared/empty-state';
 import { Skeleton } from '../shared/skeleton';
 import { DtPipe } from '../shared/dt.pipe';
@@ -23,7 +23,7 @@ import { PaginationComponent } from '../shared/pagination';
 
   <div class="card pop"><h2>Add expense</h2>
     <div class="row">
-      <div style="flex:0 0 150px"><label>Amount (₹) *</label><input type="number" min="1" step="1" [(ngModel)]="f.amount" placeholder="0"></div>
+      <div style="flex:0 0 150px"><label>Amount ({{ C.sym }}) *</label><input type="number" min="1" step="1" [(ngModel)]="f.amount" placeholder="0"></div>
       <div style="flex:2"><label>Reason *</label><input [(ngModel)]="f.note" placeholder="e.g. AC service, towels, plumber" (keyup.enter)="add()"></div>
       <div style="flex:0 0 160px"><label>Date</label><input type="date" [(ngModel)]="f.on_date"></div>
       <div style="flex:0 0 180px"><label>Type</label><select [(ngModel)]="f.category">@for (c of cats; track c) {<option>{{ c }}</option>}</select></div>
@@ -51,7 +51,7 @@ import { PaginationComponent } from '../shared/pagination';
           <td>{{ x.category }}{{ x.payment_method ? ' · ' + ({cash:'Cash',upi:'UPI',card:'Card',bank_transfer:'Bank',other:'Other'}[x.payment_method] ?? x.payment_method) : '' }}</td><td class="num">{{ x.amount | number: '1.2-2' }}</td>
           <td style="white-space:nowrap">@if (x.kind === 'one-off') {
             <button class="s" (click)="edit(x)">Edit</button> <button class="s" (click)="remove(x)">Delete</button> }</td></tr>
-      } @empty { <tr><td colspan="5">@if (loading()) { <app-skeleton [rows]="4" [height]="40" /> } @else { <app-empty-state icon="₹" title="No expenses this month" hint="Add an expense above to start tracking." /> }</td></tr> }
+      } @empty { <tr><td colspan="5">@if (loading()) { <app-skeleton [rows]="4" [height]="40" /> } @else { <app-empty-state icon="{{ C.sym }}" title="No expenses this month" hint="Add an expense above to start tracking." /> }</td></tr> }
     </table></div>
     <app-pagination [total]="data()?.lines?.length ?? 0" [page]="linePage()" [pageSize]="pageSize()" (pageChange)="linePage.set($event)" (sizeChange)="pageSize.set($event); linePage.set(1); regularPage.set(1)" />
   </div>
@@ -69,7 +69,7 @@ import { PaginationComponent } from '../shared/pagination';
       <app-pagination [total]="data()?.regular?.length ?? 0" [page]="regularPage()" [pageSize]="pageSize()" (pageChange)="regularPage.set($event)" (sizeChange)="pageSize.set($event); linePage.set(1); regularPage.set(1)" />
       <div class="row">
         <div><label>Name *</label><input [(ngModel)]="r.name" placeholder="e.g. Shop rent"></div>
-        <div style="flex:0 0 140px"><label>Monthly (₹) *</label><input type="number" min="1" [(ngModel)]="r.amount"></div>
+        <div style="flex:0 0 140px"><label>Monthly ({{ C.sym }}) *</label><input type="number" min="1" [(ngModel)]="r.amount"></div>
         <div style="flex:0 0 170px"><label>Type</label><select [(ngModel)]="r.category">@for (c of cats; track c) {<option>{{ c }}</option>}</select></div>
         <div style="flex:0 0 110px"><label>Due day</label><input type="number" min="1" max="28" [(ngModel)]="r.day_of_month"></div>
         <div style="flex:0 0 160px"><label>From</label><input type="date" [(ngModel)]="r.starts_on"></div>
@@ -82,6 +82,7 @@ import { PaginationComponent } from '../shared/pagination';
   </details>`,
 })
 export class Expenses implements OnInit {
+  protected readonly C = CUR;
   private confirm = inject(Confirm);
   private api = inject(Api);
   cats = CATS;
@@ -102,7 +103,7 @@ export class Expenses implements OnInit {
 
   async add() {
     if (!(Number(this.f.amount) > 0) || !this.f.note.trim()) { this.say('Enter the amount and the reason.', true); return; }
-    if (!(await this.confirm.ask(this.editId() ? 'Save expense changes?' : 'Add this expense?', `₹${this.f.amount ?? ''} · ${this.f.note}`, 'Save', false))) return;
+    if (!(await this.confirm.ask(this.editId() ? 'Save expense changes?' : 'Add this expense?', `${CUR.sym}${this.f.amount ?? ''} · ${this.f.note}`, 'Save', false))) return;
     this.busy.set(true);
     try {
       const body = { ...this.f, amount: Number(this.f.amount), note: this.f.note.trim() };
@@ -119,7 +120,7 @@ export class Expenses implements OnInit {
   }
   reset() { this.editId.set(null); const d = this.f.on_date; this.f = this.blank(); this.f.on_date = d || today(); }
   async remove(x: Line) {
-    if (!(await this.confirm.ask('Delete this expense?', `₹${x.amount} · ${x.name ?? ''}`, 'Delete', true))) return;
+    if (!(await this.confirm.ask('Delete this expense?', `${CUR.sym}${x.amount} · ${x.name ?? ''}`, 'Delete', true))) return;
     try { await this.api.delete(`/expenses/${x.id}`); this.say('Expense deleted.'); await this.load(); } catch (e) { this.say(errorText(e), true); }
   }
 
@@ -130,7 +131,7 @@ export class Expenses implements OnInit {
   resetR() { this.rId.set(null); this.rEnds = null; this.r = this.blankR(); }
   async saveR() {
     if (!this.r.name.trim() || !(Number(this.r.amount) > 0)) { this.say('Enter a name and a monthly amount.', true); return; }
-    if (!(await this.confirm.ask('Save this regular monthly expense?', `${this.r.name.trim()} · ₹${Number(this.r.amount)} a month`, 'Save', false))) return;
+    if (!(await this.confirm.ask('Save this regular monthly expense?', `${this.r.name.trim()} · ${CUR.sym}${Number(this.r.amount)} a month`, 'Save', false))) return;
     try {
       const body = { ...this.r, name: this.r.name.trim(), amount: Number(this.r.amount), ends_on: this.rEnds };
       const id = this.rId();
@@ -139,7 +140,7 @@ export class Expenses implements OnInit {
     } catch (e) { this.say(errorText(e), true); }
   }
   async stopR(x: Regular) {
-    if (!(await this.confirm.ask(`Stop ${x.name}?`, `₹${x.amount} a month stops from today. Past months keep it.`, 'Stop expense', true))) return;
+    if (!(await this.confirm.ask(`Stop ${x.name}?`, `${CUR.sym}${x.amount} a month stops from today. Past months keep it.`, 'Stop expense', true))) return;
     const end = today();
     try {
       await this.api.put(`/expenses/recurring/${x.id}`, { ...x, ends_on: end < x.starts_on ? x.starts_on : end });

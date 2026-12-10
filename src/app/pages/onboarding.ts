@@ -9,6 +9,7 @@ import { PaymentMethod, Service, Therapist, PlanPackage } from '../core/models';
 const blank = () => ({ name: '', phone: '', email: '', gender: '', dob: '', address: '', notes: '' });
 
 import { Confirm } from '../shared/confirm';
+import { CUR } from '../shared/money';
 @Component({
   selector: 'app-onboarding', imports: [SearchSelect, FormsModule, WhenPicker],
   template: `
@@ -80,8 +81,8 @@ export class Onboarding implements OnInit {
   slotValid = false;
   pkgChoice: number | 'custom' | null = null; pkgPaid = 'cash';
   pkgLabel(k: PlanPackage) {
-    const gives = k.plan_type === 'hours' ? `${+k.amount} hrs` : `₹${(+k.amount).toLocaleString('en-IN')} wallet`;
-    return `${k.name} · ${gives} · ₹${(+k.price).toLocaleString('en-IN')}${k.validity_days ? ' · ' + k.validity_days + ' days' : ''}`;
+    const gives = k.plan_type === 'hours' ? `${+k.amount} hrs` : `${CUR.sym}${(+k.amount).toLocaleString('en-IN')} wallet`;
+    return `${k.name} · ${gives} · ${CUR.sym}${(+k.price).toLocaleString('en-IN')}${k.validity_days ? ' · ' + k.validity_days + ' days' : ''}`;
   }
   async ngOnInit() {
     this.api.get<PlanPackage[]>('/plan-packages').then((p) => this.packages.set(p)).catch(() => undefined);

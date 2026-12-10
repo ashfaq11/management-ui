@@ -166,6 +166,13 @@
     <div class="card">
       <h2>{{ planOnly() ? 'Pay from membership' : 'Complete appointment' }} #{{ pending.id }}</h2>
       <p>{{ pending.customer }} · {{ pending.service }} · {{ pending.duration_min }} min · ₹{{ pending.price | number: '1.2-2' }}</p>
+      @if (pending.status === 'booked') {
+        <div class="disc" style="margin:8px 0">
+          <label class="chk"><input type="checkbox" [(ngModel)]="compTaxOn" (ngModelChange)="onCompTax()"> Add tax (optional)</label>
+          @if (compTaxOn) { <input type="number" min="0" max="28" step="0.01" style="max-width:90px" [(ngModel)]="compTaxRate" (ngModelChange)="onCompTax()" placeholder="e.g. 18"><span>%</span>
+            <small>Tax ₹{{ compTaxAmount() | number: '1.2-2' }} · Total ₹{{ +pending.price + compTaxAmount() | number: '1.2-2' }}</small> }
+        </div>
+      }
       @if (!planOnly()) {
         <div class="card" style="background:var(--bg);margin:10px 0">
           @if (balanceDue(pending) > 0.005) {
@@ -386,7 +393,7 @@
           <table><tr><th>{{ mode() === 'list' ? 'When' : 'Time' }}</th><th>Customer</th><th>Therapist</th><th>Service</th><th>Duration</th><th class="num">Price</th><th class="num">Paid</th><th class="num">Due</th><th>Payment status</th><th>Appointment status</th><th>Actions</th></tr>
           @for (a of visibleRows(); track a.id) {
             <tr [id]="'appt-' + a.id"><td [attr.data-sort]="a.start_at">{{ a.start_at | dt: (mode() === 'list' ? 'auto' : 't') }}</td><td><a class="cust-link" [routerLink]="['/appointments', a.id]">{{ a.customer }}</a><br><small>{{ a.phone }}</small></td>
-              <td>{{ a.therapist }}</td><td>{{ a.service }}</td><td>{{ a.duration_min | dur }}</td><td class="num">{{ a.price | number:'1.2-2' }}@if ($any(a).discount > 0) {<br><small style="color:var(--mut)">−₹{{ +$any(a).discount }}{{ $any(a).discount_type === 'percent' ? ' (' + (+$any(a).discount_value) + '%)' : '' }}</small>}</td>
+              <td>{{ a.therapist }}</td><td>{{ a.service }}</td><td>{{ a.duration_min | dur }}</td><td class="num">{{ a.price | number:'1.2-2' }}@if ($any(a).tax_amount > 0) {<br><small style="color:var(--mut)">+₹{{ +$any(a).tax_amount }} tax ({{ +$any(a).tax_rate }}%)</small>}@if ($any(a).discount > 0) {<br><small style="color:var(--mut)">−₹{{ +$any(a).discount }}{{ $any(a).discount_type === 'percent' ? ' (' + (+$any(a).discount_value) + '%)' : '' }}</small>}</td>
               <td class="num">{{ a.paid_amount || 0 | number:'1.2-2' }}</td><td class="num"><strong>{{ a.balance_due || 0 | number:'1.2-2' }}</strong></td>
               <td><span class="pay-state" [class.pay-pending]="paymentState(a)==='pending'"
                 [class.pay-partial]="paymentState(a)==='partial'" [class.pay-paid]="paymentState(a)==='paid'"

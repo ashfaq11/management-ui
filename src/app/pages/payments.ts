@@ -69,7 +69,7 @@ import { CUR } from '../shared/money';
           <tr class="detail"><td colspan="8">
             <div class="refund-box">
               <div><label>Refund amount (max {{ C.sym }}{{ (p.amount-p.refunded_amount) | number:'1.2-2' }})</label>
-                <input type="number" min="0.01" step="0.01" [max]="p.amount-p.refunded_amount" [(ngModel)]="refundAmount"></div>
+                <input type="number" min="0" step="any" [max]="p.amount-p.refunded_amount" [(ngModel)]="refundAmount"></div>
               <div><label>Reason (optional)</label><input [(ngModel)]="refundReason" maxlength="500"></div>
               <div style="display:flex;gap:8px;align-items:end"><button class="p" (click)="refund(p)">Confirm refund</button>
                 <button class="s" (click)="refundId.set(null)">Cancel</button></div>

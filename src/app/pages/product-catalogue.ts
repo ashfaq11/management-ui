@@ -78,10 +78,10 @@ type StockMovement = {
         <div class="field-wide"><label for="product-catalogue-f1">Product name *</label><input id="product-catalogue-f1" [(ngModel)]="form.name" maxlength="120" placeholder="e.g. Aroma massage oil"></div>
         <div><label for="product-catalogue-f2">SKU / Barcode</label><input id="product-catalogue-f2" [(ngModel)]="form.sku" maxlength="60" placeholder="Optional"></div>
         <div><label for="product-catalogue-f3">Category</label><input id="product-catalogue-f3" [(ngModel)]="form.category" maxlength="80" placeholder="Skincare"></div>
-        <div><label for="product-catalogue-f4">Selling price ({{ C.sym }}) *</label><input id="product-catalogue-f4" type="number" min="0" step="0.01" [(ngModel)]="form.price"></div>
-        <div><label for="product-catalogue-f5">Cost price ({{ C.sym }})</label><input id="product-catalogue-f5" type="number" min="0" step="0.01" [(ngModel)]="form.cost_price"></div>
-        <div><label for="product-catalogue-f6">Opening / current stock</label><input id="product-catalogue-f6" type="number" min="0" step="0.001" [(ngModel)]="form.stock_qty"></div>
-        <div><label for="product-catalogue-f7">Low-stock alert at</label><input id="product-catalogue-f7" type="number" min="0" step="0.001" [(ngModel)]="form.low_stock_qty"></div>
+        <div><label for="product-catalogue-f4">Selling price ({{ C.sym }}) *</label><input id="product-catalogue-f4" type="number" min="0" step="any" [(ngModel)]="form.price"></div>
+        <div><label for="product-catalogue-f5">Cost price ({{ C.sym }})</label><input id="product-catalogue-f5" type="number" min="0" step="any" [(ngModel)]="form.cost_price"></div>
+        <div><label for="product-catalogue-f6">Opening / current stock</label><input id="product-catalogue-f6" type="number" min="0" step="any" [(ngModel)]="form.stock_qty"></div>
+        <div><label for="product-catalogue-f7">Low-stock alert at</label><input id="product-catalogue-f7" type="number" min="0" step="any" [(ngModel)]="form.low_stock_qty"></div>
         <label class="checkbox"><input type="checkbox" [(ngModel)]="form.is_active"> Available for POS sale</label>
       </div>
       <p class="hint">Changing the stock here records an inventory adjustment. Use the stock adjustment form below for a reasoned stock movement.</p>
@@ -97,7 +97,7 @@ type StockMovement = {
       <div class="subhead"><h2 id="stock-title">Adjust stock · {{ stockTarget()!.name }}</h2><button class="s" type="button" (click)="closeStock()">Close</button></div>
       <p class="hint">Current stock: {{ stockTarget()!.stock_qty | number:'1.0-3' }}. Enter a positive quantity to add stock or a negative quantity to record a reduction.</p>
       <div class="stock-box">
-        <div><label for="product-catalogue-f8">Quantity change *</label><input id="product-catalogue-f8" type="number" step="0.001" [(ngModel)]="stockDelta" placeholder="e.g. 10 or -2"></div>
+        <div><label for="product-catalogue-f8">Quantity change *</label><input id="product-catalogue-f8" type="number" step="any" [(ngModel)]="stockDelta" placeholder="e.g. 10 or -2"></div>
         <div><label for="product-catalogue-f9">New stock</label><input id="product-catalogue-f9" [value]="(stockTarget()!.stock_qty + (Number(stockDelta) || 0)) | number:'1.0-3'" disabled></div>
         <div><label for="product-catalogue-f10">Reason *</label><input id="product-catalogue-f10" [(ngModel)]="stockReason" maxlength="200" placeholder="Purchase, damage, count correction…"></div>
         <button class="p" type="button" (click)="adjustStock()" [disabled]="stockSaving()">{{ stockSaving() ? 'Saving…' : 'Save adjustment' }}</button>

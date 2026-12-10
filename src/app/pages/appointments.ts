@@ -630,6 +630,16 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
   hoursNeeded(a: Appointment) { return Math.round((Number(a.duration_min) / 60) * 100) / 100; }
   pastEntry = false; pastDone = false; payNow = 'cash'; payAmount: number | null = null;
   discType: 'none' | 'amount' | 'percent' = 'none'; discValue: number | null = null;
+  /** One line that reads back the booking as it stands, shown beside the Book button. */
+  bookingSummary(): string {
+    const who = this.picked()?.name;
+    const svc = this.services().find((x) => x.id === this.f.service_id);
+    const th = this.therapists().find((x) => x.id === this.f.therapist_id);
+    const when = this.f.start_at ? this.f.start_at.replace('T', ' ').slice(0, 16) : '';
+    const parts = [who, svc?.name, th?.name, when].filter(Boolean) as string[];
+    if (!parts.length) return 'Choose a customer, service and time';
+    return parts.join(' · ') + (svc ? ` · ₹${this.finalPrice()}` : '');
+  }
   listPrice() { const v = this.f.price; return v !== null && String(v) !== '' ? Number(v) : Number(this.services().find((x) => x.id === this.f.service_id)?.price ?? 0); }
   finalPrice() {
     const b = this.listPrice(), v = Number(this.discValue) || 0;

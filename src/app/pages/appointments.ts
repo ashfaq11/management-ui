@@ -370,12 +370,7 @@ export class Appointments implements OnInit {
     let result: {id:number;receipt_number:string;balance_due:number};
     const paid = { amount: Number(this.paymentAmount), method: this.paymentMethod, reference: this.paymentReference.trim() };
     try {
-      if (this.payTaxChanged()) {
-        const rate=Number(this.payTaxRate);
-        if (this.payTaxOn && (!Number.isFinite(rate) || rate<0 || rate>28)) throw new Error('Tax rate must be between 0% and 28%.');
-        await this.api.put('/appointments/'+a.id, { customer_id:a.customer_id, therapist_id:a.therapist_id, service_id:a.service_id,
-          start_at:a.start_at, duration_min:a.duration_min, notes:a.notes ?? null, apply_tax:this.payTaxOn, ...(this.payTaxOn ? { tax_rate: Math.round(rate*100)/100 } : {}) });
-      }
+      if (this.payTaxChanged()) await this.saveTax(a, this.payTaxOn, this.payTaxRate);
       result=await this.api.post<{id:number;receipt_number:string;balance_due:number}>(
         '/appointments/'+a.id+'/payments',
         {amount:Number(this.paymentAmount),method:this.paymentMethod,reference:this.paymentReference.trim()||null,note:this.paymentNote.trim()||null});
@@ -634,13 +629,30 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
   usePlan(a: Appointment) { this.planOnly.set(true); void this.askCompletion(a, true); }
 
   balanceDue(a: Appointment) {
-    const due = Number(a.balance_due ?? a.price ?? 0);
-    return Number.isFinite(due) ? Math.max(0, due) : 0;
+    let due = Number(a.balance_due ?? a.price ?? 0);
+    // In the complete dialog the outstanding amount follows the tax choice made there.
+    if (a === this.pendingCompletion()) due = due - Number((a as any).tax_amount ?? 0) + this.compTaxAmount();
+    return Number.isFinite(due) ? Math.max(0, Math.round(due * 100) / 100) : 0;
+  }
+  compTaxOn = false; compTaxRate: number | null = 18;
+  compTaxAmount() { const a = this.pendingCompletion(); return a && this.compTaxOn ? Math.round(Number(a.price) * Math.max(0, Number(this.compTaxRate) || 0)) / 100 : 0; }
+  compTaxChanged() {
+    const x = this.pendingCompletion() as any; if (!x) return false;
+    return this.compTaxOn !== !!x.tax_applied || (this.compTaxOn && Number(this.compTaxRate) !== Number(x.tax_rate));
+  }
+  onCompTax() { const a = this.pendingCompletion(); if (a) { const due = this.balanceDue(a); this.completionPaymentAmount = due; if (due > 0.005) this.collectOnCompletion = true; } }
+  /** Save a changed tax choice on the appointment (only while booked) before completing or collecting. */
+  private async saveTax(a: Appointment, on: boolean, rateIn: number | null) {
+    const rate = Number(rateIn);
+    if (on && (!Number.isFinite(rate) || rate < 0 || rate > 28)) throw new Error('Tax rate must be between 0% and 28%.');
+    await this.api.put('/appointments/' + a.id, { customer_id: a.customer_id, therapist_id: a.therapist_id, service_id: a.service_id,
+      start_at: a.start_at, duration_min: a.duration_min, notes: a.notes ?? null, apply_tax: on, ...(on ? { tax_rate: Math.round(rate * 100) / 100 } : {}) });
   }
 
   private async askCompletion(a: Appointment, planOnly = false) {
     this.planOnly.set(planOnly);
     this.msg.set('');
+    const x = a as any; this.compTaxOn = !!x.tax_applied; this.compTaxRate = x.tax_applied ? +x.tax_rate : 18;
     this.pendingCompletion.set(a);
     const due = this.balanceDue(a);
     this.collectOnCompletion = due > 0.005;
@@ -795,6 +807,7 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
       collectPayment ? 'Payment method: ' + this.completionPaymentMethod : warn, 'Yes, continue', false))) return;
     if (type && !partial && !this.canDeduct(type, a)) return;
     try {
+      if (a.status === 'booked' && this.compTaxChanged()) await this.saveTax(a, this.compTaxOn, this.compTaxRate);
       type D = { plan_deduction: { plan_name: string; amount: number; unit: 'hours' | 'rupees'; remaining_balance: number; balance_due?: number } | null; payment?: { id: number; receipt_number: string; balance_due: number } | null };
       const extra = { ...(type === 'hours' && this.deductHours != null && !partial ? { deduct_amount: Number(this.deductHours) } : {}), ...(partial ? { partial: true } : {}), ...(planId ? { plan_id: planId } : {}),
         ...(collectPayment ? { collect_amount: Number(this.completionPaymentAmount), collect_method: this.completionPaymentMethod } : {}) };

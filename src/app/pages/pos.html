@@ -11,13 +11,8 @@
         <div class="pos-fields">
           <div style="grid-column:1/-1">
             <label for="pos-f1">Find customer <a class="add-link" routerLink="/onboarding">+ New customer</a></label>
-            <input id="pos-f1" [ngModel]="customerQuery" (ngModelChange)="searchCustomers($event)" placeholder="Search by customer name or phone number">
-            <select [ngModel]="customerId" (ngModelChange)="chooseCustomer($event)">
-              <option [ngValue]="null">Walk-in customer</option>
-              @for (c of filteredCustomers(); track c.id) { <option [ngValue]="c.id">{{ c.name }} · {{ c.phone }}</option> }
-              @empty { <option disabled [ngValue]="null">No matching customers</option> }
-            </select>
-            @if (customerQuery.trim()) { <small>{{ filteredCustomers().length }} matching customers</small> }
+            <app-search-select [options]="cOpts()" [remote]="true" placeholder="Walk-in customer · search name or phone…" [value]="customerId"
+              (valueChange)="chooseCustomer($event)" (queryChange)="searchCustomers($event)" emptyLink="/onboarding" emptyLabel="Add new customer" />
           </div>
           @if (customerId) {
             <div style="grid-column:1/-1">

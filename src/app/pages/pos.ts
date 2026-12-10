@@ -1,6 +1,7 @@
+import { SearchSelect } from '../shared/search-select';
 import { RouterLink } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
-import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, errorText } from '../core/api';
 import { Customer, PaymentMethod, PlanPackage } from '../core/models';
@@ -38,7 +39,7 @@ interface Tender { method: PaymentMethod; amount: number; reference: string; not
 
 @Component({
   selector: 'app-pos',
-  imports: [PaginationComponent, FormsModule, DecimalPipe, RouterLink],
+  imports: [PaginationComponent, FormsModule, DecimalPipe, RouterLink, SearchSelect],
   styleUrl: './pos.css',
   templateUrl: './pos.html',
 })
@@ -121,15 +122,6 @@ export class Pos implements OnInit {
       const matches = await this.api.get<Customer[]>('/customers', { q: value.trim() });
       if (sequence !== this.customerSearchSequence) return;
       this.customers.set(matches);
-      // Match the appointment picker: a unique result is selected automatically.
-      if (value.trim() && matches.length === 1) await this.chooseCustomer(matches[0].id, false);
-      else if (this.customerId && !matches.some(c => c.id === this.customerId)) {
-        this.customerId = null;
-        this.appointmentId = null;
-        this.appointments.set([]);
-        this.cart = this.cart.filter(x => x.type !== 'appointment' && x.type !== 'membership');
-        this.syncSingleTender();
-      }
       this.error.set('');
     } catch (e) {
       if (sequence === this.customerSearchSequence) {
@@ -141,20 +133,16 @@ export class Pos implements OnInit {
     }
   }
 
-  filteredCustomers(): Customer[] {
-    const all = this.customers();
-    if (this.customerQuery.trim()) return all;
-    const firstFive = all.slice(0, 5);
-    const selected = all.find(c => c.id === this.customerId);
-    return selected && !firstFive.some(c => c.id === selected.id)
-      ? [selected, ...firstFive.slice(0, 4)] : firstFive;
-  }
+  /** Customers for the search box; the chosen one always stays listed so its name shows. */
+  pickedCustomer = signal<Customer | null>(null);
+  cOpts = computed(() => {
+    const all = this.customers(); const p = this.pickedCustomer();
+    return (p && !all.some(c => c.id === p.id) ? [p, ...all] : all).map(c => ({ id: c.id, label: c.name, hint: c.phone }));
+  });
 
-  async chooseCustomer(id: number | null, fill = true) {
+  async chooseCustomer(id: number | null | undefined, fill = true) {
     this.customerId = id == null ? null : Number(id);
-    if (fill) this.customerQuery = this.customerId
-      ? this.customers().find(c => c.id === this.customerId)?.name ?? ''
-      : '';
+    this.pickedCustomer.set(this.customerId ? this.customers().find(c => c.id === this.customerId) ?? this.pickedCustomer() : null);
     this.appointmentId = null;
     this.appointments.set([]);
     this.cart = this.cart.filter(x => x.type !== 'appointment' && x.type !== 'membership');

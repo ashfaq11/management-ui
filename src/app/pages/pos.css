@@ -44,7 +44,7 @@
     .totals{display:grid;gap:7px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
     .total-row{display:flex;justify-content:space-between;gap:10px;font-size:12px}
     .total-row.grand{font-size:19px;font-weight:800;padding-top:8px;border-top:1px solid var(--line)}
-    .tender{display:grid;grid-template-columns:minmax(100px,.7fr) minmax(110px,1fr) minmax(110px,1fr) 34px;gap:7px;align-items:end;margin-bottom:8px}
+    .tender{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr) 34px;gap:7px;align-items:end;margin-bottom:8px}
     .tender input,.tender select{min-width:0}
     .message{margin-top:10px;padding:10px 12px;border-radius:9px;background:var(--acc-soft);color:var(--acc);font-size:12px}
     .message.err{background:var(--bad-soft);color:var(--bad)}
@@ -55,3 +55,4 @@
     @media(max-width:520px){.pos-card{padding:12px}.tender{grid-template-columns:1fr 1fr}.tender button{grid-column:2;justify-self:end}.cart-table{font-size:11px}.cart-table th,.cart-table td{padding:7px 3px}}
   
 .add-link{float:right;font-size:11.5px;font-weight:700;color:var(--acc);text-decoration:none}
+.pos-card .wrap{overflow-x:auto;max-width:100%}

@@ -20,16 +20,15 @@
   <div class="card edit-main"><h2>Details</h2>
     <fieldset class="bare" [disabled]="!canEdit()">
     <div class="grid">
-      <div><label>Search customer</label><input name="customerSearch" [ngModel]="customerSearch" (ngModelChange)="searchCustomers($event)" placeholder="Search by customer name or phone number">
-        <select name="c" [ngModel]="f.customer_id ?? null" (ngModelChange)="pickCustomer($event)">
-          <option [ngValue]="null" disabled>Choose customer…</option>
-          @for (c of filteredCustomers(); track c.id) { <option [ngValue]="c.id">{{ c.name }} - {{ c.phone }}</option> }
-          @empty { <option disabled [ngValue]="null">No matching customers</option> }
-        </select>
-        @if (customerSearch.trim()) { <small>{{ filteredCustomers().length }} matching customers</small> }
-        @if (f.customer_id) { <div style="margin-top:4px">@if (activePlans().length) { <span class="pill" [class]="lowPlan() ? 'pill gold' : 'pill ok'">{{ lowPlan() ? 'Low balance' : 'Member' }} · {{ planSummary() }}</span> }
-          @else { <span class="pill acc">No membership</span> }
-          @if (lastVisit()) { <small style="margin-left:6px">Last: {{ lastVisit() }}</small> }</div> }
+      <div class="cust-field"><label>Customer</label>
+        <app-search-select [options]="cOpts()" [remote]="true" placeholder="Search by name or phone…" [value]="f.customer_id ?? null"
+          (valueChange)="pickCustomer($event)" (queryChange)="searchCustomers($event)" [disabled]="!!editId()" />
+        @if (f.customer_id) { <div class="cust-info">
+          <div class="ci-row"><span class="ci-k">Membership</span>
+            @if (activePlans().length) { <span class="ci-v"><span class="pill" [class]="lowPlan() ? 'pill gold' : 'pill ok'">{{ lowPlan() ? 'Low balance' : 'Member' }}</span> {{ planSummary() }}</span> }
+            @else { <span class="ci-v"><span class="pill acc">No membership</span></span> }</div>
+          <div class="ci-row"><span class="ci-k">Last visit</span><span class="ci-v">{{ lastVisit() || 'First visit' }}</span></div>
+        </div> }
       </div>
       <div><label>Therapist</label><app-search-select [options]="tOpts()" [(value)]="f.therapist_id" placeholder="Search therapist…" /></div>
       <div><label>Service</label><select [(ngModel)]="f.service_id">
@@ -42,9 +41,9 @@
         @if (discType !== 'none') { <input type="number" min="0" [max]="discType === 'percent' ? 100 : null" [(ngModel)]="discValue" [placeholder]="discType === 'percent' ? 'e.g. 10' : 'e.g. 200'"> }</div>
         @if (discType !== 'none' && discValue) { <small>Pay ₹{{ finalPrice() | number: '1.0-2' }} (₹{{ listPrice() - finalPrice() | number: '1.0-2' }} off ₹{{ listPrice() | number: '1.0-2' }})</small> }</div>
       <div><label>Duration (min) &middot; blank = {{ editId() ? "keep" : "service default " + serviceMinutes() }}</label>
-        <input type="number" min="5" max="720" step="5" [(ngModel)]="f.duration_min" (ngModelChange)="bookHours = null"
+        <input type="number" min="5" max="720" step="5" list="dur-options" [(ngModel)]="f.duration_min" (ngModelChange)="bookHours = null"
           [placeholder]="'' + serviceMinutes()">
-        <div class="chips">@for (m of [30, 60, 90, 120]; track m) {<button type="button" [class.on]="f.duration_min === m" (click)="f.duration_min = m; bookHours = null">{{ m }} min</button>}</div></div>
+        <datalist id="dur-options">@for (m of [30, 45, 60, 90, 120]; track m) { <option [value]="m">{{ m }} min</option> }</datalist></div>
       <div><label>Notes</label><input [(ngModel)]="f.notes"></div>
       @if (!editId() && f.customer_id) {
         @if (activePlans().length) {

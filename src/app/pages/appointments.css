@@ -133,3 +133,9 @@
   .cal-toolbar>select{flex:1 1 100%;max-width:none!important;order:4}
   .cal-toolbar>button.s{min-height:38px}
 }
+
+.cust-info{display:grid;gap:0;margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;font-size:13px;line-height:1.4;overflow:hidden}
+.ci-row{display:grid;grid-template-columns:92px 1fr;gap:8px;padding:8px 12px;align-items:center}
+.ci-row+.ci-row{border-top:1px solid var(--line)}
+.ci-k{color:var(--mut);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.ci-v{color:var(--ink);font-weight:600;min-width:0;overflow-wrap:anywhere}

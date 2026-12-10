@@ -165,23 +165,18 @@ export class Appointments implements OnInit {
     const sequence = ++this.customerSearchSequence;
     try {
       const matches = await this.api.get<Customer[]>('/customers', { q: value.trim() });
-      if (sequence === this.customerSearchSequence) {
-        this.customers.set(matches);
-        // keep the box and the selection in step: pick the first match when the old choice is not in the results
-        if (value.trim() && matches.length === 1) void this.pickCustomer(matches[0].id, false);
-        else if (!matches.some((c) => c.id === this.f.customer_id)) {
-          this.f.customer_id = undefined; this.f.therapist_id = undefined; this.f.service_id = undefined;
-          this.custPlans.set([]); this.lastVisit.set(''); this.bookPlan = null; this.bookPlanId = null;
-          this.recommendedService = false;
-        }
-      }
+      if (sequence === this.customerSearchSequence) this.customers.set(matches);
     } catch (e) {
-      if (sequence === this.customerSearchSequence) {
-        this.customers.set([]);
-        this.say(errorText(e), true);
-      }
+      if (sequence === this.customerSearchSequence) { this.customers.set([]); this.say(errorText(e), true); }
     }
   }
+  /** Customers for the search box; the chosen one always stays in the list so its name shows. */
+  picked = signal<Customer | null>(null);
+  cOpts = computed(() => {
+    const all = this.customers(); const p = this.picked();
+    const list = p && !all.some((c) => c.id === p.id) ? [p, ...all] : all;
+    return list.map((c) => ({ id: c.id, label: c.name, hint: c.phone }));
+  });
 
   /** Choosing from the list fills the search box with that customer. */
   custPlans = signal<CustomerPlan[]>([]);
@@ -224,8 +219,13 @@ export class Appointments implements OnInit {
       catch (e) { this.say('Customer loaded, but membership packages could not be loaded: ' + errorText(e), true); }
     }
   }
-  async pickCustomer(id: number, fill = true, prefill?: { therapistId?: number; serviceId?: number; planId?: number }) {
-    if (!id) return;
+  async pickCustomer(id: number | null | undefined, fill = true, prefill?: { therapistId?: number; serviceId?: number; planId?: number }) {
+    if (!id) {
+      if (this.editId()) return;
+      this.f.customer_id = undefined; this.f.therapist_id = undefined; this.f.service_id = undefined; this.picked.set(null);
+      this.custPlans.set([]); this.lastVisit.set(''); this.bookPlan = null; this.bookPlanId = null; this.recommendedService = false;
+      return;
+    }
     const changed = this.f.customer_id !== id;
     if (changed && !this.editId()) {
       this.f.therapist_id = undefined; this.f.service_id = undefined; this.recommendedService = false;
@@ -233,6 +233,7 @@ export class Appointments implements OnInit {
     }
     this.f.customer_id = id;
     const c = this.customers().find((x) => x.id === id);
+    if (c) this.picked.set(c);
     if (c && fill) this.customerSearch = c.name;
     await this.loadCustPlans(id);
     if (this.f.customer_id !== id || this.editId()) return;
@@ -243,14 +244,6 @@ export class Appointments implements OnInit {
     if (prefill?.planId && this.activePlans().some((p) => p.id === prefill.planId)) this.pickBookPlan(prefill.planId);
   }
 
-  filteredCustomers(): Customer[] {
-    const all = this.customers();
-    if (this.customerSearch.trim()) return all;
-    const firstFive = all.slice(0, 5);
-    const selected = all.find((c) => c.id === this.f.customer_id);
-    return selected && !firstFive.some((c) => c.id === selected.id)
-      ? [selected, ...firstFive.slice(0, 4)] : firstFive;
-  }
   /** The chosen service's length, so the free-time buttons fit it. */
   serviceMinutes() { return this.services().find((x) => x.id === this.f.service_id)?.duration_min ?? 60; }
   /** The length the free-time buttons must fit: the override if given, else the service's. */
@@ -457,6 +450,7 @@ export class Appointments implements OnInit {
     this.slotValid = false;
     this.f = { customer_id: a.customer_id, therapist_id: a.therapist_id, service_id: a.service_id,
       start_at: a.start_at, price: null, duration_min: a.duration_min, notes: a.notes ?? null };
+    this.picked.set({ id: a.customer_id, name: a.customer ?? '', phone: a.phone ?? '' } as Customer);
     const x = a as any; this.discType = x.discount_type ?? 'none'; this.discValue = x.discount_value != null ? +x.discount_value : null;
     this.msg.set('');
     if (this.mode() !== 'edit') window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -469,7 +463,7 @@ export class Appointments implements OnInit {
     this.custPlans.set([]); this.lastVisit.set(''); this.bookPlan = null; this.bookPlanId = null; this.bookHours = null; this.sellPkg = null;
     this.recommendedService = false;
     this.discType = 'none'; this.discValue = null;
-    this.customerSearch = '';
+    this.customerSearch = ''; this.picked.set(null);
   }
 
   async setStatus(a: Appointment, status: Status, el?: HTMLSelectElement) {

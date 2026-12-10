@@ -1,10 +1,11 @@
 import { DtPipe, fmtDt } from '../shared/dt.pipe';
 import { WA_PICKER, Wa, WaPickerId } from '../shared/wa';
-import { CalMove, CalendarGrid, CalShift, findConflicts, minutesOf, toIso } from '../shared/calendar-grid';
+import { CalBook, CalMove, CalendarGrid, CalShift, findConflicts, minutesOf, toIso } from '../shared/calendar-grid';
 import { Toast } from '../shared/toast';
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { DayBoard } from '../shared/day-board';
 import { DurationPipe } from '../shared/duration.pipe';
 import { SearchSelect, therapistOptions } from '../shared/search-select';
@@ -16,12 +17,43 @@ import { today } from '../core/util';
 
 import { Confirm } from '../shared/confirm';
 import { Done } from '../shared/done-dialog';
+/** Which page of the Appointments menu this route shows. */
+export type ApptMode = 'calendar' | 'new' | 'list' | 'edit';
+export type ListRange = 'today' | 'week' | 'next7' | 'last7' | 'last30' | 'month';
+export const LIST_RANGES: { id: ListRange; label: string }[] = [
+  { id: 'today', label: 'Today' }, { id: 'week', label: 'This week' }, { id: 'next7', label: 'Next 7 days' },
+  { id: 'last7', label: 'Last 7 days' }, { id: 'last30', label: 'Last 30 days' }, { id: 'month', label: 'This month' }];
+/** The [from, to] dates (inclusive) of a list preset, counted from `base` (YYYY-MM-DD). */
+export function listRangeDates(range: ListRange, base: string): [string, string] {
+  const d = new Date(base + 'T12:00:00');
+  const iso = (x: Date) => x.toISOString().slice(0, 10);
+  const add = (n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  switch (range) {
+    case 'today': return [base, base];
+    case 'week': { const off = (d.getDay() + 6) % 7; return [iso(add(-off)), iso(add(6 - off))]; }
+    case 'next7': return [base, iso(add(6))];
+    case 'last7': return [iso(add(-6)), base];
+    case 'last30': return [iso(add(-29)), base];
+    case 'month': { const a = new Date(d.getFullYear(), d.getMonth(), 1, 12), b = new Date(d.getFullYear(), d.getMonth() + 1, 0, 12); return [iso(a), iso(b)]; }
+  }
+}
 @Component({
-  selector: 'app-appointments', imports: [DtPipe, DayBoard, CalendarGrid, DurationPipe, SearchSelect, FormsModule, DecimalPipe, WhenPicker],
+  selector: 'app-appointments', imports: [DtPipe, DayBoard, CalendarGrid, DurationPipe, SearchSelect, FormsModule, DecimalPipe, WhenPicker, RouterLink, RouterLinkActive],
   styleUrl: './appointments.css',
   templateUrl: './appointments.html',
 })
 export class Appointments implements OnInit {
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  mode = signal<ApptMode>((inject(ActivatedRoute).snapshot.data['mode'] as ApptMode) ?? 'calendar');
+  listRanges = LIST_RANGES;
+  listRange = signal<ListRange>('week');
+  /** The appointment shown on the edit page. */
+  current = signal<Appointment | null>(null);
+  notFound = signal(false);
+  title = computed(() => ({ calendar: 'Calendar', new: 'Book appointment', list: 'All appointments', edit: this.current() ? 'Appointment #' + this.current()!.id : 'Appointment' } as Record<ApptMode, string>)[this.mode()]);
+  canEdit = computed(() => this.mode() !== 'edit' || this.current()?.status === 'booked');
+
   private confirm = inject(Confirm);
   private done = inject(Done);
   private toast = inject(Toast);
@@ -98,6 +130,10 @@ export class Appointments implements OnInit {
     this.api.get<ShiftAssignment[]>('/shift-assignments').then((x) => this.shifts.set(x ?? [])).catch(() => this.shifts.set([]));
     this.therapists.set(t.filter((x) => x.is_active)); this.services.set(s.filter((x) => x.is_active));
     const q = new URLSearchParams(location.search);
+    if (this.mode() === 'calendar') this.dayView.set(window.innerWidth >= 900 ? 'grid' : 'list');
+    if (this.mode() === 'list') { this.calendarMode.set('day'); this.dayView.set('list'); }
+    const at = q.get('at');
+    if (this.mode() === 'new' && at && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(at)) { this.f.start_at = at; this.day.set(at.slice(0, 10)); }
     if (q.get('past') === '1') { this.pastEntry = true; this.pastDone = true; }
     const therapistId = Number(q.get('therapist')) || undefined;
     const serviceId = Number(q.get('service')) || undefined;
@@ -114,6 +150,7 @@ export class Appointments implements OnInit {
     const requestedDate = q.get('date');
     if (requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate)) this.day.set(requestedDate);
     await this.load();
+    if (this.mode() === 'edit' && this.current() && this.current()!.status === 'booked') this.edit(this.current()!);
     const completeId = Number(q.get('complete'));
     if (completeId) {
       const target = this.rows().find((a) => a.id === completeId && a.status === 'booked');
@@ -225,10 +262,13 @@ export class Appointments implements OnInit {
   }
 
   async load() {
+    if (this.mode() === 'new') return;
+    if (this.mode() === 'edit') { await this.loadCurrent(); return; }
     const [from, to] = this.viewRange();
     this.rows.set(await this.api.get<Appointment[]>('/appointments', {
       from, to, therapist_id: this.therapistFilter ?? undefined,
     }));
+    if (this.mode() === 'list') return;
     // Use the payment ledger, filtered to appointment transactions only. The
     // appointment paid_amount field combines methods and cannot identify cash.
     try {
@@ -239,7 +279,17 @@ export class Appointments implements OnInit {
     }
   }
 
+  /** Edit page: the one appointment, by number, whatever its date. */
+  private async loadCurrent() {
+    const id = Number(this.route.snapshot.paramMap.get('id'));
+    const found = id ? (await this.api.get<Appointment[]>('/appointments', { id }))[0] : undefined;
+    this.current.set(found ?? null); this.notFound.set(!found);
+    this.rows.set(found ? [found] : []);
+  }
+  async setListRange(r: ListRange) { this.listRange.set(r); await this.load(); }
+
   private viewRange(): [string,string] {
+    if (this.mode() === 'list') return listRangeDates(this.listRange(), today());
     const d = new Date(this.day() + 'T12:00:00');
     if (this.calendarMode() === 'day') return [this.day(), this.day()];
     if (this.calendarMode() === 'week') {
@@ -394,9 +444,10 @@ export class Appointments implements OnInit {
       const memberText = membership && !d ? ' Membership assigned.' : '';
       const paymentText = payment ? ` ${payment.receipt_number} collected; ₹${payment.balance_due.toFixed(2)} due.` : '';
       this.say(statusText + planText + memberText + paymentText);
-      this.pastDone = true; this.payNow = 'cash'; this.payAmount = null;
+      this.pastDone = this.pastEntry; this.payNow = 'cash'; this.payAmount = null;
       this.day.set(this.f.start_at.slice(0, 10));
       this.cancelEdit(); await this.load();
+      if (id && this.mode() === 'edit') { this.toast.ok('Appointment saved'); void this.router.navigate(['/appointments', 'list']); }
     } catch (e) { this.say(errorText(e), true); }
     finally { this.savingBooking.set(false); }
   }
@@ -408,7 +459,7 @@ export class Appointments implements OnInit {
       start_at: a.start_at, price: null, duration_min: a.duration_min, notes: a.notes ?? null };
     const x = a as any; this.discType = x.discount_type ?? 'none'; this.discValue = x.discount_value != null ? +x.discount_value : null;
     this.msg.set('');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (this.mode() !== 'edit') window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   cancelEdit() {
@@ -461,11 +512,15 @@ export class Appointments implements OnInit {
   shifts = signal<CalShift[]>([]);
   weekDates = computed(() => this.calendarDays());
   openFromBoard(id: number) {
-    const appointment = this.rows().find((item) => item.id === id);
-    if (!appointment) return;
-    this.dayView.set('list');
-    this.edit(appointment);
+    void this.router.navigate(['/appointments', id]);
   }
+  goEdit(a: Appointment) { void this.router.navigate(['/appointments', a.id]); }
+  /** Calendar: a click on an empty time opens Book with that therapist and time. */
+  bookAt(e: CalBook) {
+    void this.router.navigate(['/appointments', 'new'], { queryParams: { at: e.start_at, ...(e.therapist_id ? { therapist: e.therapist_id } : {}) } });
+  }
+  /** Back from the edit page to where the person came from, else the list. */
+  back() { if (history.length > 1) history.back(); else void this.router.navigate(['/appointments', 'list']); }
 
   /** Reschedule (drag-and-drop or the dialog): same PUT as editing a booking, only therapist and start change. */
   reschedDlg = signal<{ a: Appointment; date: string; time: string; therapist_id: number } | null>(null);
@@ -579,7 +634,7 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
 
   deductHours: number | null = null;
   hoursNeeded(a: Appointment) { return Math.round((Number(a.duration_min) / 60) * 100) / 100; }
-  pastEntry = false; pastDone = true; payNow = 'cash'; payAmount: number | null = null;
+  pastEntry = false; pastDone = false; payNow = 'cash'; payAmount: number | null = null;
   discType: 'none' | 'amount' | 'percent' = 'none'; discValue: number | null = null;
   listPrice() { const v = this.f.price; return v !== null && String(v) !== '' ? Number(v) : Number(this.services().find((x) => x.id === this.f.service_id)?.price ?? 0); }
   finalPrice() {

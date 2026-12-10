@@ -1,6 +1,8 @@
 import { startTableEnhancer } from '../shared/table-enhance';
 import { Component, ElementRef, HostListener, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter } from 'rxjs';
 import { Api } from '../core/api';
 import { Auth } from '../core/auth';
 import { Spa } from '../core/models';
@@ -77,6 +79,17 @@ import { BottomNav } from '../shared/bottom-nav';
       font-size:14px;transition:background .15s,color .15s,transform .15s}
     aside a:hover{background:var(--bg);transform:translateX(2px)}
     aside a.on{background:var(--acc-soft);color:var(--acc);font-weight:600}
+    .nav-parent{width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;border:0;border-radius:9px;background:transparent;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+    .nav-parent span{flex:1}
+    .nav-parent:hover{background:var(--bg)}
+    .nav-parent.here{color:var(--acc);font-weight:700}
+    .nav-parent i{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;font-style:normal;border-radius:9px;background:var(--bg);color:var(--mut);font-size:14px}
+    .nav-parent.here i{background:var(--acc-soft);color:var(--acc)}
+    .nav-parent .chev{font-size:15px;color:var(--mut);transition:transform .15s}
+    .nav-group.open .nav-parent .chev{transform:rotate(180deg)}
+    .nav-sub{display:grid;gap:2px;margin:2px 0 4px 18px;padding-left:8px;border-left:2px solid var(--line)}
+    .nav-sub a{font-size:13.5px;padding:6px 10px}
+    .nav-sub a i{width:26px;height:26px;flex-basis:26px;font-size:13px}
     aside a i,.side-footer button i{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;font-style:normal;
       border-radius:9px;background:var(--bg);color:var(--mut);font-size:16px;transition:background .15s,color .15s}
     aside a.on i{background:var(--card);color:var(--acc)}
@@ -97,7 +110,9 @@ import { BottomNav } from '../shared/bottom-nav';
       .scrim{display:block;position:fixed;inset:0;z-index:25;background:rgba(10,17,26,.45)}
       main{padding:16px 16px calc(84px + env(safe-area-inset-bottom))}
     }
-    @media(max-width:620px){.me span,.brand small,.search-btn kbd,.search-btn .lbl{display:none}}`],
+    @media(max-width:620px){.me span,.brand small,.search-btn kbd,.search-btn .lbl,.tour-launch{display:none}
+      .top{gap:6px;padding-inline:8px}.brand{min-width:0;flex:1 1 auto;font-size:16px}.brand span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .sp{display:none}}`],
   template: `
   <header>
     <div class="top">
@@ -125,7 +140,16 @@ import { BottomNav } from '../shared/bottom-nav';
     @if (auth.isSuper()) { <p class="grp">Owner</p><a routerLink="/spas" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="businesses" /></i>Businesses</a> }
     @if (auth.hasSpa()) {
       <p class="grp">Daily</p>
-      <a routerLink="/dashboard" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)" data-tour="dashboard"><i><app-icon name="dashboard" /></i>Dashboard</a><a routerLink="/appointments" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)" data-tour="appointments"><i><app-icon name="calendar" /></i>Appointments</a><a routerLink="/onboarding" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="userplus" /></i>New customer</a><a routerLink="/pos" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="cart" /></i>POS checkout</a><a routerLink="/payments" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="rupee" /></i>Payments</a>
+      <a routerLink="/dashboard" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)" data-tour="dashboard"><i><app-icon name="dashboard" /></i>Dashboard</a><div class="nav-group" [class.open]="apptOpen()">
+        <button type="button" class="nav-parent" [class.here]="onAppointments()" [attr.aria-expanded]="apptOpen()" aria-controls="appt-sub" (click)="toggleAppt()" data-tour="appointments"><i><app-icon name="calendar" /></i><span>Appointments</span><app-icon class="chev" name="chevron" /></button>
+        @if (apptOpen()) {
+          <div id="appt-sub" class="nav-sub" role="group" aria-label="Appointments">
+            <a routerLink="/appointments/calendar" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="calendar" /></i>Calendar</a>
+            <a routerLink="/appointments/new" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="plus" /></i>Book appointment</a>
+            <a routerLink="/appointments/list" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="list" /></i>All appointments</a>
+          </div>
+        }
+      </div><a routerLink="/onboarding" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="userplus" /></i>New customer</a><a routerLink="/pos" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="cart" /></i>POS checkout</a><a routerLink="/payments" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="rupee" /></i>Payments</a>
       <p class="grp">Customers</p>
       <a routerLink="/customers" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="user" /></i>Customers</a>
       @if (auth.isAdmin()) { <a routerLink="/dues" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="wallet" /></i>Outstanding dues</a> }
@@ -189,6 +213,15 @@ export class Shell implements OnInit {
   auth = inject(Auth); private api = inject(Api); private router = inject(Router);
   spas = signal<Spa[]>([]);
   menu = signal(false);
+  private url = signal(this.router.url);
+  onAppointments = computed(() => this.url().startsWith('/appointments'));
+  /** Open on the Appointments pages; otherwise it remembers how the person left it. */
+  apptOpen = signal(this.router.url.startsWith('/appointments') || ((): boolean => { try { return localStorage.getItem('sd.nav.appt') === '1'; } catch { return false; } })());
+  toggleAppt() {
+    const next = !this.apptOpen();
+    this.apptOpen.set(next);
+    try { localStorage.setItem('sd.nav.appt', next ? '1' : '0'); } catch { /* private mode */ }
+  }
   private burger = viewChild<ElementRef<HTMLElement>>('burger');
   private search = viewChild.required(GlobalSearch);
   private drawerOpener: HTMLElement | null = null;
@@ -232,13 +265,17 @@ export class Shell implements OnInit {
   initial = computed(() => (this.auth.me()?.username ?? '?').charAt(0).toUpperCase());
 
   constructor() {
+    this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe((e) => {
+      this.url.set(e.urlAfterRedirects);
+      if (e.urlAfterRedirects.startsWith('/appointments')) this.apptOpen.set(true);
+    });
     this.apply();
     if (typeof matchMedia === 'function') {
       const mq = matchMedia('(max-width:900px)');
       mq.addEventListener?.('change', (e) => { this.mobile.set(e.matches); if (!e.matches) this.menu.set(false); });
     }
     // a superadmin lands on Spas until one is opened
-    effect(() => { if (this.auth.isSuper() && !this.auth.pick() && (this.router.url === '/appointments' || this.router.url === '/dashboard')) this.router.navigateByUrl('/spas'); });
+    effect(() => { if (this.auth.isSuper() && !this.auth.pick() && (this.router.url.startsWith('/appointments') || this.router.url === '/dashboard')) this.router.navigateByUrl('/spas'); });
   }
   private tourKey() { return 'sd.setup-tour.v1.' + (this.auth.spaName() ?? 'spa') + '.' + (this.auth.me()?.username ?? 'user'); }
   private clearTourTarget() { document.querySelectorAll('.tour-target').forEach((el) => el.classList.remove('tour-target')); }

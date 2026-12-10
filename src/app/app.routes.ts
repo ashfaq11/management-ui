@@ -6,10 +6,23 @@ import { adminGuard, authGuard, spaGuard, superGuard } from './core/http';
 /** Role-aware landing page: admins see the dashboard, front-desk/therapist staff land on appointments. */
 export const homePath = (role: string | undefined) => (role === 'admin' || role === 'superadmin' ? '/dashboard' : '/appointments');
 export const homeGuard: CanActivateFn = async () => {
+  // inject() only works before the first await, so take everything needed up front.
   const auth = inject(Auth);
+  const router = inject(Router);
   await auth.restore();
-  return inject(Router).parseUrl(homePath(auth.me()?.role));
+  return router.parseUrl(homePath(auth.me()?.role));
 };
+
+/** Query keys the old single appointments page understood for booking; they now belong to the Book page. */
+export const BOOKING_QUERY_KEYS = ['customer', 'therapist', 'service', 'plan', 'past', 'at'];
+/** /appointments goes to the Calendar, or to Book when an old link carries booking parameters (query is kept). */
+export const appointmentsIndexGuard: CanActivateFn = (_route, state) => {
+  const router = inject(Router);
+  const q = router.parseUrl(state.url).queryParams;
+  const booking = BOOKING_QUERY_KEYS.some((k) => q[k] !== undefined);
+  return router.createUrlTree(['/appointments', booking ? 'new' : 'calendar'], { queryParams: q });
+};
+const loadAppointments = () => import('./pages/appointments').then((m) => m.Appointments);
 
 export const routes: Routes = [
   { path: 'legal', loadComponent: () => import('./pages/legal').then((m) => m.Legal) },
@@ -25,7 +38,13 @@ export const routes: Routes = [
       { path: 'payments', canActivate: [spaGuard], loadComponent: () => import('./pages/payments').then((m) => m.Payments) },
       { path: 'pos', canActivate: [spaGuard], loadComponent: () => import('./pages/pos').then((m) => m.Pos) },
       { path: 'products', canActivate: [spaGuard, adminGuard], loadComponent: () => import('./pages/product-catalogue').then((m) => m.ProductCatalogue) },
-      { path: 'appointments', canActivate: [spaGuard], loadComponent: () => import('./pages/appointments').then((m) => m.Appointments) },
+      { path: 'appointments', canActivate: [spaGuard], children: [
+        { path: '', pathMatch: 'full', canActivate: [appointmentsIndexGuard], children: [] },
+        { path: 'calendar', data: { mode: 'calendar' }, loadComponent: loadAppointments },
+        { path: 'new', data: { mode: 'new' }, loadComponent: loadAppointments },
+        { path: 'list', data: { mode: 'list' }, loadComponent: loadAppointments },
+        { path: ':id', data: { mode: 'edit' }, loadComponent: loadAppointments },
+      ] },
       { path: 'onboarding', canActivate: [spaGuard], loadComponent: () => import('./pages/onboarding').then((m) => m.Onboarding) },
       { path: 'customers', canActivate: [spaGuard], loadComponent: () => import('./pages/customers').then((m) => m.Customers) },
       { path: 'account', loadComponent: () => import('./pages/account').then((m) => m.Account) },

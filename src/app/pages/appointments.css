@@ -66,3 +66,70 @@
     .rs-preview{margin:4px 0 8px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);white-space:pre-wrap;font-size:14px}
     .rs-acts{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:14px}
     .rs-acts a.p{display:inline-block;padding:10px 16px;border-radius:10px;background:var(--acc);color:#fff;text-decoration:none;font-weight:600}
+
+/* Appointments submenu pages: header, section tabs (phones), edit layout, list filters */
+.crumb{margin:0 0 4px;font-size:12px;color:var(--mut)}
+.page-head h1{margin:0}
+.head-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn-link{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 16px;border-radius:10px;background:var(--acc);
+  color:var(--on-acc,#fff);font-weight:700;font-size:14px;text-decoration:none;box-shadow:0 2px 8px color-mix(in srgb,var(--acc) 28%,transparent)}
+.btn-link:hover{background:var(--acc-2)}
+.btn-link.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.btn-link.ghost:hover{border-color:var(--acc);color:var(--acc)}
+.sub-tabs{display:none;gap:6px;overflow-x:auto;margin:0 0 12px;padding:2px;scrollbar-width:none}
+.sub-tabs::-webkit-scrollbar{display:none}
+.sub-tabs a{flex:0 0 auto;min-height:40px;display:inline-flex;align-items:center;padding:0 14px;border-radius:99px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink);font-size:13.5px;font-weight:600;text-decoration:none;white-space:nowrap}
+.sub-tabs a.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#fff)}
+.edit-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,360px);gap:16px;align-items:start}
+.edit-layout.single{grid-template-columns:minmax(0,980px)}
+.edit-main,.edit-side{min-width:0;margin-bottom:0}
+.edit-side{position:sticky;top:76px}
+.edit-side h2{margin:0 0 8px}
+.bare{border:0;margin:0;padding:0;min-width:0}
+.after-save{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.side-status{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+.st{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;text-transform:capitalize;background:var(--acc-soft);color:var(--acc)}
+.st-completed{background:var(--ok-soft);color:var(--ok)}.st-no_show{background:var(--gold-soft);color:var(--gold)}.st-cancelled{background:var(--bad-soft);color:var(--bad)}
+.side-facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;margin:0 0 12px;font-size:14px}
+.side-facts dt{color:var(--mut)}.side-facts dd{margin:0;overflow-wrap:anywhere}.side-facts dd small{display:block;color:var(--mut)}
+.side-money{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.side-money span{display:block;padding:8px 10px;border-radius:10px;background:var(--bg);font-size:12px;color:var(--mut)}
+.side-money b{display:block;margin-top:2px;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}
+.side-status-row{margin:0 0 12px}.side-status-row label{margin-top:0}
+.side-actions{display:flex;flex-wrap:wrap;gap:8px}
+.side-actions .p{margin-top:0}
+.side-actions .link-btn{display:inline-flex;align-items:center;text-decoration:none;min-height:36px;padding:6px 12px;border:1px solid var(--line);border-radius:9px;color:var(--ink);background:var(--card)}
+.cust-link{color:var(--ink);font-weight:600;text-decoration:none}.cust-link:hover{color:var(--acc);text-decoration:underline}
+.list-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.list-toolbar .fld{display:block;margin:0;min-width:140px}.list-toolbar .fld.grow{flex:1 1 220px}
+.list-toolbar .fld span{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:0 0 4px}
+.list-toolbar .filter-count{margin-left:auto;align-self:center}
+@media(max-width:1000px){.edit-layout{grid-template-columns:minmax(0,1fr)}.edit-side{position:static;order:-1}}
+@media(max-width:900px){.sub-tabs{display:flex}}
+@media(max-width:700px){
+  .page-head{align-items:flex-start}.page-head h1{font-size:22px}
+  .head-actions{width:100%}.head-actions .btn-link{flex:1}
+  .list-toolbar .fld{flex:1 1 calc(50% - 10px);min-width:0}.list-toolbar .fld.grow{flex:1 1 100%}
+  .list-toolbar .filter-count{margin-left:0;flex:1 1 100%}
+  .cal-toolbar{position:static}
+}
+
+.edit-layout.view-only{grid-template-columns:minmax(0,560px)}
+.edit-side .msg{margin:0 0 10px}
+.appt-metrics{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
+.appt-metric{padding:9px 12px}
+.appt-metric strong{font-size:19px}
+.appointments-table table{min-width:1080px}
+.appointments-table td,.appointments-table th{white-space:nowrap}
+.appointments-table td:nth-child(2){white-space:normal;min-width:130px}
+@media(max-width:700px){
+  .appt-metric strong{font-size:17px}.appt-metric small{font-size:10.5px}
+  .cal-toolbar>.mode-switch{flex:1 1 100%}
+  .cal-toolbar>.mode-switch button{flex:1;min-height:38px}
+  .cal-toolbar>strong{flex:1;text-align:center;font-size:14px}
+  .cal-toolbar>.spacer{display:none}
+  .cal-toolbar>.appt-filters{flex:1 1 100%;order:3}
+  .cal-toolbar>select{flex:1 1 100%;max-width:none!important;order:4}
+  .cal-toolbar>button.s{min-height:38px}
+}

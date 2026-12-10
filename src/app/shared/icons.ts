@@ -26,6 +26,9 @@ export const ICONS: Record<string, string[]> = {
   menu: ['M4 6h16M4 12h16M4 18h16'],
   more: ['M5 12h.01M12 12h.01M19 12h.01'],
   tag: ['M3 12V3h9l9 9-9 9z', 'M7.5 7.5h.01'],
+  chevron: ['M6 9l6 6 6-6'],
+  plus: ['M12 5v14', 'M5 12h14'],
+  list: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
 };
 
 @Component({

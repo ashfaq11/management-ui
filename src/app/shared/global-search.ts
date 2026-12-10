@@ -17,7 +17,7 @@ export function matchAppointments(list: Appointment[], term: string, limit = 5):
   if (!q) return [];
   return list.filter((a) => has(q, a.id, a.customer, a.phone, a.service, a.therapist, a.start_at)).slice(0, limit).map((a) => ({
     group: 'Appointments' as const, id: 'a' + a.id, title: `${a.customer ?? 'Customer'} · ${a.service ?? ''}`.trim(),
-    sub: `${a.start_at.replace('T', ' ').slice(0, 16)} · ${a.therapist ?? ''} · ${a.status}`, url: '/appointments', query: { customer: a.customer_id },
+    sub: `${a.start_at.replace('T', ' ').slice(0, 16)} · ${a.therapist ?? ''} · ${a.status}`, url: `/appointments/${a.id}`,
   }));
 }
 export function matchPayments(list: Payment[], term: string, limit = 5): SearchHit[] {

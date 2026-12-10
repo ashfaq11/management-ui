@@ -1,5 +1,24 @@
 
-  <div class="card"><h2>{{ editId() ? "Edit appointment #" + editId() : "Book appointment" }}</h2>
+  <nav class="sub-tabs" aria-label="Appointments sections">
+    <a routerLink="/appointments/calendar" routerLinkActive="on" ariaCurrentWhenActive="page">Calendar</a>
+    <a routerLink="/appointments/new" routerLinkActive="on" ariaCurrentWhenActive="page">Book</a>
+    <a routerLink="/appointments/list" routerLinkActive="on" ariaCurrentWhenActive="page">All appointments</a>
+  </nav>
+  <div class="page-head">
+    <div><p class="crumb">Appointments <span aria-hidden="true">›</span> {{ mode() === 'edit' ? 'Edit' : title() }}</p><h1>{{ title() }}</h1></div>
+    <div class="head-actions">
+      @if (mode() === 'calendar' || mode() === 'list') { <a class="btn-link" routerLink="/appointments/new">+ Book appointment</a> }
+      @if (mode() === 'edit') { <button class="s" type="button" (click)="back()">&lsaquo; Back</button> }
+      @if (mode() === 'new') { <a class="btn-link ghost" routerLink="/appointments/calendar">View calendar</a> }
+    </div>
+  </div>
+  @if (mode() === 'new' || mode() === 'edit') {
+  <div class="edit-layout" [class.single]="mode() === 'new'" [class.view-only]="mode() === 'edit' && !canEdit()">
+  @if (mode() === 'edit' && notFound()) { <div class="card"><p>This appointment was not found. It may belong to another business or have been removed.</p><a class="btn-link" routerLink="/appointments/list">Back to all appointments</a></div> }
+  @else {
+  @if (mode() === 'new' || canEdit()) {
+  <div class="card edit-main"><h2>Details</h2>
+    <fieldset class="bare" [disabled]="!canEdit()">
     <div class="grid">
       <div><label>Search customer</label><input name="customerSearch" [ngModel]="customerSearch" (ngModelChange)="searchCustomers($event)" placeholder="Search by customer name or phone number">
         <select name="c" [ngModel]="f.customer_id ?? null" (ngModelChange)="pickCustomer($event)">
@@ -67,11 +86,52 @@
     }
     <app-when-picker [(value)]="f.start_at" [(selectionValid)]="slotValid"
       [therapistId]="f.therapist_id" [durationMin]="duration()" [excludeId]="editId()" [allowPast]="pastEntry" />
+    </fieldset>
+    @if (canEdit()) {
     <button class="p" style="margin-top:10px" [disabled]="!slotValid || savingBooking()" (click)="save()">{{ savingBooking() ? 'Processing…' : editId() ? "Save changes" : pastDone ? (payNow ? "Save, complete & collect" : "Save as completed") : "Book" }}</button>
-    @if (editId()) { <button class="s" style="margin-left:8px" (click)="cancelEdit()">Cancel</button> }
+    }
+    @if (editId() || mode() === 'edit') { <button class="s" style="margin-left:8px" (click)="mode() === 'edit' ? back() : cancelEdit()">Cancel</button> }
     @if (msg()) { <div class="msg" [class.err]="isErr()">{{ msg() }}</div> }
     @if (receipt()) { <a [href]="receipt()" target="_blank" rel="noopener"><button class="s">Send WhatsApp receipt</button></a> }
+    @if (mode() === 'new' && msg() && !isErr()) {
+      <div class="after-save"><a class="btn-link" routerLink="/appointments/calendar" [queryParams]="{ date: day() }">Open in calendar</a>
+        <a class="btn-link ghost" routerLink="/appointments/list">All appointments</a></div>
+    }
   </div>
+  }
+  @if (mode() === 'edit' && current(); as a) {
+  <aside class="card edit-side" aria-label="Appointment summary and actions">
+    <h2>Appointment #{{ a.id }}</h2>
+    @if (a.status !== 'booked') { <p class="msg">Only booked appointments can be edited. Change the status or collect payment from here.</p> }
+    <p class="side-status"><span class="st st-{{ a.status }}">{{ a.status.replace('_', ' ') }}</span>
+      <span class="pay-state" [class.pay-pending]="paymentState(a)==='pending'" [class.pay-partial]="paymentState(a)==='partial'"
+        [class.pay-paid]="paymentState(a)==='paid'" [class.pay-prepaid]="paymentState(a)==='prepaid'">{{ paymentLabel(a) }}</span></p>
+    <dl class="side-facts">
+      <dt>Customer</dt><dd>{{ a.customer }}@if (a.phone) { <small>{{ a.phone }}</small> }</dd>
+      <dt>When</dt><dd>{{ a.start_at | dt }}</dd>
+      <dt>Service</dt><dd>{{ a.service }} · {{ a.duration_min | dur }}</dd>
+      <dt>Therapist</dt><dd>{{ a.therapist }}</dd>
+    </dl>
+    <div class="side-money"><span>Price <b>₹{{ a.price | number:'1.0-2' }}</b></span><span>Paid <b>₹{{ a.paid_amount || 0 | number:'1.0-2' }}</b></span><span>Due <b>₹{{ a.balance_due || 0 | number:'1.0-2' }}</b></span></div>
+    <div class="side-status-row"><label for="edit-status">Status</label>
+      <select id="edit-status" #editStatus [ngModel]="a.status" (ngModelChange)="setStatus(a, $event, editStatus)">
+        @for (s of statuses; track s) { <option [value]="s">{{ s.replace('_', ' ') }}</option> }
+      </select></div>
+    <div class="side-actions">
+      @if ((a.balance_due ?? 0) > 0 && (a.status === 'booked' || a.status === 'completed')) { <button class="p" type="button" (click)="startPayment(a)">Collect ₹{{ a.balance_due | number:'1.0-2' }}</button> }
+      @if (a.status === 'booked') { <button class="s" type="button" (click)="markNoShow(a)">No-show</button> }
+      @if (a.status === 'booked' && !a.paid_amount && a.payment_status !== 'prepaid') { <button class="s" type="button" (click)="usePlan(a)">Use membership</button> }
+      @if (a.status === 'booked' && a.payment_status === 'prepaid') { <button class="s" type="button" (click)="usePlan(a)">Change membership</button><button class="s" type="button" (click)="dropPlan(a)">Remove membership</button> }
+      @if (a.phone) { <button class="s" type="button" (click)="openWaPicker(a)">WhatsApp…</button> }
+      @if (a.status === 'completed' && (a.paid_amount ?? 0) > 0) { <button class="s" type="button" (click)="receiptPdf(a)">Receipt PDF</button> }
+      @if (a.status === 'completed' && a.phone) { <a class="s link-btn" [href]="thanks(a)" target="_blank" rel="noopener">Thank you</a> }
+      @if (auth.isAdmin()) { <a class="s link-btn" [href]="'/audit?ref=appointment:' + a.id">Change history</a> }
+    </div>
+  </aside>
+  }
+  }
+  </div>
+  }
   @if (pendingCompletion(); as pending) {
     <div class="card">
       <h2>{{ planOnly() ? 'Pay from membership' : 'Complete appointment' }} #{{ pending.id }}</h2>
@@ -175,7 +235,9 @@
       @if (paymentError()) { <div class="msg err">{{ paymentError() }}</div> }
     </div>
   }
+  @if (mode() === 'calendar' || mode() === 'list') {
   <div class="card">
+    @if (mode() === 'calendar') {
     <div class="appt-metrics" aria-label="Appointment summary">
       <div class="appt-metric"><small>Appointments</small><strong>{{ appointmentSummary().total }}</strong></div>
       <div class="appt-metric"><small>Booked</small><strong>{{ appointmentSummary().booked }}</strong></div>
@@ -190,6 +252,8 @@
         @else { <strong>—</strong><small>Payment data unavailable</small> }
       </div>
     </div>
+    }
+    @if (mode() === 'calendar') {
     <div class="cal-toolbar">
       <div class="mode-switch">
         <button type="button" [class.active]="calendarMode() === 'day'" (click)="setMode('day')">Day</button>
@@ -225,6 +289,29 @@
         @for (t of therapists(); track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }
       </select>
     </div>
+    }
+    @if (mode() === 'list') {
+    <div class="cal-toolbar list-toolbar">
+      <label class="fld"><span>Period</span>
+        <select [ngModel]="listRange()" (ngModelChange)="setListRange($event)">
+          @for (r of listRanges; track r.id) { <option [value]="r.id">{{ r.label }}</option> }
+        </select></label>
+      <label class="fld grow"><span>Search</span>
+        <input type="search" placeholder="Customer, phone, service or ID…" [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)"></label>
+      <label class="fld"><span>Status</span>
+        <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+          <option value="all">All statuses</option>
+          @for (s of statuses; track s) { <option [value]="s">{{ s.replace('_', ' ') }}</option> }
+        </select></label>
+      <label class="fld"><span>Therapist</span>
+        <select [(ngModel)]="therapistFilter" (ngModelChange)="load()">
+          <option [ngValue]="null">All therapists</option>
+          @for (t of therapists(); track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }
+        </select></label>
+      @if (searchTerm() || statusFilter() !== 'all') { <button class="s" type="button" (click)="clearFilters()">Clear</button> }
+      <span class="filter-count">{{ visibleRows().length }} of {{ rows().length }}</span>
+    </div>
+    }
     @if (calendarMode() === 'month') {
       <div class="cal-grid">
         @for (w of ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']; track w) { <div class="cal-date" style="color:var(--mut);padding:4px">{{ w }}</div> }
@@ -241,7 +328,7 @@
       </div>
     } @else if (calendarMode() === 'week' && weekGrid()) {
       <app-calendar-grid mode="week" [dates]="weekDates()" [appointments]="$any(visibleRows())" [therapists]="therapists()" [shifts]="shifts()"
-        [todayStr]="todayStr()" (pick)="openFromBoard($event)" (reschedule)="openReschedule($event)" (move)="moveAppointment($event)" />
+        [todayStr]="todayStr()" (pick)="openFromBoard($event)" (reschedule)="openReschedule($event)" (move)="moveAppointment($event)" (book)="bookAt($event)" />
     } @else if (calendarMode() === 'week') {
       <div class="cal-week">
         @for (d of calendarDays(); track d) {
@@ -249,21 +336,21 @@
             <h4><button class="link" (click)="selectDay(d)">{{ weekday(d) }} · {{ dayNumber(d) }}</button></h4>
             @for (a of appointmentsFor(d); track a.id) {
               <div class="cal-item" [title]="a.customer + ' / ' + a.service">{{ a.start_at | dt: 't' }} · {{ a.customer }}<small>{{ a.therapist }}</small></div>
-            } @empty { <small>No bookings · <a href="" (click)="$event.preventDefault(); scrollTop()">+ Book one</a></small> }
+            } @empty { <small>No bookings · <a routerLink="/appointments/new">+ Book one</a></small> }
           </section>
         }
       </div>
     } @else if (dayView() === 'grid') {
       <app-calendar-grid mode="day" [dates]="[day()]" [appointments]="$any(visibleRows())" [therapists]="therapists()" [shifts]="shifts()"
-        [todayStr]="todayStr()" (pick)="openFromBoard($event)" (reschedule)="openReschedule($event)" (move)="moveAppointment($event)" />
+        [todayStr]="todayStr()" (pick)="openFromBoard($event)" (reschedule)="openReschedule($event)" (move)="moveAppointment($event)" (book)="bookAt($event)" />
     } @else if (dayView() === 'board') {
       <div class="appointments-board"><app-day-board [appointments]="$any(visibleRows())" [allAppointments]="$any(rows())" [therapists]="therapists()" (pick)="openFromBoard($event)" /></div>
     } @else {
       <div class="wrap appointments-table">
         @if (visibleRows().length) {
-          <table><tr><th>Time</th><th>Customer</th><th>Therapist</th><th>Service</th><th>Duration</th><th class="num">Price</th><th class="num">Paid</th><th class="num">Due</th><th>Payment status</th><th>Appointment status</th><th>Actions</th></tr>
+          <table><tr><th>{{ mode() === 'list' ? 'When' : 'Time' }}</th><th>Customer</th><th>Therapist</th><th>Service</th><th>Duration</th><th class="num">Price</th><th class="num">Paid</th><th class="num">Due</th><th>Payment status</th><th>Appointment status</th><th>Actions</th></tr>
           @for (a of visibleRows(); track a.id) {
-            <tr [id]="'appt-' + a.id"><td [attr.data-sort]="a.start_at">{{ a.start_at | dt: 't' }}</td><td>{{ a.customer }}<br><small>{{ a.phone }}</small></td>
+            <tr [id]="'appt-' + a.id"><td [attr.data-sort]="a.start_at">{{ a.start_at | dt: (mode() === 'list' ? 'auto' : 't') }}</td><td><a class="cust-link" [routerLink]="['/appointments', a.id]">{{ a.customer }}</a><br><small>{{ a.phone }}</small></td>
               <td>{{ a.therapist }}</td><td>{{ a.service }}</td><td>{{ a.duration_min | dur }}</td><td class="num">{{ a.price | number:'1.2-2' }}@if ($any(a).discount > 0) {<br><small style="color:var(--mut)">−₹{{ +$any(a).discount }}{{ $any(a).discount_type === 'percent' ? ' (' + (+$any(a).discount_value) + '%)' : '' }}</small>}</td>
               <td class="num">{{ a.paid_amount || 0 | number:'1.2-2' }}</td><td class="num"><strong>{{ a.balance_due || 0 | number:'1.2-2' }}</strong></td>
               <td><span class="pay-state" [class.pay-pending]="paymentState(a)==='pending'"
@@ -278,7 +365,7 @@
                   @if (a.phone) { <a [href]="thanks(a)" target="_blank" rel="noopener" title="Send thank-you on WhatsApp"
                     style="display:inline-block;padding:4px 10px;border-radius:8px;background:#25d366;color:#fff;font-size:12.5px;font-weight:600;text-decoration:none;margin-right:4px">Thank you</a> }
                 }
-                @if (a.status === 'booked') { <button class="s" (click)="edit(a)">Edit</button>
+                @if (a.status === 'booked') { <button class="s" (click)="goEdit(a)">Edit</button>
                   <button class="s" type="button" title="Mark as no-show" (click)="markNoShow(a)">No-show</button>
                   @if (!a.paid_amount && a.payment_status !== 'prepaid') { <button class="s" (click)="usePlan(a)">Use membership</button> }
                   @if (a.payment_status === 'prepaid') { <button class="s" (click)="usePlan(a)">Change membership</button>
@@ -298,7 +385,7 @@
           <article class="mobile-appt" [id]="'mobile-appt-' + a.id">
             <div class="mobile-appt-head">
               <div style="min-width:0">
-                <div class="mobile-appt-time">{{ a.start_at | dt: 't' }}</div>
+                <div class="mobile-appt-time">{{ a.start_at | dt: (mode() === 'list' ? 'auto' : 't') }}</div>
                 <div class="mobile-appt-name">{{ a.customer }}</div>
                 <div class="mobile-appt-meta">{{ a.phone || 'No phone number' }} · {{ a.service }}</div>
                 <div class="mobile-appt-meta">{{ a.therapist }} · {{ a.duration_min | dur }}</div>
@@ -321,7 +408,7 @@
             </div>
             <div class="mobile-appt-actions">
               @if (a.status === 'booked') {
-                <button class="s" type="button" (click)="edit(a)">Edit / reschedule</button>
+                <button class="s" type="button" (click)="goEdit(a)">Edit / reschedule</button>
                 <button class="s" type="button" (click)="markNoShow(a)">No-show</button>
               }
               @if (a.phone) { <button class="s" type="button" (click)="openWaPicker(a)">WhatsApp…</button> }
@@ -355,6 +442,7 @@
     }
     <small style="display:block;margin-top:10px">Appointments are validated against each therapist's assigned shift. Payments reduce the outstanding balance; prepaid redemptions settle the appointment separately.</small>
   </div>
+  }
 @if (reschedDlg(); as d) {
   <div class="rs-scrim" (click)="closeReschedule()" (keydown.escape)="closeReschedule()">
     <form class="rs-box" role="dialog" aria-modal="true" aria-labelledby="rs-title" (click)="$event.stopPropagation()" (ngSubmit)="submitReschedule()">

@@ -8,6 +8,8 @@ export interface CalAppt {
 }
 export interface CalShift { therapist_id: number; day_of_week: number; start_time: string; end_time: string; shift_is_active: boolean; }
 export interface CalMove { id: number; therapist_id: number; start_at: string; }
+/** A click on an empty time: the column's therapist (null in the week grid) and the snapped start. */
+export interface CalBook { therapist_id: number | null; start_at: string; }
 
 export const DEFAULT_OPEN = 9 * 60;
 export const DEFAULT_CLOSE = 21 * 60;
@@ -126,7 +128,7 @@ export function buildColumns(appts: CalAppt[], dates: string[], therapists: { id
       font-weight:650;font-size:13px;background:var(--bg);border-bottom:1px solid var(--line);line-height:1.15}
     .head small{font-weight:500;color:var(--mut)}.head.today{color:var(--acc)}
     .col{position:relative;border-left:1px solid var(--line);min-width:132px}
-    .body{position:relative}
+    .body{position:relative;cursor:pointer}
     .slot{height:60px;box-sizing:border-box;border-top:1px dashed var(--line)}
     .col.over .body{background:var(--acc-soft)}
     .ghost{position:absolute;left:2px;right:2px;border:2px dashed var(--acc);border-radius:8px;background:color-mix(in srgb,var(--acc) 14%,transparent);pointer-events:none;z-index:3}
@@ -161,7 +163,7 @@ export function buildColumns(appts: CalAppt[], dates: string[], therapists: { id
     @for (c of cols(); track c.key) {
       <div class="col" [class.over]="over() === c.key">
         <div class="head" [class.today]="c.date === todayStr() && mode() === 'week'">{{ c.label }}@if (c.sub) { <small>{{ c.sub }}</small> }</div>
-        <div class="body" [style.height.px]="span()"
+        <div class="body" [style.height.px]="span()" [attr.title]="'Click an empty time to book'" (click)="onBodyClick($event, c)"
           (dragover)="onOver($event, c)" (dragleave)="over.set('')" (drop)="onDrop($event, c)">
           @for (h of hours(); track h) { <div class="slot"></div> }
           @if (ghost(); as g) { @if (g.key === c.key) { <div class="ghost" [style.top.px]="g.top" [style.height.px]="g.height"></div> } }
@@ -197,6 +199,7 @@ export class CalendarGrid {
   pick = output<number>();
   reschedule = output<number>();
   move = output<CalMove>();
+  book = output<CalBook>();
 
   over = signal('');
   ghost = signal<{ key: string; top: number; height: number } | null>(null);
@@ -217,6 +220,13 @@ export class CalendarGrid {
     const b = this.bounds();
     const start = minutesFromOffset(e.clientY - rect.top, b.open, b.close, Number(a.duration_min));
     return { a, start, therapist_id: c.therapistId ?? a.therapist_id, date: c.date, top: (start - b.open) * PX_PER_MIN };
+  }
+  onBodyClick(e: MouseEvent, c: CalCol) {
+    if ((e.target as HTMLElement).closest('.ev')) return;
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const b = this.bounds();
+    const start = minutesFromOffset(e.clientY - rect.top, b.open, b.close, 30, 30);
+    this.book.emit({ therapist_id: c.therapistId, start_at: toIso(c.date, start) });
   }
   onStart(e: DragEvent, a: CalAppt) {
     if (a.status !== 'booked') { e.preventDefault(); return; }

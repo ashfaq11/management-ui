@@ -15,6 +15,27 @@ export const WA_DEFAULTS: Record<WaKey, string> = {
   hello: 'Hi {name}, ',
 };
 
+/** Fill {placeholders}; unknown ones become empty. Pure, so it is easy to test. */
+export function renderTemplate(text: string, vars: Record<string, string | number | null | undefined>): string {
+  const v: Record<string, string | number | null | undefined> = { ...vars, business: vars['business'] ?? vars['spa'] }; // {spa} kept for messages saved earlier
+  return text.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''));
+}
+
+/** Templates offered by the appointment WhatsApp picker. Placeholders: {name} {service} {therapist} {date} {time} {when} {business}. */
+export const WA_PICKER = [
+  { id: 'confirmation', label: 'Confirmation', saved: null, text: 'Hi {name}, your {service} at {business} is confirmed for {when} with {therapist}. See you then!' },
+  { id: 'reminder', label: 'Reminder', saved: 'reminder', text: WA_DEFAULTS.reminder },
+  { id: 'thankyou', label: 'Thank-you', saved: null, text: 'Hi {name}, thank you for visiting {business}! We hope you enjoyed your {service}. See you again soon!' },
+] as const;
+export type WaPickerId = typeof WA_PICKER[number]['id'];
+
+/** Digits-only WhatsApp number: drop spaces/+/dashes and a trunk 0; a bare 10-digit number is Indian. '' when too short. */
+export function waNumber(phone: string | null | undefined): string {
+  const n = (phone ?? '').replace(/\D/g, '').replace(/^0+/, '');
+  if (n.length < 10) return '';
+  return n.length === 10 ? '91' + n : n;
+}
+
 /** The business's WhatsApp texts (Settings page), with {placeholders} filled in. */
 @Injectable({ providedIn: 'root' })
 export class Wa {
@@ -29,13 +50,21 @@ export class Wa {
   text(key: WaKey, vars: Record<string, string | number | null | undefined>) {
     this.load();
     const t = this.saved()[key] || WA_DEFAULTS[key];
-    vars = { ...vars, business: vars['business'] ?? vars['spa'] }; // {spa} kept for messages saved earlier
-    return t.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
+    return renderTemplate(t, vars);
+  }
+  /** Text of a picker template (confirmation / reminder / thank-you); the reminder honours the business's saved wording. */
+  pickerText(id: WaPickerId, vars: Record<string, string | number | null | undefined>) {
+    this.load();
+    const t = WA_PICKER.find((x) => x.id === id)!;
+    return renderTemplate((t.saved && this.saved()[t.saved]) || t.text, vars);
+  }
+  pickerLink(phone: string | null | undefined, id: WaPickerId, vars: Record<string, string | number | null | undefined>) {
+    const n = waNumber(phone);
+    return n ? `https://wa.me/${n}?text=${encodeURIComponent(this.pickerText(id, vars))}` : '';
   }
   link(phone: string | null | undefined, key: WaKey, vars: Record<string, string | number | null | undefined>) {
-    // Phones are free text: drop spaces/+/dashes and any trunk 0 ("098450 11122"); a bare 10-digit number is Indian.
-    const n = (phone ?? '').replace(/\D/g, '').replace(/^0+/, '');
-    if (n.length < 10) return '';
-    return `https://wa.me/${n.length === 10 ? '91' + n : n}?text=${encodeURIComponent(this.text(key, vars))}`;
+    const n = waNumber(phone);
+    if (!n) return '';
+    return `https://wa.me/${n}?text=${encodeURIComponent(this.text(key, vars))}`;
   }
 }

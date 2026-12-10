@@ -340,22 +340,42 @@ export class Appointments implements OnInit {
     this.collecting.set(a); this.paymentAmount=Number(a.balance_due ?? 0);
     this.paymentMethod=a.preferred_payment_method ?? 'cash';
     this.paymentReference=''; this.paymentNote=''; this.paymentError.set('');
+    const x=a as any; this.payTaxOn=!!x.tax_applied; this.payTaxRate=x.tax_applied ? +x.tax_rate : 18;
   }
+  payTaxOn=false; payTaxRate: number | null = 18;
+  /** Tax can still be added or removed while the visit is booked; the outstanding amount follows it. */
+  canChangePayTax() { const a=this.collecting(); return !!a && a.status==='booked'; }
+  payTaxAmount() { const a=this.collecting(); return a && this.payTaxOn ? Math.round(Number(a.price) * Math.max(0, Number(this.payTaxRate) || 0)) / 100 : 0; }
+  payOutstanding() {
+    const a=this.collecting(); if(!a) return 0;
+    return Math.max(0, Math.round((Number(a.balance_due ?? 0) - Number((a as any).tax_amount ?? 0) + this.payTaxAmount()) * 100) / 100);
+  }
+  payTaxChanged() {
+    const x=this.collecting() as any; if(!x) return false;
+    return this.payTaxOn !== !!x.tax_applied || (this.payTaxOn && Number(this.payTaxRate) !== Number(x.tax_rate));
+  }
+  onPayTax() { this.paymentAmount=this.payOutstanding(); }
   cancelPayment() { this.collecting.set(null); this.paymentError.set(''); }
   canSavePayment() {
     const a=this.collecting();
-    return !!a && Number(this.paymentAmount)>0 && Number(this.paymentAmount)<=Number(a.balance_due);
+    return !!a && Number(this.paymentAmount)>0 && Number(this.paymentAmount)<=this.payOutstanding();
   }
   async savePayment() {
     if (!(await this.confirm.ask('Record this payment?', '', 'Record payment', false))) return;
     const a=this.collecting(); if(!a || this.savingPayment()) return;
-    if(!(Number(this.paymentAmount)>0) || Number(this.paymentAmount)>Number(a.balance_due)) {
+    if(!(Number(this.paymentAmount)>0) || Number(this.paymentAmount)>this.payOutstanding()) {
       this.paymentError.set('Enter an amount greater than zero and no more than the outstanding balance.'); return;
     }
     this.savingPayment.set(true);
     let result: {id:number;receipt_number:string;balance_due:number};
     const paid = { amount: Number(this.paymentAmount), method: this.paymentMethod, reference: this.paymentReference.trim() };
     try {
+      if (this.payTaxChanged()) {
+        const rate=Number(this.payTaxRate);
+        if (this.payTaxOn && (!Number.isFinite(rate) || rate<0 || rate>28)) throw new Error('Tax rate must be between 0% and 28%.');
+        await this.api.put('/appointments/'+a.id, { customer_id:a.customer_id, therapist_id:a.therapist_id, service_id:a.service_id,
+          start_at:a.start_at, duration_min:a.duration_min, notes:a.notes ?? null, apply_tax:this.payTaxOn, ...(this.payTaxOn ? { tax_rate: Math.round(rate*100)/100 } : {}) });
+      }
       result=await this.api.post<{id:number;receipt_number:string;balance_due:number}>(
         '/appointments/'+a.id+'/payments',
         {amount:Number(this.paymentAmount),method:this.paymentMethod,reference:this.paymentReference.trim()||null,note:this.paymentNote.trim()||null});
@@ -404,6 +424,11 @@ export class Appointments implements OnInit {
       if (body['price'] === null || body['price'] === '') delete body['price'];
       if (this.discType !== 'none' && Number(this.discValue) > 0) { body['discount_type'] = this.discType; body['discount_value'] = Number(this.discValue); }
       else if (id || this.discType === 'none') body['discount_type'] = id ? 'none' : undefined;
+      if (this.taxOn) {
+        const rate = Number(this.taxRate);
+        if (!Number.isFinite(rate) || rate < 0 || rate > 28) throw new Error('Tax rate must be between 0% and 28%.');
+        body['apply_tax'] = true; body['tax_rate'] = Math.round(rate * 100) / 100;
+      } else if (id) body['apply_tax'] = false;
       if (!body['duration_min']) delete body['duration_min'];
       if (!body['notes']) body['notes'] = null;
       if (!id && this.sellPkg) {
@@ -468,6 +493,7 @@ export class Appointments implements OnInit {
       start_at: a.start_at, price: null, duration_min: a.duration_min, notes: a.notes ?? null };
     this.picked.set({ id: a.customer_id, name: a.customer ?? '', phone: a.phone ?? '' } as Customer);
     const x = a as any; this.discType = x.discount_type ?? 'none'; this.discValue = x.discount_value != null ? +x.discount_value : null;
+    this.taxOn = !!x.tax_applied; this.taxRate = x.tax_applied ? +x.tax_rate : 18;
     this.msg.set('');
     if (this.mode() !== 'edit') window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -478,7 +504,7 @@ export class Appointments implements OnInit {
     this.f = { customer_id: undefined, therapist_id: undefined, service_id: undefined, start_at: '', price: null, duration_min: null, notes: null };
     this.custPlans.set([]); this.lastVisit.set(''); this.bookPlan = null; this.bookPlanId = null; this.bookHours = null; this.sellPkg = null;
     this.recommendedService = false;
-    this.discType = 'none'; this.discValue = null;
+    this.discType = 'none'; this.discValue = null; this.taxOn = false; this.taxRate = 18;
     this.customerSearch = ''; this.picked.set(null);
   }
 
@@ -646,6 +672,8 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
   hoursNeeded(a: Appointment) { return Math.round((Number(a.duration_min) / 60) * 100) / 100; }
   pastEntry = false; pastDone = false; payNow = 'cash'; payAmount: number | null = null;
   discType: 'none' | 'amount' | 'percent' = 'none'; discValue: number | null = null;
+  taxOn = false; taxRate: number | null = 18;
+  taxAmount() { return this.taxOn ? Math.round(this.finalPrice() * Math.max(0, Number(this.taxRate) || 0)) / 100 : 0; }
   /** The popup after a new booking: who, what, when, what was charged and how it was paid. */
   private bookingRecap(d: { amount: number; unit: string; plan_name: string; remaining_balance: number } | null | undefined,
       payment: { id: number; receipt_number: string; balance_due: number } | null | undefined, collected: number, method: string): DoneSpec {
@@ -661,6 +689,7 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
       { k: 'Therapist', v: th?.name ?? '' },
       { k: 'When', v: when },
       { k: 'Price', v: '₹' + price.toLocaleString('en-IN', { minimumFractionDigits: 2 }) + (list > price ? ` (₹${(list - price).toLocaleString('en-IN')} off)` : '') },
+      ...(this.taxAmount() ? [{ k: `Tax (${+(Number(this.taxRate) || 0)}%)`, v: '₹' + this.taxAmount().toLocaleString('en-IN', { minimumFractionDigits: 2 }) }] : []),
     ];
     if (payment) rows.push({ k: 'Paid by', v: ({ upi: 'UPI', cash: 'Cash', card: 'Card', bank_transfer: 'Bank transfer', other: 'Other' } as Record<string, string>)[method] ?? method }, { k: 'Balance due', v: '₹' + Number(payment.balance_due).toLocaleString('en-IN', { minimumFractionDigits: 2 }) });
     const unit = (n: number) => d?.unit === 'hours' ? `${n} hrs` : '₹' + n.toLocaleString('en-IN');
@@ -724,7 +753,7 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
       short: bal > 0, due };
   }
   /** What the payment box starts with: the whole price, or just the part the membership cannot cover. */
-  payDefault() { return this.bookPlan && this.bookPreview().short ? this.bookPreview().due : this.finalPrice(); }
+  payDefault() { return Math.round(((this.bookPlan && this.bookPreview().short ? this.bookPreview().due : this.finalPrice()) + this.taxAmount()) * 100) / 100; }
   thanks(a: Appointment) {
     const x = a as any;
     const used = x.plan_name ? ` ${x.plan_unit === 'hours' ? x.plan_deducted + ' hrs' : '₹' + x.plan_deducted} used from your ${x.plan_name} membership.` : '';

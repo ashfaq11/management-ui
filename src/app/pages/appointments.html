@@ -55,6 +55,10 @@
           <select [(ngModel)]="discType"><option value="none">None</option><option value="amount">₹ off</option><option value="percent">% off</option></select>
           @if (discType !== 'none') { <input type="number" min="0" [max]="discType === 'percent' ? 100 : null" [(ngModel)]="discValue" [placeholder]="discType === 'percent' ? 'e.g. 10' : 'e.g. 200'"> }</div>
           @if (discType !== 'none' && discValue) { <small>Pay ₹{{ finalPrice() | number: '1.0-2' }} (₹{{ listPrice() - finalPrice() | number: '1.0-2' }} off)</small> }</div>
+        <div><label>Tax</label><div class="disc">
+          <label class="chk"><input type="checkbox" [(ngModel)]="taxOn"> Add tax</label>
+          @if (taxOn) { <input type="number" min="0" max="28" step="0.01" [(ngModel)]="taxRate" placeholder="e.g. 18"><span>%</span> }</div>
+          @if (taxOn) { <small>Tax ₹{{ taxAmount() | number: '1.0-2' }} · Total ₹{{ finalPrice() + taxAmount() | number: '1.0-2' }}</small> } @else { <small>Optional</small> }</div>
         <div><label>Notes</label><input [(ngModel)]="f.notes" placeholder="Optional"></div>
       </div>
     </section>
@@ -247,9 +251,14 @@
     <div class="card">
       <div class="row" style="justify-content:space-between;align-items:center"><h2>Collect payment · Appointment #{{ a.id }}</h2>
         <button class="s" (click)="cancelPayment()">Close</button></div>
-      <p>{{ a.customer }} · {{ a.service }} · Outstanding ₹{{ a.balance_due | number:'1.2-2' }}</p>
+      <p>{{ a.customer }} · {{ a.service }} · Outstanding ₹{{ payOutstanding() | number:'1.2-2' }}@if (payTaxAmount()) { <small> (incl. tax ₹{{ payTaxAmount() | number:'1.2-2' }})</small> }</p>
       <div class="collection">
-        <div><label>Amount received (INR)</label><input type="number" min="0.01" step="0.01" [max]="a.balance_due ?? 0" [(ngModel)]="paymentAmount"></div>
+        @if (canChangePayTax()) {
+        <div><label>Tax (optional)</label><div class="disc">
+          <label class="chk"><input type="checkbox" [(ngModel)]="payTaxOn" (ngModelChange)="onPayTax()"> Add tax</label>
+          @if (payTaxOn) { <input type="number" min="0" max="28" step="0.01" [(ngModel)]="payTaxRate" (ngModelChange)="onPayTax()" placeholder="e.g. 18"><span>%</span> }</div></div>
+        }
+        <div><label>Amount received (INR)</label><input type="number" min="0.01" step="0.01" [max]="payOutstanding()" [(ngModel)]="paymentAmount"></div>
         <div><label>Payment method</label><select [(ngModel)]="paymentMethod">
           <option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option>
           <option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select></div>

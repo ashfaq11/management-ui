@@ -163,8 +163,8 @@
 @media(max-width:1000px){.bk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){
   .bk-sec{padding:16px 14px}.bk-grid{grid-template-columns:minmax(0,1fr)}.bk-status{padding:14px}
-  .bk-bar{padding:10px 14px;flex-wrap:wrap;bottom:64px}.bk-sum{flex:1 1 100%;white-space:normal;font-size:12.5px}
-  .bk-actions{flex:1 1 100%}.bk-actions button{flex:1;min-height:44px}
+  .bk-bar{padding:8px 12px;bottom:64px;gap:10px}.bk-sum{flex:1 1 auto;font-size:12px}
+  .bk-actions{flex:0 0 auto}.bk-actions button{min-height:42px;padding-inline:18px}
   .cust-info>div{grid-template-columns:84px minmax(0,1fr)}
 }
 

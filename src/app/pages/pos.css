@@ -54,3 +54,4 @@
     @media(max-width:900px){.pos-grid{grid-template-columns:1fr}}
     @media(max-width:520px){.pos-card{padding:12px}.tender{grid-template-columns:1fr 1fr}.tender button{grid-column:2;justify-self:end}.cart-table{font-size:11px}.cart-table th,.cart-table td{padding:7px 3px}}
   
+.add-link{float:right;font-size:11.5px;font-weight:700;color:var(--acc);text-decoration:none}

@@ -1,5 +1,7 @@
 import { Component, effect, inject, input, model, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { Auth } from '../core/auth';
 import { Api } from '../core/api';
 import { Appointment, ShiftAssignment } from '../core/models';
 import { today } from '../core/util';
@@ -18,7 +20,7 @@ const mins = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
  * The API remains authoritative and revalidates every booking.
  */
 @Component({
-  selector: 'app-when-picker', imports: [FormsModule],
+  selector: 'app-when-picker', imports: [FormsModule, RouterLink],
   styles: [`.shift-note{display:block;color:var(--mut);font-size:12px;margin-top:5px;line-height:1.4}.shift-warn{color:#a4532a;font-weight:600}`],
   template: `
   <label>Date</label>
@@ -40,10 +42,10 @@ const mins = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
       @if (dayShift(); as sh) {
         <small class="shift-note">Assigned shift: {{ sh.shift_name }} · {{ sh.start_time.slice(0,5) }}–{{ sh.end_time.slice(0,5) }}</small>
       } @else {
-        <small class="shift-note shift-warn">No active shift is assigned on this weekday. Ask an admin to update the weekly roster.</small>
+        <small class="shift-note shift-warn">No active shift is assigned on this weekday. @if (auth.isAdmin()) { <a routerLink="/staff">Update the weekly roster</a> } @else { Ask an admin to update the weekly roster. }</small>
       }
     } @else if (shiftReady()) {
-      <small class="shift-note">No weekly roster is set. Default booking window: 09:00–21:00.</small>
+      <small class="shift-note">No weekly roster is set. Default booking window: 09:00–21:00. @if (auth.isAdmin()) { <a routerLink="/staff">Set up shifts</a> }</small>
     }
     @if (appointmentLookupFailed()) {
       <small class="shift-note shift-warn">Existing appointments could not be checked. Time selection is disabled to avoid double-booking.</small>
@@ -69,6 +71,7 @@ const mins = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
 })
 export class WhenPicker {
   private api = inject(Api);
+  protected auth = inject(Auth);
   private requestVersion = 0;
 
   /** "YYYY-MM-DDTHH:MM" */

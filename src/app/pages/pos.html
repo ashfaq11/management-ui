@@ -10,7 +10,7 @@
         <h2>Customer and appointment</h2>
         <div class="pos-fields">
           <div style="grid-column:1/-1">
-            <label for="pos-f1">Find customer</label>
+            <label for="pos-f1">Find customer <a class="add-link" routerLink="/onboarding">+ New customer</a></label>
             <input id="pos-f1" [ngModel]="customerQuery" (ngModelChange)="searchCustomers($event)" placeholder="Search by customer name or phone number">
             <select [ngModel]="customerId" (ngModelChange)="chooseCustomer($event)">
               <option [ngValue]="null">Walk-in customer</option>

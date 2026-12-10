@@ -1,3 +1,4 @@
+import { EmptyState } from '../shared/empty-state';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, errorText } from '../core/api';
@@ -10,7 +11,7 @@ interface Row { id: number; at: string; username: string | null; role: string | 
 
 import { exportTable } from '../shared/export';
 @Component({
-  selector: 'app-audit', imports: [FormsModule],
+  selector: 'app-audit', imports: [EmptyState, FormsModule],
   styles: [`.det{font-size:12px;color:var(--mut);max-width:420px;word-break:break-word}
     .act{font-weight:600}.m{font-size:10.5px;padding:1px 6px;border-radius:6px;background:var(--bg);color:var(--mut);margin-left:6px}`],
   template: `
@@ -33,7 +34,7 @@ import { exportTable } from '../shared/export';
           <td>{{ r.username || '—' }} <small style="color:var(--mut)">{{ r.role }}</small></td>
           <td><span class="act">{{ r.action }}</span>@if ($any(r).target) { <span class="m">{{ $any(r).target }}</span> }</td>
           <td class="det">{{ summary(r.details, $any(r).names) }}</td></tr>
-      } @empty { <tr><td colspan="4">Nothing recorded yet.</td></tr> }
+      } @empty { <tr><td colspan="4"><app-empty-state icon="☰" title="Nothing recorded yet" hint="Activity will appear here as your team works." /></td></tr> }
     </table></div>
     <div style="display:flex;gap:8px;align-items:center;margin-top:10px">
       <button class="s" [disabled]="page() <= 1" (click)="go(page() - 1)">Previous</button>

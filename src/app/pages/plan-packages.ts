@@ -1,3 +1,4 @@
+import { EmptyState } from '../shared/empty-state';
 import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -8,7 +9,7 @@ import { PlanPackage } from '../core/models';
 import { Confirm } from '../shared/confirm';
 import { PaginationComponent } from '../shared/pagination';
 @Component({
-  selector: 'app-plan-packages', imports: [FormsModule, DecimalPipe, PaginationComponent],
+  selector: 'app-plan-packages', imports: [EmptyState, FormsModule, DecimalPipe, PaginationComponent],
   template: `
   <div class="page-head"><div><h1>Membership Plans</h1><p>Set up membership plans once; staff assign them to customers at these prices.</p></div></div>
   <div class="card"><h2>Membership plans</h2>
@@ -19,7 +20,7 @@ import { PaginationComponent } from '../shared/pagination';
           <td class="num">₹{{ k.price | number: '1.0-2' }}</td><td>{{ k.validity_days ? k.validity_days + ' days' : 'No expiry' }}</td>
           <td><input #kc type="checkbox" [checked]="k.is_active" (change)="toggle(k, kc)"></td>
           <td><button class="s" (click)="edit(k)">Edit</button></td></tr>
-      } @empty { <tr><td colspan="6">No packages yet. Add your first one below.</td></tr> }
+      } @empty { <tr><td colspan="6"><app-empty-state icon="▣" title="No packages yet" hint="Add your first one below." /></td></tr> }
     </table></div>
     <app-pagination [total]="list().length" [page]="page()" [pageSize]="pageSize()" (pageChange)="page.set($event)" (sizeChange)="pageSize.set($event); page.set(1)" />
     <h3 style="margin-top:14px">{{ id() ? 'Edit membership plan' : 'Add membership plan' }}</h3>

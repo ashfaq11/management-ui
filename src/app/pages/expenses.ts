@@ -1,3 +1,4 @@
+import { EmptyState } from '../shared/empty-state';
 import { DtPipe } from '../shared/dt.pipe';
 import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
@@ -14,7 +15,7 @@ import { exportTable } from '../shared/export';
 import { Confirm } from '../shared/confirm';
 import { PaginationComponent } from '../shared/pagination';
 @Component({
-  selector: 'app-expenses', imports: [DtPipe, FormsModule, DecimalPipe, PaginationComponent],
+  selector: 'app-expenses', imports: [EmptyState, DtPipe, FormsModule, DecimalPipe, PaginationComponent],
   template: `
   <div class="page-head"><div><h1>Expenses</h1><p>Running costs. They reduce net profit in Reports.</p></div></div>
 
@@ -48,7 +49,7 @@ import { PaginationComponent } from '../shared/pagination';
           <td>{{ x.category }}{{ x.payment_method ? ' · ' + ({cash:'Cash',upi:'UPI',card:'Card',bank_transfer:'Bank',other:'Other'}[x.payment_method] ?? x.payment_method) : '' }}</td><td class="num">{{ x.amount | number: '1.2-2' }}</td>
           <td style="white-space:nowrap">@if (x.kind === 'one-off') {
             <button class="s" (click)="edit(x)">Edit</button> <button class="s" (click)="remove(x)">Delete</button> }</td></tr>
-      } @empty { <tr><td colspan="5">No expenses this month.</td></tr> }
+      } @empty { <tr><td colspan="5"><app-empty-state icon="₹" title="No expenses this month" hint="Add an expense above to start tracking." /></td></tr> }
     </table></div>
     <app-pagination [total]="data()?.lines?.length ?? 0" [page]="linePage()" [pageSize]="pageSize()" (pageChange)="linePage.set($event)" (sizeChange)="pageSize.set($event); linePage.set(1); regularPage.set(1)" />
   </div>
@@ -61,7 +62,7 @@ import { PaginationComponent } from '../shared/pagination';
             <td>{{ r.starts_on | dt }}</td><td>{{ (r.ends_on | dt) || 'Ongoing' }}</td>
             <td style="white-space:nowrap"><button class="s" (click)="editR(r)">Edit</button>
               @if (!r.ends_on) { <button class="s" (click)="stopR(r)">Stop</button> }</td></tr>
-        } @empty { <tr><td colspan="7">None yet.</td></tr> }
+        } @empty { <tr><td colspan="7"><app-empty-state icon="↻" title="No regular expenses yet" hint="Recurring costs such as rent can be added below." /></td></tr> }
       </table></div>
       <app-pagination [total]="data()?.regular?.length ?? 0" [page]="regularPage()" [pageSize]="pageSize()" (pageChange)="regularPage.set($event)" (sizeChange)="pageSize.set($event); linePage.set(1); regularPage.set(1)" />
       <div class="row">

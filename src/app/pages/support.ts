@@ -1,3 +1,5 @@
+import { EmptyState } from '../shared/empty-state';
+import { Skeleton } from '../shared/skeleton';
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -22,7 +24,7 @@ interface Ticket {
 @Component({
   selector: 'app-support',
   standalone: true,
-  imports: [FormsModule, DatePipe, PaginationComponent],
+  imports: [EmptyState, Skeleton, FormsModule, DatePipe, PaginationComponent],
   styles: [`
     .support-grid{display:grid;grid-template-columns:minmax(270px,.85fr) minmax(0,1.5fr);gap:16px;align-items:start}
     .ticket-list{display:grid;gap:8px;max-height:720px;overflow:auto}
@@ -74,8 +76,8 @@ interface Ticket {
           <select style="width:auto" [ngModel]="filter()" (ngModelChange)="filter.set($event); load()">
             <option value="all">All statuses</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="waiting_on_user">Waiting on user</option><option value="resolved">Resolved</option><option value="closed">Closed</option>
           </select></div>
-        @if (loading()) { <p class="empty">Loading tickets…</p> }
-        @else if (!tickets().length) { <div class="empty">No support tickets {{ auth.isSuper() ? 'have been raised' : 'yet' }}.</div> }
+        @if (loading()) { <app-skeleton [rows]="4" [height]="52" /> }
+        @else if (!tickets().length) { <app-empty-state icon="✉" [title]="'No support tickets ' + (auth.isSuper() ? 'raised' : 'yet')" hint="Tickets will show up here once raised." /> }
         @else {
           <div class="ticket-list">
             @for (t of pageTickets(); track t.id) {

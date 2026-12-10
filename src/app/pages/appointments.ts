@@ -657,6 +657,11 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
       subtitle: payment ? 'Payment ' + payment.receipt_number : undefined,
       ...(payment ? { amount: collected, amountLabel: 'received' } : {}),
       rows,
+      ...(completed && this.picked()?.phone ? { link: { label: 'Send WhatsApp receipt', href: this.waT.link(this.picked()!.phone, 'receipt', {
+        name: this.picked()!.name, service: svc?.name ?? '', spa: this.auth.spaName() ?? 'us',
+        used: d ? ` ${d.unit === 'hours' ? d.amount + ' hrs' : '₹' + d.amount} used from your membership, ${d.remaining_balance} ${d.unit === 'hours' ? 'hrs' : ''} left.` : '',
+        due: payment ? (Number(payment.balance_due) > 0 ? ` Balance to pay: ₹${payment.balance_due}.` : ` Paid: ₹${collected}.`) : '',
+        left: d ? `${d.remaining_balance} ${d.unit === 'hours' ? 'hrs' : ''}`.trim() : '' }) } } : {}),
       ...(payment ? { pdf: () => this.api.download('/payments/' + payment.id + '/receipt'), fileName: 'receipt_' + payment.receipt_number + '.pdf' } : {}),
     };
   }

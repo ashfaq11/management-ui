@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
 import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -37,7 +38,7 @@ interface Tender { method: PaymentMethod; amount: number; reference: string; not
 
 @Component({
   selector: 'app-pos',
-  imports: [PaginationComponent, FormsModule, DecimalPipe],
+  imports: [PaginationComponent, FormsModule, DecimalPipe, RouterLink],
   styleUrl: './pos.css',
   templateUrl: './pos.html',
 })

@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { Component, ElementRef, HostListener, computed, inject, input, model, output, signal } from '@angular/core';
 
 export interface Option { id: number; label: string; hint?: string | null; }
@@ -8,7 +9,7 @@ export interface Option { id: number; label: string; hint?: string | null; }
  * and matches the label or the hint (phone, speciality…). Keyboard: ↑ ↓ to move, Enter to pick, Esc to close.
  */
 @Component({
-  selector: 'app-search-select',
+  selector: 'app-search-select', imports: [RouterLink],
   styles: [`
     :host{display:block;position:relative}
     .box{position:relative}
@@ -20,7 +21,8 @@ export interface Option { id: number; label: string; hint?: string | null; }
     li{padding:8px 10px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}
     li.on,li:hover{background:var(--acc-soft)}
     li small{color:var(--mut)}
-    li.none{color:var(--mut);cursor:default;background:none}`],
+    li.none{color:var(--mut);cursor:default;background:none}
+    li.none a{color:var(--acc);font-weight:700;text-decoration:none}`],
   template: `
     <div class="box">
       <input type="text" role="combobox" autocomplete="off" [attr.aria-expanded]="open()" [placeholder]="placeholder()"
@@ -34,7 +36,7 @@ export interface Option { id: number; label: string; hint?: string | null; }
         @for (o of matches(); track o.id; let i = $index) {
           <li role="option" [class.on]="i === active()" (mousedown)="pick(o, $event)" (mouseenter)="active.set(i)">
             <span>{{ o.label }}</span>@if (o.hint) { <small>{{ o.hint }}</small> }</li>
-        } @empty { <li class="none">No match</li> }
+        } @empty { <li class="none">No match@if (emptyLink()) { · <a [routerLink]="emptyLink()" (mousedown)="$event.stopPropagation()">{{ emptyLabel() }}</a> }</li> }
       </ul>
     }`,
 })
@@ -42,6 +44,9 @@ export class SearchSelect {
   options = input<Option[]>([]);
   placeholder = input('Search…');
   disabled = input(false);
+  /** Where to send people when nothing matches (e.g. add the missing record). */
+  emptyLink = input('');
+  emptyLabel = input('Add new');
   /** Options come from the server: the list is not filtered here, and `search` fires with what was typed. */
   remote = input(false);
   queryChange = output<string>();

@@ -22,8 +22,9 @@
     <section class="bk-sec">
       <h3><span class="n">1</span>Customer</h3>
       <div class="cust-field">
+        <a class="add-link" routerLink="/onboarding">+ New customer</a>
         <app-search-select [options]="cOpts()" [remote]="true" placeholder="Search by name or phone…" [value]="f.customer_id ?? null"
-          (valueChange)="pickCustomer($event)" (queryChange)="searchCustomers($event)" [disabled]="!!editId()" />
+          (valueChange)="pickCustomer($event)" (queryChange)="searchCustomers($event)" [disabled]="!!editId()" emptyLink="/onboarding" emptyLabel="Add new customer" />
         @if (f.customer_id && (activePlans().length || lastVisit())) { <dl class="cust-info">
           @if (activePlans().length) { <div><dt>Membership</dt><dd><span class="pill" [class]="lowPlan() ? 'pill gold' : 'pill ok'">{{ lowPlan() ? 'Low balance' : 'Member' }}</span> {{ planSummary() }}</dd></div> }
           @if (lastVisit()) { <div><dt>Last visit</dt><dd>{{ lastVisit() }}</dd></div> }
@@ -34,8 +35,12 @@
     <section class="bk-sec">
       <h3><span class="n">2</span>Service</h3>
       <div class="bk-grid">
-        <div><label>Therapist</label><app-search-select [options]="tOpts()" [(value)]="f.therapist_id" placeholder="Search therapist…" /></div>
-        <div><label>Service</label><select [(ngModel)]="f.service_id">
+        @if (!therapists().length) { <div class="setup-note" role="status"><b>No therapists added yet.</b>
+          @if (auth.isAdmin()) { <a routerLink="/staff">Add a therapist</a> <span>to start booking.</span> } @else { <span>Ask an admin to add one.</span> }</div> }
+        <div><label>Therapist @if (auth.isAdmin()) { <a class="add-link" routerLink="/staff">+ Add</a> }</label><app-search-select [options]="tOpts()" [(value)]="f.therapist_id" placeholder="Search therapist…" [emptyLink]="auth.isAdmin() ? '/staff' : ''" emptyLabel="Add therapist" /></div>
+        @if (!services().length) { <div class="setup-note" role="status"><b>No services added yet.</b>
+          @if (auth.isAdmin()) { <a routerLink="/services">Add a service</a> <span>so it can be booked.</span> } @else { <span>Ask an admin to add one.</span> }</div> }
+        <div><label>Service @if (auth.isAdmin()) { <a class="add-link" routerLink="/services">+ Add</a> }</label><select [(ngModel)]="f.service_id">
           <option [ngValue]="undefined">Choose service…</option>
           @for (s of services(); track s.id) { <option [ngValue]="s.id">{{ s.name }} · {{ s.duration_min }} min · ₹{{ s.price }}</option> }</select>
           @if (recommendedService) { <small>Suggested from the last visit</small> }</div>

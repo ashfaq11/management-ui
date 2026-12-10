@@ -39,11 +39,11 @@ import { PaginationComponent } from '../shared/pagination';
     <div class="row" style="align-items:center">
       <div style="flex:0 0 200px"><label>Month</label><input type="month" [(ngModel)]="month" (change)="load()"></div>
       <div style="flex:0 0 auto;margin-top:14px"><span style="display:inline-flex;gap:6px;margin-left:auto"><button class="s" (click)="exp('pdf')">PDF</button><button class="s" (click)="exp('xlsx')">Excel</button></span></div>
-      <div class="kpi" style="flex:0 0 200px;margin-top:14px"><span>Total this month</span><b>&#8377;{{ (data()?.total ?? 0) | number: '1.0-2' }}</b></div>
+      <div class="kpi" style="flex:0 0 200px;margin-top:14px"><span>Total this month</span><b>{{ C.sym }}{{ (data()?.total ?? 0) | number: '1.0-2' }}</b></div>
     </div>
     @if (data()?.by_category?.length) {
       <p class="hint" style="margin-top:10px">@for (c of data()!.by_category; track c.category) {
-        <span class="badge mute" style="margin:0 6px 6px 0">{{ c.category }} &#8377;{{ c.amount | number: '1.0-0' }}</span> }</p>
+        <span class="badge mute" style="margin:0 6px 6px 0">{{ c.category }} {{ C.sym }}{{ c.amount | number: '1.0-0' }}</span> }</p>
     }
     <div class="wrap" style="margin-top:8px"><table><tr><th>Date</th><th>Reason</th><th>Type</th><th class="num">Amount</th><th></th></tr>
       @for (x of (data()?.lines ?? []).slice((linePage() - 1) * pageSize(), linePage() * pageSize()); track x.kind + x.id + x.on_date) {

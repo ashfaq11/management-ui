@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Api } from '../core/api';
 
+import { CUR } from './money';
 export const WA_KEYS = ['reminder', 'receipt', 'topup', 'renew', 'hello', 'dues'] as const;
 export type WaKey = typeof WA_KEYS[number];
 export const WA_LABELS: Record<WaKey, string> = {
@@ -30,11 +31,11 @@ export const WA_PICKER = [
 ] as const;
 export type WaPickerId = typeof WA_PICKER[number]['id'];
 
-/** Digits-only WhatsApp number: drop spaces/+/dashes and a trunk 0; a bare 10-digit number is Indian. '' when too short. */
+/** Digits-only WhatsApp number: drop spaces/+/dashes and a trunk 0; a bare 10-digit number gets the business country code. '' when too short. */
 export function waNumber(phone: string | null | undefined): string {
   const n = (phone ?? '').replace(/\D/g, '').replace(/^0+/, '');
   if (n.length < 10) return '';
-  return n.length === 10 ? '91' + n : n;
+  return n.length === 10 ? CUR.phoneCode + n : n;
 }
 
 /** The business's WhatsApp texts (Settings page), with {placeholders} filled in. */

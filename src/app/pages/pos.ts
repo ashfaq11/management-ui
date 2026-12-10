@@ -391,7 +391,7 @@ export class Pos implements OnInit {
       <h1>${esc(r.invoice_number)}</h1><div class="c mut">${esc(r.at.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }))}</div>
       <div class="c">${esc(r.customer)}${r.phone ? '<br><span class="mut">' + esc(r.phone) + '</span>' : ''}</div><hr>
       <table>${r.lines.map(l => `<tr><td>${esc(l.label)}<br><span class="mut">${l.qty} × ${esc(m(l.unit))}</span></td><td class="r">${esc(m(l.amount))}</td></tr>`).join('')}</table><hr>
-      <table>${row('Subtotal', esc(m(r.subtotal)))}${r.discount ? row('Discount', '− ' + esc(m(r.discount))) : ''}${r.tax ? row(`Tax (${esc(r.taxRate)}%)`, esc(m(r.tax))) : ''}${r.tip ? row('Tip', esc(m(r.tip))) : ''}${row('TOTAL', esc(m(r.total)), true)}</table><hr>
+      <table>${row('Subtotal', esc(m(r.subtotal)))}${r.discount ? row('Discount', '− ' + esc(m(r.discount))) : ''}${r.tax ? row(`${CUR.taxLabel} (${esc(r.taxRate)}%)`, esc(m(r.tax))) : ''}${r.tip ? row('Tip', esc(m(r.tip))) : ''}${row('TOTAL', esc(m(r.total)), true)}</table><hr>
       <table>${r.payments.map(p => row(esc(this.methodLabel(p.method)) + (p.reference ? ' <span class="mut">ref ' + esc(p.reference) + '</span>' : ''), esc(m(p.amount)))).join('')}</table>
       <p class="c mut" style="margin-top:10px">Thank you. Please visit again.</p></body></html>`;
     const w = window.open('', '_blank', 'width=380,height=640');

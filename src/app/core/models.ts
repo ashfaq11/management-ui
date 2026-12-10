@@ -2,11 +2,11 @@ export type Status = 'booked' | 'completed' | 'cancelled' | 'no_show';
 export const STATUSES: Status[] = ['booked', 'completed', 'cancelled', 'no_show'];
 
 export type Role = 'superadmin' | 'admin' | 'staff';
-export interface Me { id: number; username: string; role: Role; spa_id: number | null; spa: number | null; spa_name: string | null; currency?: string | null; plan_end?: string | null; is_trial?: boolean; spa_expired?: boolean; }
+export interface Me { id: number; username: string; role: Role; spa_id: number | null; spa: number | null; spa_name: string | null; currency?: string | null; timezone?: string | null; phone_code?: string | null; tax_label?: string | null; default_tax_rate?: number | string | null; date_format?: string | null; plan_end?: string | null; is_trial?: boolean; spa_expired?: boolean; }
 export interface Spa {
   id: number; name: string; is_active: boolean; created_at: string; plan_start?: string | null; plan_end?: string | null;
   is_trial?: boolean; contact_phone?: string | null; contact_email?: string | null; expired?: boolean; admins: number; staff: number; customers: number;
-  revenue_this_month: number;
+  revenue_this_month: number; currency?: string | null;
 }
 export interface PlanPackage {
   id: number; name: string; plan_type: 'hours' | 'rupees'; amount: number; price: number; validity_days: number | null; is_active: boolean;

@@ -41,6 +41,7 @@ export const routes: Routes = [
       { path: 'members', canActivate: [spaGuard, adminGuard], loadComponent: () => import('./pages/members').then((m) => m.Members) },
       { path: 'plans', canActivate: [spaGuard, adminGuard], loadComponent: () => import('./pages/plan-packages').then((m) => m.PlanPackages) },
       { path: 'expenses', canActivate: [spaGuard, adminGuard], loadComponent: () => import('./pages/expenses').then((m) => m.Expenses) },
+      { path: 'utilisation', canActivate: [spaGuard, adminGuard], loadComponent: () => import('./pages/utilisation').then((m) => m.Utilisation) },
       { path: 'payroll', canActivate: [spaGuard, adminGuard], loadComponent: () => import('./pages/payroll').then((m) => m.Payroll) },
     ],
   },

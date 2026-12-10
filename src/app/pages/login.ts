@@ -39,10 +39,10 @@ import { Auth } from '../core/auth';
     .password-wrap{position:relative}
     .password-wrap input{padding-right:76px}
     .reveal{position:absolute;right:9px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--acc);font-size:11px;font-weight:800;padding:8px;cursor:pointer}
-    .submit{width:100%;min-height:49px;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:24px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-size:13px;font-weight:800;box-shadow:0 7px 18px rgba(14,110,106,.2);transition:transform .15s,background .15s}
+    .submit{width:100%;min-height:49px;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:24px;border:0;border-radius:12px;background:var(--acc);color:var(--on-acc);font-size:13px;font-weight:800;box-shadow:0 7px 18px rgba(14,110,106,.2);transition:transform .15s,background .15s}
     .submit:hover:not(:disabled){background:var(--acc-2);transform:translateY(-1px)}
     .submit:disabled{opacity:.62;cursor:wait}
-    .spinner{width:15px;height:15px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+    .spinner{width:15px;height:15px;border:2px solid rgba(255,255,255,.4);border-top-color:var(--on-acc);border-radius:50%;animation:spin .7s linear infinite}
     @keyframes spin{to{transform:rotate(360deg)}}
     .secure-note{display:flex;align-items:center;justify-content:center;gap:7px;margin:18px 0 0;color:var(--mut);font-size:10px}
     .secure-note span{color:var(--ok);font-size:13px}

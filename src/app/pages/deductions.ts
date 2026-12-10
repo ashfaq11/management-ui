@@ -16,11 +16,11 @@ import { PaginationComponent } from '../shared/pagination';
   template: `
   <div class="card"><h2>Salary deductions</h2>
     <div class="row">
-      <div style="flex:2"><label>Therapist *</label><app-search-select [options]="opts()" [(value)]="f.therapist_id" placeholder="Search therapist…" /></div>
-      <div style="flex:0 0 140px"><label>Type</label><select [(ngModel)]="f.kind">@for (k of kinds; track k) { <option [value]="k">{{ k }}</option> }</select></div>
-      <div style="flex:0 0 130px"><label>Amount ₹ *</label><input type="number" min="1" [(ngModel)]="f.amount"></div>
-      <div style="flex:0 0 160px"><label>Date</label><input type="date" [(ngModel)]="f.on_date"></div>
-      <div style="flex:3"><label>Reason *</label><input [(ngModel)]="f.reason" placeholder="e.g. advance taken on 10th"></div>
+      <div style="flex:2"><label for="deductions-f1">Therapist *</label><app-search-select id="deductions-f1" [options]="opts()" [(value)]="f.therapist_id" placeholder="Search therapist…" /></div>
+      <div style="flex:0 0 140px"><label for="deductions-f2">Type</label><select id="deductions-f2" [(ngModel)]="f.kind">@for (k of kinds; track k) { <option [value]="k">{{ k }}</option> }</select></div>
+      <div style="flex:0 0 130px"><label for="deductions-f3">Amount ₹ *</label><input id="deductions-f3" type="number" min="1" [(ngModel)]="f.amount"></div>
+      <div style="flex:0 0 160px"><label for="deductions-f4">Date</label><input id="deductions-f4" type="date" [(ngModel)]="f.on_date"></div>
+      <div style="flex:3"><label for="deductions-f5">Reason *</label><input id="deductions-f5" [(ngModel)]="f.reason" placeholder="e.g. advance taken on 10th"></div>
     </div>
     <button class="p" (click)="add()">Add deduction</button>
     @if (msg()) { <div class="msg" [class.err]="err()">{{ msg() }}</div> }

@@ -40,13 +40,13 @@ import { PaginationComponent } from '../shared/pagination';
     <div class="card pop"><h2>Add new</h2>
       <p class="hint">Creates an account and its first admin. The admin can then add team members.</p>
       <div class="row">
-        <div><label>Business name</label><input [(ngModel)]="n.name" placeholder="e.g. Lotus Wellness"></div>
-        <div><label>Admin username</label><input [(ngModel)]="n.admin_username" autocomplete="off"></div>
-        <div><label>Admin password (8+, letters &amp; numbers)</label><input type="password" autocomplete="new-password" [(ngModel)]="n.admin_password"></div>
+        <div><label for="spas-f1">Business name</label><input id="spas-f1" [(ngModel)]="n.name" placeholder="e.g. Lotus Wellness"></div>
+        <div><label for="spas-f2">Admin username</label><input id="spas-f2" [(ngModel)]="n.admin_username" autocomplete="off"></div>
+        <div><label for="spas-f3">Admin password (8+, letters &amp; numbers)</label><input id="spas-f3" type="password" autocomplete="new-password" [(ngModel)]="n.admin_password"></div>
       </div>
       <div class="row">
-        <div><label>Plan start</label><input type="date" [(ngModel)]="n.plan_start"></div>
-        <div><label>Plan end (blank = no end)</label><input type="date" [(ngModel)]="n.plan_end"></div>
+        <div><label for="spas-f4">Plan start</label><input id="spas-f4" type="date" [(ngModel)]="n.plan_start"></div>
+        <div><label for="spas-f5">Plan end (blank = no end)</label><input id="spas-f5" type="date" [(ngModel)]="n.plan_end"></div>
       </div>
       <app-spa-profile-form [(profile)]="prof" />
       <button class="p" (click)="create()" [disabled]="busy()">Create account</button>
@@ -69,8 +69,8 @@ import { PaginationComponent } from '../shared/pagination';
           @if (s.contact_phone || s.contact_email) { · {{ s.contact_phone }} {{ s.contact_email }} }</small>
         @if (planId() === s.id) {
           <div class="row" style="margin:0">
-            <div><label>Start</label><input type="date" [(ngModel)]="pf.plan_start"></div>
-            <div><label>End</label><input type="date" [(ngModel)]="pf.plan_end"></div>
+            <div><label for="spas-f6">Start</label><input id="spas-f6" type="date" [(ngModel)]="pf.plan_start"></div>
+            <div><label for="spas-f7">End</label><input id="spas-f7" type="date" [(ngModel)]="pf.plan_end"></div>
           </div>
           <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" [(ngModel)]="pf.is_trial"> Trial</label>
           <div class="acts"><button class="p" (click)="savePlan(s)">Save plan</button><button class="s" (click)="planId.set(null)">Cancel</button>
@@ -96,14 +96,14 @@ import { PaginationComponent } from '../shared/pagination';
   <div class="card" style="margin-top:16px"><h2>Renewal contact &amp; sign-up</h2>
     <p class="hint">Shown when an account's plan has ended. New accounts can sign up from the login page for a free trial.</p>
     <div class="row">
-      <div><label>Contact name</label><input [(ngModel)]="pc.renewal_name"></div>
-      <div><label>Phone / WhatsApp</label><input [(ngModel)]="pc.renewal_phone"></div>
-      <div><label>Email</label><input [(ngModel)]="pc.renewal_email"></div>
+      <div><label for="spas-f8">Contact name</label><input id="spas-f8" [(ngModel)]="pc.renewal_name"></div>
+      <div><label for="spas-f9">Phone / WhatsApp</label><input id="spas-f9" [(ngModel)]="pc.renewal_phone"></div>
+      <div><label for="spas-f10">Email</label><input id="spas-f10" [(ngModel)]="pc.renewal_email"></div>
     </div>
     <div class="row">
-      <div style="flex:3"><label>Message</label><input [(ngModel)]="pc.renewal_message" placeholder="e.g. Renew for ₹999/month — call or WhatsApp us"></div>
-      <div><label>Trial days</label><input type="number" min="1" max="365" [(ngModel)]="pc.trial_days"></div>
-      <div><label>Public sign-up</label><select [(ngModel)]="pc.allow_signup"><option [ngValue]="true">Open</option><option [ngValue]="false">Closed</option></select></div>
+      <div style="flex:3"><label for="spas-f11">Message</label><input id="spas-f11" [(ngModel)]="pc.renewal_message" placeholder="e.g. Renew for ₹999/month — call or WhatsApp us"></div>
+      <div><label for="spas-f12">Trial days</label><input id="spas-f12" type="number" min="1" max="365" [(ngModel)]="pc.trial_days"></div>
+      <div><label for="spas-f13">Public sign-up</label><select id="spas-f13" [(ngModel)]="pc.allow_signup"><option [ngValue]="true">Open</option><option [ngValue]="false">Closed</option></select></div>
     </div>
     <button class="p" (click)="savePlatform()">Save</button>
   </div>`,

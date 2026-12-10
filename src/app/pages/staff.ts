@@ -51,36 +51,36 @@ import { PaginationComponent } from '../shared/pagination';
     <app-pagination [total]="shownTherapists().length" [page]="therapistPage()" [pageSize]="pageSize()" (pageChange)="therapistPage.set($event)" (sizeChange)="pageSize.set($event); therapistPage.set(1); servicePage.set(1)" />
     <h2 style="margin-top:18px" id="tform">{{ tId() ? 'Edit therapist' : 'Add therapist' }}</h2>
     <div class="row">
-      <div><label>Name</label><input [(ngModel)]="t.name"></div>
-      <div><label>Phone</label><input [(ngModel)]="t.phone"></div>
-      <div><label>Fixed salary / month</label><input type="number" min="0" [(ngModel)]="t.fixed_salary"></div>
-      <div><label>Incentive %</label><input type="number" min="0" max="100" step="0.5" [(ngModel)]="t.incentive_percent"></div>
+      <div><label for="staff-f1">Name</label><input id="staff-f1" [(ngModel)]="t.name"></div>
+      <div><label for="staff-f2">Phone</label><input id="staff-f2" [(ngModel)]="t.phone"></div>
+      <div><label for="staff-f3">Fixed salary / month</label><input id="staff-f3" type="number" min="0" [(ngModel)]="t.fixed_salary"></div>
+      <div><label for="staff-f4">Incentive %</label><input id="staff-f4" type="number" min="0" max="100" step="0.5" [(ngModel)]="t.incentive_percent"></div>
     </div>
     <details class="sec" [open]="tId() !== null"><summary>Personal <small>email, gender, birthday, address</small></summary><div class="grid">
-      <div><label>Email</label><input type="email" [(ngModel)]="t.email"></div>
-      <div><label>Gender</label><select [(ngModel)]="t.gender"><option value=""></option><option>Female</option><option>Male</option><option>Other</option></select></div>
-      <div><label>Date of birth</label><input type="date" [(ngModel)]="t.dob"></div>
-      <div><label>Address</label><input [(ngModel)]="t.address"></div>
+      <div><label for="staff-f5">Email</label><input id="staff-f5" type="email" [(ngModel)]="t.email"></div>
+      <div><label for="staff-f6">Gender</label><select id="staff-f6" [(ngModel)]="t.gender"><option value=""></option><option>Female</option><option>Male</option><option>Other</option></select></div>
+      <div><label for="staff-f7">Date of birth</label><input id="staff-f7" type="date" [(ngModel)]="t.dob"></div>
+      <div><label for="staff-f8">Address</label><input id="staff-f8" [(ngModel)]="t.address"></div>
     </div></details>
     <details class="sec"><summary>Work <small>skills, experience, joining date</small></summary><div class="grid">
-      <div><label>Specialities</label><input [(ngModel)]="t.specialities" placeholder="Thai, Deep tissue, Facials"></div>
-      <div><label>Experience (years)</label><input type="number" min="0" step="0.5" [(ngModel)]="t.experience_years"></div>
-      <div><label>Joined on</label><input type="date" [(ngModel)]="t.joined_on"></div>
-      <div><label>Notes</label><input [(ngModel)]="t.notes"></div>
+      <div><label for="staff-f9">Specialities</label><input id="staff-f9" [(ngModel)]="t.specialities" placeholder="Thai, Deep tissue, Facials"></div>
+      <div><label for="staff-f10">Experience (years)</label><input id="staff-f10" type="number" min="0" step="0.5" [(ngModel)]="t.experience_years"></div>
+      <div><label for="staff-f11">Joined on</label><input id="staff-f11" type="date" [(ngModel)]="t.joined_on"></div>
+      <div><label for="staff-f12">Notes</label><input id="staff-f12" [(ngModel)]="t.notes"></div>
     </div></details>
     <details class="sec"><summary>Emergency contact &amp; ID</summary><div class="grid">
-      <div><label>Emergency contact name</label><input [(ngModel)]="t.emergency_name"></div>
-      <div><label>Emergency contact phone</label><input [(ngModel)]="t.emergency_phone"></div>
-      <div><label>ID proof</label><select [(ngModel)]="t.id_proof_type"><option value=""></option><option>Aadhaar</option><option>PAN</option>
+      <div><label for="staff-f13">Emergency contact name</label><input id="staff-f13" [(ngModel)]="t.emergency_name"></div>
+      <div><label for="staff-f14">Emergency contact phone</label><input id="staff-f14" [(ngModel)]="t.emergency_phone"></div>
+      <div><label for="staff-f15">ID proof</label><select id="staff-f15" [(ngModel)]="t.id_proof_type"><option value=""></option><option>Aadhaar</option><option>PAN</option>
         <option>Driving licence</option><option>Voter ID</option><option>Passport</option></select></div>
-      <div><label>ID number</label><input [(ngModel)]="t.id_proof_number" autocomplete="off"></div>
+      <div><label for="staff-f16">ID number</label><input id="staff-f16" [(ngModel)]="t.id_proof_number" autocomplete="off"></div>
     </div></details>
     <details class="sec"><summary>Salary bank <small>for paying the payslip</small></summary><div class="grid">
-      <div><label>Bank name</label><input [(ngModel)]="t.bank_name"></div>
-      <div><label>Account holder</label><input [(ngModel)]="t.bank_account_name"></div>
-      <div><label>Account number</label><input [(ngModel)]="t.bank_account_number" autocomplete="off" inputmode="numeric"></div>
-      <div><label>IFSC</label><input [(ngModel)]="t.bank_ifsc" style="text-transform:uppercase"></div>
-      <div><label>UPI ID</label><input [(ngModel)]="t.upi_id" placeholder="name@bank"></div>
+      <div><label for="staff-f17">Bank name</label><input id="staff-f17" [(ngModel)]="t.bank_name"></div>
+      <div><label for="staff-f18">Account holder</label><input id="staff-f18" [(ngModel)]="t.bank_account_name"></div>
+      <div><label for="staff-f19">Account number</label><input id="staff-f19" [(ngModel)]="t.bank_account_number" autocomplete="off" inputmode="numeric"></div>
+      <div><label for="staff-f20">IFSC</label><input id="staff-f20" [(ngModel)]="t.bank_ifsc" style="text-transform:uppercase"></div>
+      <div><label for="staff-f21">UPI ID</label><input id="staff-f21" [(ngModel)]="t.upi_id" placeholder="name@bank"></div>
     </div></details>
     <p style="font-size:12px;color:var(--mut)">Salary and % changes apply to the whole month's payslip, including services already completed this month.</p>
     <button class="p" (click)="saveT()">{{ tId() ? 'Save changes' : 'Add therapist' }}</button>
@@ -94,9 +94,9 @@ import { PaginationComponent } from '../shared/pagination';
     </div>
     <h3>{{ shiftId() ? 'Edit shift' : 'Create shift' }}</h3>
     <div class="shift-form">
-      <div><label>Shift name</label><input [(ngModel)]="shiftForm.name" placeholder="e.g. Morning"></div>
-      <div><label>Start time</label><input type="time" [(ngModel)]="shiftForm.start_time"></div>
-      <div><label>End time</label><input type="time" [(ngModel)]="shiftForm.end_time"></div>
+      <div><label for="staff-f22">Shift name</label><input id="staff-f22" [(ngModel)]="shiftForm.name" placeholder="e.g. Morning"></div>
+      <div><label for="staff-f23">Start time</label><input id="staff-f23" type="time" [(ngModel)]="shiftForm.start_time"></div>
+      <div><label for="staff-f24">End time</label><input id="staff-f24" type="time" [(ngModel)]="shiftForm.end_time"></div>
       <div style="display:flex;gap:8px;align-items:center">
         <button class="p" (click)="saveShift()">{{ shiftId() ? 'Save shift' : 'Add shift' }}</button>
         @if (shiftId()) { <button class="s" (click)="resetShift()">Cancel</button> }
@@ -119,12 +119,12 @@ import { PaginationComponent } from '../shared/pagination';
     <h3 style="margin-top:22px">Weekly therapist roster</h3>
     <p class="shift-subtle">Assign one shift per therapist per day. Updating an existing weekday replaces that day's assignment.</p>
     <div class="shift-form">
-      <div><label>Therapist</label><app-search-select [options]="tOpts()" [(value)]="assignmentForm.therapist_id" placeholder="Search therapist…" /></div>
-      <div><label>Shift</label><select [(ngModel)]="assignmentForm.shift_id">
+      <div><label for="staff-f25">Therapist</label><app-search-select id="staff-f25" [options]="tOpts()" [(value)]="assignmentForm.therapist_id" placeholder="Search therapist…" /></div>
+      <div><label for="staff-f26">Shift</label><select id="staff-f26" [(ngModel)]="assignmentForm.shift_id">
         <option [ngValue]="null">Choose shift</option>
         @for (x of shifts(); track x.id) { @if (x.is_active) { <option [ngValue]="x.id">{{ x.name }} ({{ x.start_time.slice(0,5) }}–{{ x.end_time.slice(0,5) }})</option> } }
       </select></div>
-      <div><label>Weekday</label><select [(ngModel)]="assignmentForm.day_of_week">
+      <div><label for="staff-f27">Weekday</label><select id="staff-f27" [(ngModel)]="assignmentForm.day_of_week">
         @for (d of weekdays; track d.id) { <option [ngValue]="d.id">{{ d.name }}</option> }
       </select></div>
       <div><button class="p" (click)="assignShift()">Assign / update shift</button></div>
@@ -154,9 +154,9 @@ import { PaginationComponent } from '../shared/pagination';
     <app-pagination [total]="services().length" [page]="servicePage()" [pageSize]="pageSize()" (pageChange)="servicePage.set($event)" (sizeChange)="pageSize.set($event); servicePage.set(1); therapistPage.set(1)" />
     <h2 style="margin-top:14px">{{ sId() ? 'Edit service' : 'Add service' }}</h2>
     <div class="row">
-      <div><label>Name</label><input [(ngModel)]="s.name"></div>
-      <div><label>Price</label><input type="number" min="0" [(ngModel)]="s.price"></div>
-      <div><label>Minutes</label><input type="number" min="1" [(ngModel)]="s.duration_min">
+      <div><label for="staff-f28">Name</label><input id="staff-f28" [(ngModel)]="s.name"></div>
+      <div><label for="staff-f29">Price</label><input id="staff-f29" type="number" min="0" [(ngModel)]="s.price"></div>
+      <div><label for="staff-f30">Minutes</label><input id="staff-f30" type="number" min="1" [(ngModel)]="s.duration_min">
         <div class="chips">@for (m of [30, 60, 90, 120]; track m) {<button type="button" [class.on]="s.duration_min === m" (click)="s.duration_min = m">{{ m }} min</button>}</div></div>
     </div>
     <p style="font-size:12px;color:var(--mut)">A new price applies to future bookings only; existing appointments keep the price they were booked at.</p>

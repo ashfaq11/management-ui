@@ -24,7 +24,7 @@ import { SpaProfile, SpaProfileForm, blankProfile, profileBody, profileMissing }
       <h2>WhatsApp messages</h2>
       <p class="hint">Texts used by the WhatsApp buttons. Placeholders: {{ '{' }}name{{ '}' }}, {{ '{' }}service{{ '}' }}, {{ '{' }}when{{ '}' }}, {{ '{' }}date{{ '}' }}, {{ '{' }}time{{ '}' }}, {{ '{' }}therapist{{ '}' }}, {{ '{' }}business{{ '}' }}, {{ '{' }}plan{{ '}' }}, {{ '{' }}left{{ '}' }}, {{ '{' }}used{{ '}' }}, {{ '{' }}due{{ '}' }}. Leave blank for the default.</p>
       @for (k of waKeys; track k) {
-        <label>{{ waLabels[k] }}</label><textarea rows="2" [(ngModel)]="tpl[k]" [placeholder]="waDefaults[k]"></textarea>
+        <label for="account-f1">{{ waLabels[k] }}</label><textarea id="account-f1" rows="2" [(ngModel)]="tpl[k]" [placeholder]="waDefaults[k]"></textarea>
       }
       <button class="p" (click)="saveTpl()">Save messages</button>
       @if (tmsg()) { <div class="msg" [class.err]="terr()">{{ tmsg() }}</div> }
@@ -82,9 +82,9 @@ import { SpaProfile, SpaProfileForm, blankProfile, profileBody, profileMissing }
   <form class="card" style="max-width:380px" (ngSubmit)="save()">
     <h2>Change my password</h2>
     <p style="margin:0;color:var(--mut)">Signed in as {{ auth.me()?.username }}</p>
-    <label>Current password</label><input type="password" name="c" autocomplete="current-password" [(ngModel)]="cur">
-    <label>New password (8+ characters, letters and numbers)</label><input type="password" name="n" autocomplete="new-password" [(ngModel)]="next">
-    <label>Repeat new password</label><input type="password" name="r" autocomplete="new-password" [(ngModel)]="again">
+    <label for="account-f2">Current password</label><input id="account-f2" type="password" name="c" autocomplete="current-password" [(ngModel)]="cur">
+    <label for="account-f3">New password (8+ characters, letters and numbers)</label><input id="account-f3" type="password" name="n" autocomplete="new-password" [(ngModel)]="next">
+    <label for="account-f4">Repeat new password</label><input id="account-f4" type="password" name="r" autocomplete="new-password" [(ngModel)]="again">
     <button class="p">Change password</button>
     @if (msg()) { <div class="msg" [class.err]="isErr()">{{ msg() }}</div> }
     <p style="font-size:12px;color:var(--mut)">Your other signed-in devices are signed out; this one stays signed in.</p>

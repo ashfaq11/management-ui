@@ -1,4 +1,5 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { loadPageSize, savePageSize } from './table-enhance';
 
 @Component({
   selector: 'app-pagination',
@@ -14,7 +15,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
       <span>Showing {{ total ? (page - 1) * pageSize + 1 : 0 }}–{{ Math.min(page * pageSize, total) }} of {{ total }}</span>
       <div class="controls">
         <label>Rows
-          <select [value]="pageSize" (change)="sizeChange.emit(+$any($event.target).value)">
+          <select [value]="pageSize" (change)="setSize(+$any($event.target).value)">
           <option [value]="10">10</option><option [value]="25">25</option><option [value]="50">50</option>
           </select>
         </label>
@@ -25,12 +26,19 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
     </div>
   `,
 })
-export class PaginationComponent {
+export class PaginationComponent implements OnInit {
   @Input() total = 0;
   @Input() page = 1;
   @Input() pageSize = 10;
   @Output() pageChange = new EventEmitter<number>();
   @Output() sizeChange = new EventEmitter<number>();
   Math = Math;
+  private readonly sizes = [10, 25, 50];
+  /** Restores this screen's remembered page size (keyed by route path). */
+  ngOnInit() {
+    const saved = loadPageSize(location.pathname, this.sizes);
+    if (saved && saved !== this.pageSize) queueMicrotask(() => this.sizeChange.emit(saved));
+  }
+  setSize(n: number) { savePageSize(location.pathname, n); this.sizeChange.emit(n); }
   pages() { return Math.max(1, Math.ceil(this.total / this.pageSize)); }
 }

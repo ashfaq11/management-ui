@@ -11,10 +11,10 @@ interface Insight { title: string; columns: string[]; rows: (string | number | n
   template: `
   <div class="card">
     <div class="row" style="align-items:flex-end">
-      <div style="flex:0 0 180px"><label>Month</label><input type="month" [(ngModel)]="month" (change)="load()"></div>
+      <div style="flex:0 0 180px"><label for="insights-f1">Month</label><input id="insights-f1" type="month" [(ngModel)]="month" (change)="load()"></div>
       @if (kind === 'lapsed' || kind === 'expiring') {
-        <div style="flex:0 0 160px"><label>{{ kind === 'lapsed' ? 'Not seen for (days)' : 'Expiring within (days)' }}</label>
-          <input type="number" min="1" max="365" [(ngModel)]="days" (change)="load()"></div>
+        <div style="flex:0 0 160px"><label for="insights-f2">{{ kind === 'lapsed' ? 'Not seen for (days)' : 'Expiring within (days)' }}</label>
+          <input id="insights-f2" type="number" min="1" max="365" [(ngModel)]="days" (change)="load()"></div>
       }
       <div style="flex:0 0 auto;display:flex;gap:8px"><button class="p" style="margin:0" (click)="file('pdf')">Download PDF</button>
         <button class="p" style="margin:0;background:var(--gold)" (click)="file('xlsx')">Export to Excel</button></div>

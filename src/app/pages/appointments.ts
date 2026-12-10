@@ -16,7 +16,7 @@ import { WhenPicker } from '../shared/when-picker';
 import { today } from '../core/util';
 
 import { Confirm } from '../shared/confirm';
-import { Done } from '../shared/done-dialog';
+import { Done, DoneSpec } from '../shared/done-dialog';
 /** Which page of the Appointments menu this route shows. */
 export type ApptMode = 'calendar' | 'new' | 'list' | 'edit';
 export type ListRange = 'today' | 'week' | 'next7' | 'last7' | 'last30' | 'month';
@@ -426,10 +426,11 @@ export class Appointments implements OnInit {
             id: number;
             plan_deduction?: { amount: number; unit: string; plan_name: string; remaining_balance: number } | null;
             membership_id?: number | null;
-            payment?: { receipt_number: string; balance_due: number } | null;
+            payment?: { id: number; receipt_number: string; balance_due: number } | null;
           }>('/appointments', body);
       const d = (r as { plan_deduction?: { amount: number; unit: string; plan_name: string; remaining_balance: number } | null }).plan_deduction;
-      const payment = (r as { payment?: { receipt_number: string; balance_due: number } | null }).payment;
+      const payment = (r as { payment?: { id: number; receipt_number: string; balance_due: number } | null }).payment;
+      const recap = id ? null : this.bookingRecap(d, payment, Number(body['collect_amount'] ?? 0), String(body['collect_method'] ?? ''));
       const membership = (r as { membership_id?: number | null }).membership_id;
       this.bookPlan = null; this.bookHours = null; this.bookPlanId = null; this.sellPkg = null;
       const statusText = id ? 'Saved' : this.pastDone ? 'Completed.' : 'Booked.';
@@ -437,6 +438,7 @@ export class Appointments implements OnInit {
       const memberText = membership && !d ? ' Membership assigned.' : '';
       const paymentText = payment ? ` ${payment.receipt_number} collected; ₹${payment.balance_due.toFixed(2)} due.` : '';
       this.say(statusText + planText + memberText + paymentText);
+      if (recap) this.done.show(recap);
       this.pastDone = this.pastEntry; this.payNow = 'cash'; this.payAmount = null;
       this.day.set(this.f.start_at.slice(0, 10));
       this.cancelEdit(); await this.load();
@@ -630,6 +632,34 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
   hoursNeeded(a: Appointment) { return Math.round((Number(a.duration_min) / 60) * 100) / 100; }
   pastEntry = false; pastDone = false; payNow = 'cash'; payAmount: number | null = null;
   discType: 'none' | 'amount' | 'percent' = 'none'; discValue: number | null = null;
+  /** The popup after a new booking: who, what, when, what was charged and how it was paid. */
+  private bookingRecap(d: { amount: number; unit: string; plan_name: string; remaining_balance: number } | null | undefined,
+      payment: { id: number; receipt_number: string; balance_due: number } | null | undefined, collected: number, method: string): DoneSpec {
+    const svc = this.services().find((x) => x.id === this.f.service_id);
+    const th = this.therapists().find((x) => x.id === this.f.therapist_id);
+    const price = this.finalPrice(), list = this.listPrice();
+    const [date, time] = (this.f.start_at || '').split('T');
+    const when = date ? new Date(date + 'T' + (time || '00:00')).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+    const rows: { k: string; v: string }[] = [
+      { k: 'Customer', v: this.picked()?.name ?? '' },
+      ...(this.picked()?.phone ? [{ k: 'Phone', v: this.picked()!.phone }] : []),
+      { k: 'Service', v: `${svc?.name ?? ''} · ${this.duration()} min` },
+      { k: 'Therapist', v: th?.name ?? '' },
+      { k: 'When', v: when },
+      { k: 'Price', v: '₹' + price.toLocaleString('en-IN', { minimumFractionDigits: 2 }) + (list > price ? ` (₹${(list - price).toLocaleString('en-IN')} off)` : '') },
+    ];
+    if (payment) rows.push({ k: 'Paid by', v: ({ upi: 'UPI', cash: 'Cash', card: 'Card', bank_transfer: 'Bank transfer', other: 'Other' } as Record<string, string>)[method] ?? method }, { k: 'Balance due', v: '₹' + Number(payment.balance_due).toLocaleString('en-IN', { minimumFractionDigits: 2 }) });
+    if (d) rows.push({ k: 'From membership', v: `${d.amount} ${d.unit} · ${d.plan_name}` }, { k: 'Membership left', v: `${d.remaining_balance} ${d.unit}` });
+    if (!payment && !d && this.pastDone) rows.push({ k: 'Payment', v: 'Not collected yet' });
+    const completed = this.pastDone;
+    return {
+      title: completed ? 'Visit completed' : 'Appointment booked',
+      subtitle: payment ? 'Payment ' + payment.receipt_number : undefined,
+      ...(payment ? { amount: collected, amountLabel: 'received' } : {}),
+      rows,
+      ...(payment ? { pdf: () => this.api.download('/payments/' + payment.id + '/receipt'), fileName: 'receipt_' + payment.receipt_number + '.pdf' } : {}),
+    };
+  }
   /** One line that reads back the booking as it stands, shown beside the Book button. */
   bookingSummary(): string {
     const who = this.picked()?.name;

@@ -659,7 +659,7 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
       this.say((d
         ? (this.planOnly() ? 'Paid from plan. Deducted ' : 'Completed. Deducted ') + d.amount.toFixed(2) + ' ' + d.unit + ' from ' + d.plan_name + '; remaining balance ' + d.remaining_balance.toFixed(2) + '.'
         : result.payment ? 'Appointment completed and payment ' + result.payment.receipt_number + ' recorded · ₹' + Number(this.completionPaymentAmount).toFixed(2) + ' via ' + this.completionPaymentMethod + '.'
-        : 'Appointment completed without prepaid-plan deduction.') + (d?.balance_due ? ` Collect Rs ${d.balance_due} for the rest.` : ''));
+        : 'Appointment completed without prepaid-plan deduction.') + (d?.balance_due ? ` Collect ₹${d.balance_due} for the rest.` : ''));
       this.receipt.set(this.planOnly() ? '' : this.receiptFor(a, d));
       const waLink = this.receipt() ? { label: 'Send WhatsApp receipt', href: this.receipt() } : undefined;
       if (result.payment) {

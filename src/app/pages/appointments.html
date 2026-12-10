@@ -75,7 +75,7 @@
   @if (pendingCompletion(); as pending) {
     <div class="card">
       <h2>{{ planOnly() ? 'Pay from membership' : 'Complete appointment' }} #{{ pending.id }}</h2>
-      <p>{{ pending.customer }} · {{ pending.service }} · {{ pending.duration_min }} min · Rs {{ pending.price | number: '1.2-2' }}</p>
+      <p>{{ pending.customer }} · {{ pending.service }} · {{ pending.duration_min }} min · ₹{{ pending.price | number: '1.2-2' }}</p>
       @if (!planOnly()) {
         <div class="card" style="background:var(--bg);margin:10px 0">
           @if (balanceDue(pending) > 0.005) {
@@ -133,14 +133,14 @@
           </div>
           <div>
             <label>Rupees wallet balance</label>
-            <h2>Rs {{ availableBalance('rupees') | number: '1.2-2' }}</h2>
-            <p>Required for this appointment: Rs {{ rupeesNeeded(pending) | number: '1.2-2' }}</p>
+            <h2>₹{{ availableBalance('rupees') | number: '1.2-2' }}</h2>
+            <p>Required for this appointment: ₹{{ rupeesNeeded(pending) | number: '1.2-2' }}</p>
             @for (p of plansByType('rupees'); track p.id) {
-              <small>{{ p.name }}: Rs {{ p.balance | number: '1.2-2' }}</small><br>
+              <small>{{ p.name }}: ₹{{ p.balance | number: '1.2-2' }}</small><br>
             }
             <button class="p" [disabled]="!canDeduct('rupees', pending) || (pending.paid_amount ?? 0) > 0" (click)="completeWith('rupees')">Deduct rupees</button>
-            @if (canDeduct('rupees', pending)) { <small style="display:block">After: Rs {{ maxBal('rupees') - rupeesNeeded(pending) | number: '1.0-2' }} left on that plan</small> }
-            @else if (maxBal('rupees') > 0) { <button class="s" [disabled]="(pending.paid_amount ?? 0) > 0" (click)="completeWith('rupees', true)">Use Rs {{ maxBal('rupees') | number: '1.0-2' }} left + collect the rest</button> }
+            @if (canDeduct('rupees', pending)) { <small style="display:block">After: ₹{{ maxBal('rupees') - rupeesNeeded(pending) | number: '1.0-2' }} left on that plan</small> }
+            @else if (maxBal('rupees') > 0) { <button class="s" [disabled]="(pending.paid_amount ?? 0) > 0" (click)="completeWith('rupees', true)">Use ₹{{ maxBal('rupees') | number: '1.0-2' }} left + collect the rest</button> }
             @else { <small>No active rupees balance.</small> }
           </div>
         </div>

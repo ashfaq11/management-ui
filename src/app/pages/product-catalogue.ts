@@ -73,13 +73,13 @@ type StockMovement = {
     <section class="panel" aria-labelledby="product-form-title">
       <div class="subhead"><h2 id="product-form-title">{{ editingId() ? 'Edit product' : 'Add product' }}</h2><button class="s" type="button" (click)="closeForm()">Close</button></div>
       <div class="form-grid">
-        <div class="field-wide"><label>Product name *</label><input [(ngModel)]="form.name" maxlength="120" placeholder="e.g. Aroma massage oil"></div>
-        <div><label>SKU / Barcode</label><input [(ngModel)]="form.sku" maxlength="60" placeholder="Optional"></div>
-        <div><label>Category</label><input [(ngModel)]="form.category" maxlength="80" placeholder="Skincare"></div>
-        <div><label>Selling price (₹) *</label><input type="number" min="0" step="0.01" [(ngModel)]="form.price"></div>
-        <div><label>Cost price (₹)</label><input type="number" min="0" step="0.01" [(ngModel)]="form.cost_price"></div>
-        <div><label>Opening / current stock</label><input type="number" min="0" step="0.001" [(ngModel)]="form.stock_qty"></div>
-        <div><label>Low-stock alert at</label><input type="number" min="0" step="0.001" [(ngModel)]="form.low_stock_qty"></div>
+        <div class="field-wide"><label for="product-catalogue-f1">Product name *</label><input id="product-catalogue-f1" [(ngModel)]="form.name" maxlength="120" placeholder="e.g. Aroma massage oil"></div>
+        <div><label for="product-catalogue-f2">SKU / Barcode</label><input id="product-catalogue-f2" [(ngModel)]="form.sku" maxlength="60" placeholder="Optional"></div>
+        <div><label for="product-catalogue-f3">Category</label><input id="product-catalogue-f3" [(ngModel)]="form.category" maxlength="80" placeholder="Skincare"></div>
+        <div><label for="product-catalogue-f4">Selling price (₹) *</label><input id="product-catalogue-f4" type="number" min="0" step="0.01" [(ngModel)]="form.price"></div>
+        <div><label for="product-catalogue-f5">Cost price (₹)</label><input id="product-catalogue-f5" type="number" min="0" step="0.01" [(ngModel)]="form.cost_price"></div>
+        <div><label for="product-catalogue-f6">Opening / current stock</label><input id="product-catalogue-f6" type="number" min="0" step="0.001" [(ngModel)]="form.stock_qty"></div>
+        <div><label for="product-catalogue-f7">Low-stock alert at</label><input id="product-catalogue-f7" type="number" min="0" step="0.001" [(ngModel)]="form.low_stock_qty"></div>
         <label class="checkbox"><input type="checkbox" [(ngModel)]="form.is_active"> Available for POS sale</label>
       </div>
       <p class="hint">Changing the stock here records an inventory adjustment. Use the stock adjustment form below for a reasoned stock movement.</p>
@@ -95,9 +95,9 @@ type StockMovement = {
       <div class="subhead"><h2 id="stock-title">Adjust stock · {{ stockTarget()!.name }}</h2><button class="s" type="button" (click)="closeStock()">Close</button></div>
       <p class="hint">Current stock: {{ stockTarget()!.stock_qty | number:'1.0-3' }}. Enter a positive quantity to add stock or a negative quantity to record a reduction.</p>
       <div class="stock-box">
-        <div><label>Quantity change *</label><input type="number" step="0.001" [(ngModel)]="stockDelta" placeholder="e.g. 10 or -2"></div>
-        <div><label>New stock</label><input [value]="(stockTarget()!.stock_qty + (Number(stockDelta) || 0)) | number:'1.0-3'" disabled></div>
-        <div><label>Reason *</label><input [(ngModel)]="stockReason" maxlength="200" placeholder="Purchase, damage, count correction…"></div>
+        <div><label for="product-catalogue-f8">Quantity change *</label><input id="product-catalogue-f8" type="number" step="0.001" [(ngModel)]="stockDelta" placeholder="e.g. 10 or -2"></div>
+        <div><label for="product-catalogue-f9">New stock</label><input id="product-catalogue-f9" [value]="(stockTarget()!.stock_qty + (Number(stockDelta) || 0)) | number:'1.0-3'" disabled></div>
+        <div><label for="product-catalogue-f10">Reason *</label><input id="product-catalogue-f10" [(ngModel)]="stockReason" maxlength="200" placeholder="Purchase, damage, count correction…"></div>
         <button class="p" type="button" (click)="adjustStock()" [disabled]="stockSaving()">{{ stockSaving() ? 'Saving…' : 'Save adjustment' }}</button>
       </div>
     </section>
@@ -111,8 +111,8 @@ type StockMovement = {
         <button class="s" type="button" (click)="closeLedger()">Close</button>
       </div>
       <div class="toolbar" style="grid-template-columns:repeat(2,minmax(0,1fr));max-width:520px">
-        <div><label>From</label><input type="date" [(ngModel)]="ledgerFrom"></div>
-        <div><label>To</label><input type="date" [(ngModel)]="ledgerTo"></div>
+        <div><label for="product-catalogue-f11">From</label><input id="product-catalogue-f11" type="date" [(ngModel)]="ledgerFrom"></div>
+        <div><label for="product-catalogue-f12">To</label><input id="product-catalogue-f12" type="date" [(ngModel)]="ledgerTo"></div>
       </div>
       <div class="actions" style="margin:10px 0">
         <button class="s" type="button" (click)="loadLedger()" [disabled]="ledgerLoading()">{{ ledgerLoading() ? 'Loading…' : 'Apply dates' }}</button>
@@ -145,15 +145,15 @@ type StockMovement = {
   <section class="panel">
     <div class="subhead"><h2>Inventory</h2><span class="hint">{{ filtered().length }} of {{ products().length }} products</span></div>
     <div class="toolbar">
-      <div><label>Search</label><input [ngModel]="query()" (ngModelChange)="query.set($event); page.set(1)" placeholder="Name, SKU or category"></div>
-      <div><label>Category</label><select [ngModel]="category()" (ngModelChange)="category.set($event); page.set(1)">
+      <div><label for="product-catalogue-f13">Search</label><input id="product-catalogue-f13" [ngModel]="query()" (ngModelChange)="query.set($event); page.set(1)" placeholder="Name, SKU or category"></div>
+      <div><label for="product-catalogue-f14">Category</label><select id="product-catalogue-f14" [ngModel]="category()" (ngModelChange)="category.set($event); page.set(1)">
         <option value="all">All categories</option>
         @for (c of categories(); track c) { <option [value]="c">{{ c }}</option> }
       </select></div>
-      <div><label>Stock</label><select [ngModel]="stockFilter()" (ngModelChange)="stockFilter.set($event); page.set(1)">
+      <div><label for="product-catalogue-f15">Stock</label><select id="product-catalogue-f15" [ngModel]="stockFilter()" (ngModelChange)="stockFilter.set($event); page.set(1)">
         <option value="all">All stock</option><option value="low">Low stock</option><option value="out">Out of stock</option><option value="healthy">In stock</option>
       </select></div>
-      <div><label>Status</label><select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event); page.set(1)">
+      <div><label for="product-catalogue-f16">Status</label><select id="product-catalogue-f16" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event); page.set(1)">
         <option value="all">All products</option><option value="active">Active</option><option value="inactive">Inactive</option>
       </select></div>
     </div>

@@ -1,6 +1,9 @@
 /* Accessibility polish: loaded after styles.css so it only adds to it. */
-:where(button, a, summary, select, input, textarea, [tabindex]):focus-visible{
-  outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+/* Global focus ring: every focusable thing, including custom widgets, gets one consistent keyboard indicator. */
+:where(button,a[href],summary,select,input,textarea,[tabindex]:not([tabindex="-1"]),[role=button],[role=tab],[role=menuitem],[contenteditable]):focus-visible{
+  outline:2px solid var(--acc);outline-offset:3px;box-shadow:var(--focus-ring);border-radius:6px}
+:focus-visible{outline-color:var(--acc)}
+[tabindex="-1"]:focus-visible{outline:none}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline-offset:0}
 th.sortable:focus-visible,th.sort:focus-visible{outline-offset:-2px}
 .chips button,.tabs button,.rgroups button,.rsub button,.tbar button{min-height:32px}
@@ -12,7 +15,6 @@ th.sortable:focus-visible,th.sort:focus-visible{outline-offset:-2px}
 .chart-foot{font-size:12px}
 
 /* Production accessibility: consistent focus, readable controls and motion preferences. */
-:where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:2px solid var(--acc);outline-offset:3px;box-shadow:var(--focus-ring)}
 :where(button,a,[role=button]){touch-action:manipulation}
 :where([aria-disabled=true],:disabled){cursor:not-allowed}
 ::selection{background:var(--acc-soft);color:var(--ink)}

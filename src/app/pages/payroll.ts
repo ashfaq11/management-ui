@@ -9,8 +9,8 @@ import { thisMonth } from '../core/util';
 @Component({
   selector: 'app-payroll', imports: [Deductions, FormsModule, DecimalPipe],
   template: `
-  <div class="card"><div class="row"><div><label>Month</label>
-    <input type="month" [ngModel]="month" (ngModelChange)="month = $event; load()"></div></div>
+  <div class="card"><div class="row"><div><label for="payroll-f1">Month</label>
+    <input id="payroll-f1" type="month" [ngModel]="month" (ngModelChange)="month = $event; load()"></div></div>
   <div class="wrap">
   @if (rep(); as i) {
     <table><tr><th>Therapist</th><th class="num">Fixed</th><th class="num">Incentive</th><th class="num">Extra</th><th class="num">Deductions</th><th class="num">Net pay</th><th></th></tr>

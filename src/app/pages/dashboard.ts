@@ -62,6 +62,7 @@ interface OperationsAlerts {
     .metric-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:var(--metric-soft,var(--acc-soft));color:var(--metric-color,var(--acc));font-size:15px}
     .metric strong{display:block;margin-top:9px;font-size:25px;line-height:1.1;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
     .metric small{display:block;margin-top:6px;font-size:11px;color:var(--mut);line-height:1.45}
+    .delta{font-weight:700;margin-top:2px!important}.delta.up{color:var(--ok)}.delta.down{color:var(--bad)}
     .metric.teal{--metric-color:var(--acc);--metric-soft:var(--acc-soft)}
     .metric.blue{--metric-color:var(--blue);--metric-soft:var(--blue-soft)}
     .metric.green{--metric-color:var(--ok);--metric-soft:var(--ok-soft)}
@@ -201,15 +202,15 @@ interface OperationsAlerts {
       </div>
       <section class="kpis" [class.four]="!auth.isAdmin()" aria-label="Today's key performance indicators">
         <article class="metric teal"><div class="metric-top"><span class="metric-label">Appointments</span><span class="metric-icon">▦</span></div>
-          <strong>{{ d.today.total }}</strong><small>{{ d.today.booked }} booked · {{ d.today.completed }} completed</small></article>
+          <strong>{{ d.today.total }}</strong><small>{{ d.today.booked }} booked · {{ d.today.completed }} completed</small>@if (delta(d.today.total, d.yesterday?.total); as dl) { <small class="delta" [class.up]="dl.up" [class.down]="!dl.up">{{ dl.text }}</small> }</article>
         @if (auth.isAdmin()) {
         <article class="metric green"><div class="metric-top"><span class="metric-label">Collections</span><span class="metric-icon">₹</span></div>
-          <strong>₹{{ d.collections.net | number:'1.0-0' }}</strong><small>₹{{ d.collections.gross | number:'1.0-0' }} received · ₹{{ d.collections.refunds | number:'1.0-0' }} refunded</small></article>
+          <strong>₹{{ d.collections.net | number:'1.0-0' }}</strong><small>₹{{ d.collections.gross | number:'1.0-0' }} received · ₹{{ d.collections.refunds | number:'1.0-0' }} refunded</small>@if (delta(d.collections.net, d.yesterday?.collections_net); as dl) { <small class="delta" [class.up]="dl.up" [class.down]="!dl.up">{{ dl.text }}</small> }</article>
         <article class="metric blue"><div class="metric-top"><span class="metric-label">Service value</span><span class="metric-icon">✦</span></div>
-          <strong>₹{{ d.today.completed_value | number:'1.0-0' }}</strong><small>From {{ d.today.completed }} completed visits</small></article>
+          <strong>₹{{ d.today.completed_value | number:'1.0-0' }}</strong><small>From {{ d.today.completed }} completed visits</small>@if (delta(d.today.completed_value, d.yesterday?.completed_value); as dl) { <small class="delta" [class.up]="dl.up" [class.down]="!dl.up">{{ dl.text }}</small> }</article>
         }
         <article class="metric violet"><div class="metric-top"><span class="metric-label">Customers</span><span class="metric-icon">♙</span></div>
-          <strong>{{ d.total_customers }}</strong><small>{{ d.customers_today }} new customers today</small></article>
+          <strong>{{ d.total_customers }}</strong><small>{{ d.customers_today }} new customers today</small>@if (delta(d.customers_today, d.yesterday?.new_customers); as dl) { <small class="delta" [class.up]="dl.up" [class.down]="!dl.up">{{ dl.text }}</small> }</article>
         <article class="metric amber"><div class="metric-top"><span class="metric-label">Team on shift</span><span class="metric-icon">◷</span></div>
           <strong>{{ d.therapists_on_shift }}</strong><small>Therapists scheduled on today's roster</small></article>
         <article class="metric red"><div class="metric-top"><span class="metric-label">Cancelled / no-show</span><span class="metric-icon">!</span></div>
@@ -233,13 +234,13 @@ interface OperationsAlerts {
             <span class="insight-note">Refreshes with dashboard</span>
           </div>
           <div class="ops-grid">
-            <a class="ops-item" routerLink="/products" [class.alert]="alerts.low_stock > 0"><span>Low-stock products</span><strong>{{ alerts.low_stock }}</strong><small>At or below reorder level</small></a>
+            <a class="ops-item" routerLink="/products" [queryParams]="{ stock: 'low' }" [class.alert]="alerts.low_stock > 0"><span>Low-stock products</span><strong>{{ alerts.low_stock }}</strong><small>At or below reorder level</small></a>
             <a class="ops-item" routerLink="/appointments" [class.alert]="alerts.appointment_dues.count > 0"><span>Appointment dues</span><strong>{{ alerts.appointment_dues.count }}</strong><small>₹{{ alerts.appointment_dues.amount | number:'1.0-0' }} outstanding</small></a>
-            <a class="ops-item" routerLink="/members" [class.alert]="alerts.membership_dues.count > 0"><span>Membership dues</span><strong>{{ alerts.membership_dues.count }}</strong><small>₹{{ alerts.membership_dues.amount | number:'1.0-0' }} pending</small></a>
-            <a class="ops-item" routerLink="/members" [class.alert]="alerts.expiring_memberships > 0"><span>Memberships expiring</span><strong>{{ alerts.expiring_memberships }}</strong><small>Within 7 days · with balance</small></a>
+            <a class="ops-item" routerLink="/members" [queryParams]="{ show: 'pending' }" [class.alert]="alerts.membership_dues.count > 0"><span>Membership dues</span><strong>{{ alerts.membership_dues.count }}</strong><small>₹{{ alerts.membership_dues.amount | number:'1.0-0' }} pending</small></a>
+            <a class="ops-item" routerLink="/members" [queryParams]="{ show: 'expiring' }" [class.alert]="alerts.expiring_memberships > 0"><span>Memberships expiring</span><strong>{{ alerts.expiring_memberships }}</strong><small>Within 7 days · with balance</small></a>
             <a class="ops-item" routerLink="/pos" [class.alert]="alerts.invoice_mismatches.count > 0"><span>POS mismatches</span><strong>{{ alerts.invoice_mismatches.count }}</strong><small>₹{{ alerts.invoice_mismatches.difference | number:'1.0-2' }} gross difference</small></a>
             <a class="ops-item" routerLink="/payments" [class.alert]="alerts.refund_exceptions > 0"><span>Refund exceptions</span><strong>{{ alerts.refund_exceptions }}</strong><small>Refunds exceed original payment</small></a>
-            <a class="ops-item" routerLink="/support" [class.alert]="alerts.open_support_tickets > 0"><span>Open support tickets</span><strong>{{ alerts.open_support_tickets }}</strong><small>Awaiting resolution</small></a>
+            <a class="ops-item" routerLink="/support" [queryParams]="{ status: 'open' }" [class.alert]="alerts.open_support_tickets > 0"><span>Open support tickets</span><strong>{{ alerts.open_support_tickets }}</strong><small>Awaiting resolution</small></a>
           </div>
           <p class="ops-note">These are exception indicators, not automatic corrections. Review the underlying transactions before changing financial records.</p>
         </section>
@@ -388,6 +389,15 @@ export class Dashboard implements OnInit {
   periodRevenue = computed(() => this.visibleMonths().reduce((sum, month) => sum + Number(month.revenue || 0), 0));
 
   ngOnInit() { return this.load(); }
+
+  /** 'vs yesterday' change; null when there is nothing to compare against. */
+  delta(now: number, before?: number): { text: string; up: boolean } | null {
+    if (before === undefined || before === null) return null;
+    if (before === 0) return now === 0 ? null : { text: '▲ new vs yesterday', up: true };
+    const pct = Math.round(((now - before) / before) * 100);
+    if (pct === 0) return { text: '● same as yesterday', up: true };
+    return { text: `${pct > 0 ? '▲' : '▼'} ${Math.abs(pct)}% vs yesterday`, up: pct > 0 };
+  }
 
   greeting() {
     const hour = new Date().getHours();

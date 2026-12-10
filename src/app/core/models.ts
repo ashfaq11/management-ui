@@ -48,6 +48,7 @@ export interface DashboardData {
   date: string;
   today: { total: number; booked: number; completed: number; cancelled: number; no_show: number; completed_value: number };
   collections: { gross: number; refunds: number; net: number };
+  yesterday?: { total: number; completed: number; completed_value: number; collections_net: number; new_customers: number };
   customers_today: number; total_customers: number; therapists_on_shift: number;
   monthly: { month: string; completed: number; revenue: number; new_customers: number }[];
   upcoming: Appointment[];

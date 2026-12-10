@@ -1,6 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { Api, errorText } from '../core/api';
 import { PosProduct } from '../core/models';
 import { Confirm } from '../shared/confirm';
@@ -235,7 +236,12 @@ export class ProductCatalogue implements OnInit {
     return { name: '', sku: '', category: '', price: 0, cost_price: 0, stock_qty: 0, low_stock_qty: 0, is_active: true };
   }
 
-  async ngOnInit() { await this.load(); }
+  private route = inject(ActivatedRoute);
+  async ngOnInit() {
+    const st = this.route.snapshot.queryParamMap.get('stock');
+    if (st === 'low' || st === 'healthy') this.stockFilter.set(st);
+    await this.load();
+  }
 
   async load() {
     this.loading.set(true);

@@ -3,6 +3,7 @@ import { Skeleton } from '../shared/skeleton';
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { Api, errorText } from '../core/api';
 import { Auth } from '../core/auth';
 import { PaginationComponent } from '../shared/pagination';
@@ -151,7 +152,12 @@ export class Support implements OnInit {
   subject = ''; category = 'technical'; priority = 'normal'; firstMessage = ''; reply = '';
   editStatus: TicketStatus = 'open'; editPriority = 'normal'; resolution = '';
 
-  ngOnInit() { void this.load(); }
+  private route = inject(ActivatedRoute);
+  ngOnInit() {
+    const st = this.route.snapshot.queryParamMap.get('status');
+    if (st && ['open', 'in_progress', 'waiting_on_user', 'resolved', 'closed'].includes(st)) this.filter.set(st);
+    void this.load();
+  }
   pageTickets() { return this.tickets().slice((this.page() - 1) * this.pageSize(), this.page() * this.pageSize()); }
   statusLabel(s: TicketStatus) { return ({open:'Open',in_progress:'In progress',waiting_on_user:'Waiting on user',resolved:'Resolved',closed:'Closed'} as Record<TicketStatus,string>)[s]; }
 

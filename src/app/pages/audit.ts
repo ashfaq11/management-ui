@@ -1,4 +1,5 @@
 import { EmptyState } from '../shared/empty-state';
+import { Skeleton } from '../shared/skeleton';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, errorText } from '../core/api';
@@ -11,7 +12,7 @@ interface Row { id: number; at: string; username: string | null; role: string | 
 
 import { exportTable } from '../shared/export';
 @Component({
-  selector: 'app-audit', imports: [EmptyState, FormsModule],
+  selector: 'app-audit', imports: [EmptyState, Skeleton, FormsModule],
   styles: [`.det{font-size:12px;color:var(--mut);max-width:420px;word-break:break-word}
     .act{font-weight:600}.m{font-size:10.5px;padding:1px 6px;border-radius:6px;background:var(--bg);color:var(--mut);margin-left:6px}`],
   template: `
@@ -34,7 +35,7 @@ import { exportTable } from '../shared/export';
           <td>{{ r.username || '—' }} <small style="color:var(--mut)">{{ r.role }}</small></td>
           <td><span class="act">{{ r.action }}</span>@if ($any(r).target) { <span class="m">{{ $any(r).target }}</span> }</td>
           <td class="det">{{ summary(r.details, $any(r).names) }}</td></tr>
-      } @empty { <tr><td colspan="4"><app-empty-state icon="☰" title="Nothing recorded yet" hint="Activity will appear here as your team works." /></td></tr> }
+      } @empty { <tr><td colspan="4">@if (loading()) { <app-skeleton [rows]="4" [height]="40" /> } @else { <app-empty-state icon="☰" title="Nothing recorded yet" hint="Activity will appear here as your team works." /> }</td></tr> }
     </table></div>
     <div style="display:flex;gap:8px;align-items:center;margin-top:10px">
       <button class="s" [disabled]="page() <= 1" (click)="go(page() - 1)">Previous</button>
@@ -45,7 +46,7 @@ import { exportTable } from '../shared/export';
 })
 export class Audit implements OnInit {
   private api = inject(Api); auth = inject(Auth);
-  rows = signal<Row[]>([]); total = signal(0); page = signal(1); pages = signal(1); err = signal('');
+  rows = signal<Row[]>([]); total = signal(0); page = signal(1); pages = signal(1); err = signal(''); loading = signal(false);
   q = ''; from = ''; to = ''; kind = ''; ref = '';
   kinds = [['bookings', 'Bookings'], ['customers', 'Customers'], ['memberships', 'Memberships'], ['payments', 'Payments'],
     ['staff', 'Staff & shifts'], ['users', 'Users & sign-ins'], ['expenses', 'Expenses'], ['settings', 'Settings']];
@@ -53,11 +54,13 @@ export class Audit implements OnInit {
   async ngOnInit() { this.ref = this.route.snapshot.queryParamMap.get('ref') ?? ''; await this.go(1); }
   clearRef() { this.ref = ''; this.router.navigate([], { queryParams: {} }); this.go(1); }
   async go(p: number) {
+    this.loading.set(true);
     try {
       const r = await this.api.get<{ total: number; items: Row[] }>('/audit', {
         page: p, size: 50, ...(this.q.trim() ? { q: this.q.trim() } : {}), ...(this.kind ? { kind: this.kind } : {}), ...(this.ref ? { ref: this.ref } : {}), ...(this.from ? { from: this.from } : {}), ...(this.to ? { to: this.to } : {}) });
       this.rows.set(r.items); this.total.set(r.total); this.page.set(p); this.pages.set(Math.max(1, Math.ceil(r.total / 50))); this.err.set('');
     } catch (e) { this.err.set(errorText(e)); }
+    finally { this.loading.set(false); }
   }
   when(t: string) { return fmtDt(t); }
   summary(d: Record<string, unknown> | null, names: Record<string, string> = {}) {

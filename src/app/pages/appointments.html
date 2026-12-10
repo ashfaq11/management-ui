@@ -17,33 +17,56 @@
   @if (mode() === 'edit' && notFound()) { <div class="card"><p>This appointment was not found. It may belong to another business or have been removed.</p><a class="btn-link" routerLink="/appointments/list">Back to all appointments</a></div> }
   @else {
   @if (mode() === 'new' || canEdit()) {
-  <div class="card edit-main"><h2>Details</h2>
+  <div class="card edit-main bk">
     <fieldset class="bare" [disabled]="!canEdit()">
-    <div class="grid">
-      <div class="cust-field"><label>Customer</label>
+    <section class="bk-sec">
+      <h3><span class="n">1</span>Customer</h3>
+      <div class="cust-field">
         <app-search-select [options]="cOpts()" [remote]="true" placeholder="Search by name or phone…" [value]="f.customer_id ?? null"
           (valueChange)="pickCustomer($event)" (queryChange)="searchCustomers($event)" [disabled]="!!editId()" />
-        @if (f.customer_id && (activePlans().length || lastVisit())) { <table class="cust-info">
-          @if (activePlans().length) { <tr><th>Membership</th><td><span class="pill" [class]="lowPlan() ? 'pill gold' : 'pill ok'">{{ lowPlan() ? 'Low balance' : 'Member' }}</span> {{ planSummary() }}</td></tr> }
-          @if (lastVisit()) { <tr><th>Last visit</th><td>{{ lastVisit() }}</td></tr> }
-        </table> }
+        @if (f.customer_id && (activePlans().length || lastVisit())) { <dl class="cust-info">
+          @if (activePlans().length) { <div><dt>Membership</dt><dd><span class="pill" [class]="lowPlan() ? 'pill gold' : 'pill ok'">{{ lowPlan() ? 'Low balance' : 'Member' }}</span> {{ planSummary() }}</dd></div> }
+          @if (lastVisit()) { <div><dt>Last visit</dt><dd>{{ lastVisit() }}</dd></div> }
+        </dl> }
       </div>
-      <div><label>Therapist</label><app-search-select [options]="tOpts()" [(value)]="f.therapist_id" placeholder="Search therapist…" /></div>
-      <div><label>Service</label><select [(ngModel)]="f.service_id">
-        <option [ngValue]="undefined">Choose service…</option>
-        @for (s of services(); track s.id) { <option [ngValue]="s.id">{{ s.name }} · {{ s.duration_min }} min · ₹{{ s.price }}</option> }</select>
-        @if (recommendedService) { <small>Suggested from the customer’s previous visit.</small> }</div>
-      <div><label>{{ editId() ? "Price (blank = keep, or list price if service changed)" : "Price override (optional)" }}</label><input type="number" min="0" [(ngModel)]="f.price"></div>
-      <div><label>Discount</label><div style="display:flex;gap:6px">
-        <select style="flex:0 0 90px" [(ngModel)]="discType"><option value="none">None</option><option value="amount">₹ off</option><option value="percent">% off</option></select>
-        @if (discType !== 'none') { <input type="number" min="0" [max]="discType === 'percent' ? 100 : null" [(ngModel)]="discValue" [placeholder]="discType === 'percent' ? 'e.g. 10' : 'e.g. 200'"> }</div>
-        @if (discType !== 'none' && discValue) { <small>Pay ₹{{ finalPrice() | number: '1.0-2' }} (₹{{ listPrice() - finalPrice() | number: '1.0-2' }} off ₹{{ listPrice() | number: '1.0-2' }})</small> }</div>
-      <div><label>Duration (min) &middot; blank = {{ editId() ? "keep" : "service default " + serviceMinutes() }}</label>
-        <input type="number" min="5" max="720" step="5" list="dur-options" [(ngModel)]="f.duration_min" (ngModelChange)="bookHours = null"
-          [placeholder]="'' + serviceMinutes()">
-        <datalist id="dur-options">@for (m of [30, 45, 60, 90, 120]; track m) { <option [value]="m">{{ m }} min</option> }</datalist></div>
-      <div><label>Notes</label><input [(ngModel)]="f.notes"></div>
-      @if (!editId() && f.customer_id) {
+    </section>
+
+    <section class="bk-sec">
+      <h3><span class="n">2</span>Service</h3>
+      <div class="bk-grid">
+        <div><label>Therapist</label><app-search-select [options]="tOpts()" [(value)]="f.therapist_id" placeholder="Search therapist…" /></div>
+        <div><label>Service</label><select [(ngModel)]="f.service_id">
+          <option [ngValue]="undefined">Choose service…</option>
+          @for (s of services(); track s.id) { <option [ngValue]="s.id">{{ s.name }} · {{ s.duration_min }} min · ₹{{ s.price }}</option> }</select>
+          @if (recommendedService) { <small>Suggested from the last visit</small> }</div>
+        <div><label>Duration (min)</label>
+          <input type="number" min="5" max="720" step="5" list="dur-options" [(ngModel)]="f.duration_min" (ngModelChange)="bookHours = null"
+            [placeholder]="'' + serviceMinutes()">
+          <datalist id="dur-options">@for (m of [30, 45, 60, 90, 120]; track m) { <option [value]="m">{{ m }} min</option> }</datalist>
+          <small>{{ editId() ? 'Blank keeps the current length' : 'Blank uses the service default (' + serviceMinutes() + ')' }}</small></div>
+        <div><label>{{ editId() ? 'Price' : 'Price override' }}</label><input type="number" min="0" [(ngModel)]="f.price" [placeholder]="'' + listPrice()">
+          <small>{{ editId() ? 'Blank keeps it, or uses the list price if the service changed' : 'Optional · blank uses the list price' }}</small></div>
+        <div><label>Discount</label><div class="disc">
+          <select [(ngModel)]="discType"><option value="none">None</option><option value="amount">₹ off</option><option value="percent">% off</option></select>
+          @if (discType !== 'none') { <input type="number" min="0" [max]="discType === 'percent' ? 100 : null" [(ngModel)]="discValue" [placeholder]="discType === 'percent' ? 'e.g. 10' : 'e.g. 200'"> }</div>
+          @if (discType !== 'none' && discValue) { <small>Pay ₹{{ finalPrice() | number: '1.0-2' }} (₹{{ listPrice() - finalPrice() | number: '1.0-2' }} off)</small> }</div>
+        <div><label>Notes</label><input [(ngModel)]="f.notes" placeholder="Optional"></div>
+      </div>
+    </section>
+
+    <section class="bk-sec">
+      <h3><span class="n">3</span>Date &amp; time</h3>
+    @if (auth.isAdmin()) { <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" style="width:auto" [ngModel]="pastEntry" (ngModelChange)="pastEntry = $event; pastDone = $event">
+      Past visit (enter an earlier appointment from old records)</label>
+    }
+    <app-when-picker [(value)]="f.start_at" [(selectionValid)]="slotValid"
+      [therapistId]="f.therapist_id" [durationMin]="duration()" [excludeId]="editId()" [allowPast]="pastEntry" />
+    </section>
+
+    @if (!editId() && f.customer_id && (activePlans().length || packages().length)) {
+    <section class="bk-sec">
+      <h3><span class="n">4</span>Payment</h3>
+      <div class="bk-grid">
         @if (activePlans().length) {
           <div><label>Pay from membership (optional) · {{ planSummary() }}</label>
             <select [ngModel]="bookPlanId" (ngModelChange)="pickBookPlan($event)"><option [ngValue]="null">No — decide at completion</option>
@@ -62,13 +85,11 @@
             <div><label>Use it for this visit?</label><select [(ngModel)]="sellUse"><option [ngValue]="true">Yes, deduct now</option><option [ngValue]="false">No</option></select></div>
           }
         }
-      }
-    </div>
-    @if (auth.isAdmin()) { <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" style="width:auto" [ngModel]="pastEntry" (ngModelChange)="pastEntry = $event; pastDone = $event">
-      Past visit (enter an earlier appointment from old records)</label>
+      </div>
+    </section>
     }
     @if (!editId()) {
-      <div class="row" style="align-items:flex-end;margin:6px 0">
+      <div class="row bk-status">
         <div style="flex:0 0 200px"><label>Status</label><div class="chips" style="margin:0">
           <button type="button" [class.on]="!pastDone" (click)="pastDone = false">Booked</button>
           <button type="button" [class.on]="pastDone" (click)="pastDone = true">✓ Completed</button></div></div>
@@ -81,13 +102,16 @@
         @if (pastDone && (bookPlanId || (sellPkg && sellUse))) { <small>Paid from the membership.</small> }
       </div>
     }
-    <app-when-picker [(value)]="f.start_at" [(selectionValid)]="slotValid"
-      [therapistId]="f.therapist_id" [durationMin]="duration()" [excludeId]="editId()" [allowPast]="pastEntry" />
     </fieldset>
-    @if (canEdit()) {
-    <button class="p" style="margin-top:10px" [disabled]="!slotValid || savingBooking()" (click)="save()">{{ savingBooking() ? 'Processing…' : editId() ? "Save changes" : pastDone ? (payNow ? "Save, complete & collect" : "Save as completed") : "Book" }}</button>
-    }
-    @if (editId() || mode() === 'edit') { <button class="s" style="margin-left:8px" (click)="mode() === 'edit' ? back() : cancelEdit()">Cancel</button> }
+    <div class="bk-bar">
+      <div class="bk-sum" aria-live="polite">{{ bookingSummary() }}</div>
+      <div class="bk-actions">
+        @if (editId() || mode() === 'edit') { <button class="s" (click)="mode() === 'edit' ? back() : cancelEdit()">Cancel</button> }
+        @if (canEdit()) {
+        <button class="p" [disabled]="!slotValid || savingBooking()" (click)="save()">{{ savingBooking() ? 'Processing…' : editId() ? "Save changes" : pastDone ? (payNow ? "Save, complete & collect" : "Save as completed") : "Book" }}</button>
+        }
+      </div>
+    </div>
     @if (msg()) { <div class="msg" [class.err]="isErr()">{{ msg() }}</div> }
     @if (receipt()) { <a [href]="receipt()" target="_blank" rel="noopener"><button class="s">Send WhatsApp receipt</button></a> }
     @if (mode() === 'new' && msg() && !isErr()) {

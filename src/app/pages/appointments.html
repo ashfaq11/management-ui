@@ -23,12 +23,10 @@
       <div class="cust-field"><label>Customer</label>
         <app-search-select [options]="cOpts()" [remote]="true" placeholder="Search by name or phone…" [value]="f.customer_id ?? null"
           (valueChange)="pickCustomer($event)" (queryChange)="searchCustomers($event)" [disabled]="!!editId()" />
-        @if (f.customer_id) { <div class="cust-info">
-          <div class="ci-row"><span class="ci-k">Membership</span>
-            @if (activePlans().length) { <span class="ci-v"><span class="pill" [class]="lowPlan() ? 'pill gold' : 'pill ok'">{{ lowPlan() ? 'Low balance' : 'Member' }}</span> {{ planSummary() }}</span> }
-            @else { <span class="ci-v"><span class="pill acc">No membership</span></span> }</div>
-          <div class="ci-row"><span class="ci-k">Last visit</span><span class="ci-v">{{ lastVisit() || 'First visit' }}</span></div>
-        </div> }
+        @if (f.customer_id && (activePlans().length || lastVisit())) { <table class="cust-info">
+          @if (activePlans().length) { <tr><th>Membership</th><td><span class="pill" [class]="lowPlan() ? 'pill gold' : 'pill ok'">{{ lowPlan() ? 'Low balance' : 'Member' }}</span> {{ planSummary() }}</td></tr> }
+          @if (lastVisit()) { <tr><th>Last visit</th><td>{{ lastVisit() }}</td></tr> }
+        </table> }
       </div>
       <div><label>Therapist</label><app-search-select [options]="tOpts()" [(value)]="f.therapist_id" placeholder="Search therapist…" /></div>
       <div><label>Service</label><select [(ngModel)]="f.service_id">

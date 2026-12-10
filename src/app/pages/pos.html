@@ -17,7 +17,7 @@
               @for (c of filteredCustomers(); track c.id) { <option [ngValue]="c.id">{{ c.name }} · {{ c.phone }}</option> }
               @empty { <option disabled [ngValue]="null">No matching customers</option> }
             </select>
-            <small>{{ customerQuery.trim() ? filteredCustomers().length + ' matching customers' : 'Showing first 5 customers. Search to find others.' }}</small>
+            @if (customerQuery.trim()) { <small>{{ filteredCustomers().length }} matching customers</small> }
           </div>
           @if (customerId) {
             <div style="grid-column:1/-1">

@@ -26,7 +26,7 @@
           @for (c of filteredCustomers(); track c.id) { <option [ngValue]="c.id">{{ c.name }} - {{ c.phone }}</option> }
           @empty { <option disabled [ngValue]="null">No matching customers</option> }
         </select>
-        <small>{{ customerSearch.trim() ? filteredCustomers().length + ' matching customers' : 'Showing first 5 customers. Search to find others.' }}</small>
+        @if (customerSearch.trim()) { <small>{{ filteredCustomers().length }} matching customers</small> }
         @if (f.customer_id) { <div style="margin-top:4px">@if (activePlans().length) { <span class="pill" [class]="lowPlan() ? 'pill gold' : 'pill ok'">{{ lowPlan() ? 'Low balance' : 'Member' }} · {{ planSummary() }}</span> }
           @else { <span class="pill acc">No membership</span> }
           @if (lastVisit()) { <small style="margin-left:6px">Last: {{ lastVisit() }}</small> }</div> }

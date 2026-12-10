@@ -93,13 +93,13 @@
         <div style="flex:0 0 200px"><label>Status</label><div class="chips" style="margin:0">
           <button type="button" [class.on]="!pastDone" (click)="pastDone = false">Booked</button>
           <button type="button" [class.on]="pastDone" (click)="pastDone = true">✓ Completed</button></div></div>
-        @if (pastDone && !bookPlanId && !(sellPkg && sellUse)) {
+        @if (pastDone && (!bookPlan || bookPreview().short) && !(sellPkg && sellUse)) {
           <div style="flex:0 0 190px"><label>Collect payment now</label><select [(ngModel)]="payNow">
             <option value="">Not now (collect later)</option><option value="cash">Cash</option><option value="upi">UPI</option>
             <option value="card">Card</option><option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select></div>
-          @if (payNow) { <div style="flex:0 0 140px"><label>Amount (₹)</label><input type="number" min="1" [ngModel]="payAmount ?? finalPrice()" (ngModelChange)="payAmount = $event"></div> }
+          @if (payNow) { <div style="flex:0 0 140px"><label>Amount (₹)</label><input type="number" min="1" [ngModel]="payAmount ?? payDefault()" (ngModelChange)="payAmount = $event"></div> }
         }
-        @if (pastDone && (bookPlanId || (sellPkg && sellUse))) { <small>Paid from the membership.</small> }
+        @if (pastDone && ((bookPlan && !bookPreview().short) || (sellPkg && sellUse))) { <small>Paid from the membership.</small> }
       </div>
     }
     </fieldset>

@@ -333,7 +333,8 @@ export class Appointments implements OnInit {
   paymentLabel(a:Appointment) {
     const state=this.paymentState(a);
     if(state==='prepaid') return a.plan_unit ? 'Plan · '+(a.plan_unit==='hours'?'Hours':'Rupees') : 'Plan redeemed';
-    return ({pending:'Pending',partial:'Partially paid',paid:'Paid'} as Record<string,string>)[state];
+    const paid=Number(a.paid_amount ?? 0), amt=paid>0 ? ' ₹'+paid.toLocaleString('en-IN',{maximumFractionDigits:2}) : '';
+    return ({pending:'Pending',partial:'Partially paid'+amt,paid:'Paid'+amt} as Record<string,string>)[state];
   }
 
   startPayment(a:Appointment) {
@@ -461,7 +462,9 @@ export class Appointments implements OnInit {
       const statusText = id ? 'Saved' : this.pastDone ? 'Completed.' : 'Booked.';
       const planText = d ? ` Deducted ${d.amount} ${d.unit} from ${d.plan_name} (${d.remaining_balance} left).` : '';
       const memberText = membership && !d ? ' Membership assigned.' : '';
-      const paymentText = payment ? ` ${payment.receipt_number} collected; ₹${payment.balance_due.toFixed(2)} due.` : '';
+      const collectedAmt = Number(body['collect_amount'] ?? 0);
+      const paymentText = payment ? ` ₹${collectedAmt.toFixed(2)} collected by ${String(body['collect_method'] ?? 'cash').replace('_', ' ')} (receipt ${payment.receipt_number})` +
+        (payment.balance_due > 0.005 ? `; ₹${payment.balance_due.toFixed(2)} still due.` : '; fully paid.') : '';
       this.say(statusText + planText + memberText + paymentText);
       if (recap) this.done.show(recap);
       this.pastDone = this.pastEntry; this.payNow = 'cash'; this.payAmount = null;

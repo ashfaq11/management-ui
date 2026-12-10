@@ -7,6 +7,8 @@ import { Auth } from '../core/auth';
 import { DashboardData } from '../core/models';
 import { TodayBookings } from '../shared/today-bookings';
 import { Skeleton } from '../shared/skeleton';
+import { Sparkline } from '../shared/sparkline';
+import { Comparison, TrendMetric, compareWindows, hasComparison, lastDays, series } from '../shared/trends';
 
 interface OperationsAlerts {
   low_stock: number;
@@ -20,7 +22,7 @@ interface OperationsAlerts {
 
 @Component({
   selector: 'app-dashboard',
-  imports: [DtPipe, DecimalPipe, RouterLink, TodayBookings, Skeleton],
+  imports: [DtPipe, DecimalPipe, RouterLink, TodayBookings, Skeleton, Sparkline],
   styles: [`
     .welcome{padding:26px 28px;border-radius:22px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:18px;background:radial-gradient(ellipse at 85% 15%,rgba(255,255,255,.16),transparent 34%),linear-gradient(115deg,var(--hdr1),var(--hdr2) 62%,var(--hdr3));color:#fff;margin-bottom:18px;box-shadow:0 14px 34px rgba(18,58,70,.14)}
     .metric{border-radius:17px;box-shadow:var(--shadow);position:relative;overflow:hidden;background:linear-gradient(145deg,var(--card),color-mix(in srgb,var(--card) 92%,var(--acc-soft)));border:1px solid var(--line);padding:16px 17px;min-width:0;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
@@ -39,6 +41,16 @@ interface OperationsAlerts {
     .ops-item strong{display:block;margin-top:5px;font-size:19px;font-variant-numeric:tabular-nums}
     .ops-item small{display:block;margin-top:3px;color:var(--mut);font-size:10px}
     .ops-item.alert strong{color:var(--bad)}
+    .spark{margin-top:10px;--spark-h:30px}
+    .cmp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:9px;margin-top:13px}
+    .cmp-item{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-width:0}
+    .cmp-label{display:block;font-size:10px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+    .cmp-item strong{display:block;margin-top:5px;font-size:20px;font-variant-numeric:tabular-nums}
+    .cmp-item small{display:block;margin-top:3px;color:var(--mut);font-size:11px;font-variant-numeric:tabular-nums}
+    .cmp-delta{display:inline-block;margin-top:7px;font-size:12px;font-weight:750;color:var(--mut);font-variant-numeric:tabular-nums}
+    .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+    .cmp-delta.up{color:var(--ok)}
+    .cmp-delta.down{color:var(--bad)}
     .ops-note{font-size:11px;color:var(--mut);margin:10px 0 0}
     :host{display:block;--dash-radius:18px}
     .welcome:after{content:"";position:absolute;width:210px;height:210px;border:1px solid rgba(255,255,255,.12);border-radius:50%;right:8%;top:-125px;box-shadow:0 0 0 24px rgba(255,255,255,.035),0 0 0 50px rgba(255,255,255,.025);pointer-events:none}
@@ -202,15 +214,19 @@ interface OperationsAlerts {
       </div>
       <section class="kpis" [class.four]="!auth.isAdmin()" aria-label="Today's key performance indicators">
         <article class="metric teal"><div class="metric-top"><span class="metric-label">Appointments</span><span class="metric-icon">▦</span></div>
-          <strong>{{ d.today.total }}</strong><small>{{ d.today.booked }} booked · {{ d.today.completed }} completed</small>@if (delta(d.today.total, d.yesterday?.total); as dl) { <small class="delta" [class.up]="dl.up" [class.down]="!dl.up">{{ dl.text }}</small> }</article>
+          <strong>{{ d.today.total }}</strong><small>{{ d.today.booked }} booked · {{ d.today.completed }} completed</small>@if (delta(d.today.total, d.yesterday?.total); as dl) { <small class="delta" [class.up]="dl.up" [class.down]="!dl.up">{{ dl.text }}</small> }
+          @if (week().length) { <app-sparkline class="spark" [values]="spark('appointments')" label="Appointments" /> }</article>
         @if (auth.isAdmin()) {
         <article class="metric green"><div class="metric-top"><span class="metric-label">Collections</span><span class="metric-icon">₹</span></div>
-          <strong>₹{{ d.collections.net | number:'1.0-0' }}</strong><small>₹{{ d.collections.gross | number:'1.0-0' }} received · ₹{{ d.collections.refunds | number:'1.0-0' }} refunded</small>@if (delta(d.collections.net, d.yesterday?.collections_net); as dl) { <small class="delta" [class.up]="dl.up" [class.down]="!dl.up">{{ dl.text }}</small> }</article>
+          <strong>₹{{ d.collections.net | number:'1.0-0' }}</strong><small>₹{{ d.collections.gross | number:'1.0-0' }} received · ₹{{ d.collections.refunds | number:'1.0-0' }} refunded</small>@if (delta(d.collections.net, d.yesterday?.collections_net); as dl) { <small class="delta" [class.up]="dl.up" [class.down]="!dl.up">{{ dl.text }}</small> }
+          @if (week().length) { <app-sparkline class="spark" [values]="spark('collections')" label="Collections" unit="₹" /> }</article>
         <article class="metric blue"><div class="metric-top"><span class="metric-label">Service value</span><span class="metric-icon">✦</span></div>
-          <strong>₹{{ d.today.completed_value | number:'1.0-0' }}</strong><small>From {{ d.today.completed }} completed visits</small>@if (delta(d.today.completed_value, d.yesterday?.completed_value); as dl) { <small class="delta" [class.up]="dl.up" [class.down]="!dl.up">{{ dl.text }}</small> }</article>
+          <strong>₹{{ d.today.completed_value | number:'1.0-0' }}</strong><small>From {{ d.today.completed }} completed visits</small>@if (delta(d.today.completed_value, d.yesterday?.completed_value); as dl) { <small class="delta" [class.up]="dl.up" [class.down]="!dl.up">{{ dl.text }}</small> }
+          @if (week().length) { <app-sparkline class="spark" [values]="spark('service_value')" label="Service value" unit="₹" /> }</article>
         }
         <article class="metric violet"><div class="metric-top"><span class="metric-label">Customers</span><span class="metric-icon">♙</span></div>
-          <strong>{{ d.total_customers }}</strong><small>{{ d.customers_today }} new customers today</small>@if (delta(d.customers_today, d.yesterday?.new_customers); as dl) { <small class="delta" [class.up]="dl.up" [class.down]="!dl.up">{{ dl.text }}</small> }</article>
+          <strong>{{ d.total_customers }}</strong><small>{{ d.customers_today }} new customers today</small>@if (delta(d.customers_today, d.yesterday?.new_customers); as dl) { <small class="delta" [class.up]="dl.up" [class.down]="!dl.up">{{ dl.text }}</small> }
+          @if (week().length) { <app-sparkline class="spark" [values]="spark('new_customers')" label="New customers" /> }</article>
         <article class="metric amber"><div class="metric-top"><span class="metric-label">Team on shift</span><span class="metric-icon">◷</span></div>
           <strong>{{ d.therapists_on_shift }}</strong><small>Therapists scheduled on today's roster</small></article>
         <article class="metric red"><div class="metric-top"><span class="metric-label">Cancelled / no-show</span><span class="metric-icon">!</span></div>
@@ -226,6 +242,27 @@ interface OperationsAlerts {
           <span class="insight-note">From today's assigned shifts</span>
         </article>
       </section>
+
+      @if (comparisons().length) {
+        <section class="panel cmp" style="margin-top:14px" aria-labelledby="cmp-title">
+          <div class="panel-head"><div><h2 id="cmp-title">7-day comparison</h2><p>Last 7 days vs the 7 days before</p></div></div>
+          <div class="cmp-grid">
+            @for (c of comparisons(); track c.key) {
+              <article class="cmp-item">
+                <span class="cmp-label">{{ c.label }}</span>
+                <strong>{{ c.money ? '₹' : '' }}{{ c.cmp.current | number:'1.0-0' }}</strong>
+                <small>Previous 7 days: {{ c.money ? '₹' : '' }}{{ c.cmp.previous | number:'1.0-0' }}</small>
+                <span class="cmp-delta" [class.up]="c.cmp.direction === 'up'" [class.down]="c.cmp.direction === 'down'">
+                  <span aria-hidden="true">{{ c.cmp.direction === 'up' ? '▲' : c.cmp.direction === 'down' ? '▼' : '–' }}
+                    {{ c.cmp.change > 0 ? '+' : c.cmp.change < 0 ? '−' : '' }}{{ c.money ? '₹' : '' }}{{ abs(c.cmp.change) | number:'1.0-0' }}
+                    ({{ c.cmp.pct === null ? 'n/a' : (c.cmp.pct > 0 ? '+' : c.cmp.pct < 0 ? '−' : '') + (abs(c.cmp.pct) | number:'1.0-1') + '%' }})</span>
+                  <span class="sr">{{ deltaLabel(c) }}</span>
+                </span>
+              </article>
+            }
+          </div>
+        </section>
+      }
 
       @if (auth.isAdmin() && opsAlerts(); as alerts) {
         <section class="panel" style="margin-top:14px" aria-label="Operational exceptions and financial reconciliation">
@@ -388,6 +425,22 @@ export class Dashboard implements OnInit {
   visibleMonths = computed(() => (this.data()?.monthly ?? []).slice(-this.period()));
   periodRevenue = computed(() => this.visibleMonths().reduce((sum, month) => sum + Number(month.revenue || 0), 0));
 
+  week = computed(() => lastDays(this.data()?.daily, 7));
+  /** 7-day comparison rows; money rows are only built for admins. */
+  comparisons = computed(() => {
+    const daily = this.data()?.daily;
+    if (!hasComparison(daily)) return [];
+    const rows: { key: TrendMetric; label: string; money: boolean }[] = [
+      { key: 'appointments', label: 'Appointments', money: false },
+      ...(this.auth.isAdmin() ? [
+        { key: 'service_value' as TrendMetric, label: 'Service value', money: true },
+        { key: 'collections' as TrendMetric, label: 'Collections', money: true },
+      ] : []),
+      { key: 'new_customers', label: 'New customers', money: false },
+    ];
+    return rows.map(r => ({ ...r, cmp: compareWindows(daily, r.key) }));
+  });
+
   ngOnInit() { return this.load(); }
 
   /** 'vs yesterday' change; null when there is nothing to compare against. */
@@ -397,6 +450,14 @@ export class Dashboard implements OnInit {
     const pct = Math.round(((now - before) / before) * 100);
     if (pct === 0) return { text: '● same as yesterday', up: true };
     return { text: `${pct > 0 ? '▲' : '▼'} ${Math.abs(pct)}% vs yesterday`, up: pct > 0 };
+  }
+  spark(key: TrendMetric) { return series(this.week(), key); }
+  abs(n: number) { return Math.abs(n); }
+  deltaLabel(c: { label: string; money: boolean; cmp: Comparison }) {
+    const u = c.money ? '₹' : '';
+    const dir = c.cmp.direction === 'up' ? 'up' : c.cmp.direction === 'down' ? 'down' : 'unchanged';
+    const pct = c.cmp.pct === null ? 'percentage not available' : Math.abs(c.cmp.pct).toFixed(1) + ' percent';
+    return `${c.label}: ${dir} ${u}${Math.abs(Math.round(c.cmp.change))}, ${pct}, versus the previous 7 days`;
   }
 
   greeting() {

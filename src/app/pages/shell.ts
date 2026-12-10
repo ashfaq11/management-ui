@@ -142,6 +142,7 @@ import { AskAi } from '../shared/ask-ai';
       <a routerLink="/dashboard" routerLinkActive="on" (click)="menu.set(false)" data-tour="dashboard"><i>&#9673;</i>Dashboard</a><a routerLink="/appointments" routerLinkActive="on" (click)="menu.set(false)" data-tour="appointments"><i>&#128197;</i>Appointments</a><a routerLink="/onboarding" routerLinkActive="on" (click)="menu.set(false)"><i>&#43;</i>New customer</a><a routerLink="/pos" routerLinkActive="on" (click)="menu.set(false)"><i>&#128722;</i>POS checkout</a><a routerLink="/payments" routerLinkActive="on" (click)="menu.set(false)"><i>&#8377;</i>Payments</a>
       <p class="grp">Customers</p>
       <a routerLink="/customers" routerLinkActive="on" (click)="menu.set(false)"><i>&#128100;</i>Customers</a>
+      @if (auth.isAdmin()) { <a routerLink="/dues" routerLinkActive="on" (click)="menu.set(false)"><i>&#8377;</i>Outstanding dues</a> }
       @if (auth.isAdmin()) { <a routerLink="/members" routerLinkActive="on" (click)="menu.set(false)"><i>&#128101;</i>Customer Memberships</a> }
       @if (auth.isAdmin()) { <a routerLink="/plans" routerLinkActive="on" (click)="menu.set(false)" data-tour="plans"><i>&#127915;</i>Membership Plans</a> }
       @if (auth.isAdmin()) {

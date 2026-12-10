@@ -27,6 +27,7 @@ export const routes: Routes = [
       { path: 'reports', canActivate: [spaGuard, adminGuard], loadComponent: () => import('./pages/reports').then((m) => m.Reports) },
       { path: 'audit', canActivate: [spaGuard, adminGuard], loadComponent: () => import('./pages/audit').then((m) => m.Audit) },
       { path: 'attendance', canActivate: [spaGuard, adminGuard], loadComponent: () => import('./pages/attendance').then((m) => m.Attendance) },
+      { path: 'dues', canActivate: [spaGuard, adminGuard], loadComponent: () => import('./pages/dues').then((m) => m.Dues) },
       { path: 'members', canActivate: [spaGuard, adminGuard], loadComponent: () => import('./pages/members').then((m) => m.Members) },
       { path: 'plans', canActivate: [spaGuard, adminGuard], loadComponent: () => import('./pages/plan-packages').then((m) => m.PlanPackages) },
       { path: 'expenses', canActivate: [spaGuard, adminGuard], loadComponent: () => import('./pages/expenses').then((m) => m.Expenses) },

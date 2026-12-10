@@ -1,11 +1,11 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Api } from '../core/api';
 
-export const WA_KEYS = ['reminder', 'receipt', 'topup', 'renew', 'hello'] as const;
+export const WA_KEYS = ['reminder', 'receipt', 'topup', 'renew', 'hello', 'dues'] as const;
 export type WaKey = typeof WA_KEYS[number];
 export const WA_LABELS: Record<WaKey, string> = {
   reminder: 'Appointment reminder', receipt: 'Visit receipt (after completing)', topup: 'Low balance · top up',
-  renew: 'Membership ended · renew', hello: 'General message (customer list)',
+  renew: 'Membership ended · renew', hello: 'General message (customer list)', dues: 'Outstanding dues · payment reminder',
 };
 export const WA_DEFAULTS: Record<WaKey, string> = {
   reminder: 'Hi {name}, a reminder of your {service} at {business} on {when} with {therapist}. See you soon!',
@@ -13,6 +13,7 @@ export const WA_DEFAULTS: Record<WaKey, string> = {
   topup: 'Hi {name}, your {plan} membership has only {left} left. Top up now and keep enjoying your sessions!',
   renew: 'Hi {name}, your {plan} membership has ended. Renew today and continue your sessions with us!',
   hello: 'Hi {name}, ',
+  dues: 'Hi {name}, a gentle reminder from {business}: {amount} is pending for your {for}. Please settle at your earliest convenience. Thank you!',
 };
 
 /** The business's WhatsApp texts (Settings page), with {placeholders} filled in. */

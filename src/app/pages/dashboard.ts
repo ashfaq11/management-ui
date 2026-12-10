@@ -101,8 +101,8 @@ interface OperationsAlerts {
           </div>
           <div class="ops-grid">
             <article class="ops-item" [class.alert]="alerts.low_stock > 0"><span>Low-stock products</span><strong>{{ alerts.low_stock }}</strong><small>At or below reorder level</small></article>
-            <article class="ops-item" [class.alert]="alerts.appointment_dues.count > 0"><span>Appointment dues</span><strong>{{ alerts.appointment_dues.count }}</strong><small>₹{{ alerts.appointment_dues.amount | number:'1.0-0' }} outstanding</small></article>
-            <article class="ops-item" [class.alert]="alerts.membership_dues.count > 0"><span>Membership dues</span><strong>{{ alerts.membership_dues.count }}</strong><small>₹{{ alerts.membership_dues.amount | number:'1.0-0' }} pending</small></article>
+            <a class="ops-item" routerLink="/dues" style="color:inherit;text-decoration:none" [class.alert]="alerts.appointment_dues.count > 0"><span>Appointment dues</span><strong>{{ alerts.appointment_dues.count }}</strong><small>₹{{ alerts.appointment_dues.amount | number:'1.0-0' }} outstanding</small></a>
+            <a class="ops-item" routerLink="/dues" style="color:inherit;text-decoration:none" [class.alert]="alerts.membership_dues.count > 0"><span>Membership dues</span><strong>{{ alerts.membership_dues.count }}</strong><small>₹{{ alerts.membership_dues.amount | number:'1.0-0' }} pending</small></a>
             <article class="ops-item" [class.alert]="alerts.expiring_memberships > 0"><span>Memberships expiring</span><strong>{{ alerts.expiring_memberships }}</strong><small>Within 7 days · with balance</small></article>
             <article class="ops-item" [class.alert]="alerts.invoice_mismatches.count > 0"><span>POS mismatches</span><strong>{{ alerts.invoice_mismatches.count }}</strong><small>₹{{ alerts.invoice_mismatches.difference | number:'1.0-2' }} gross difference</small></article>
             <article class="ops-item" [class.alert]="alerts.refund_exceptions > 0"><span>Refund exceptions</span><strong>{{ alerts.refund_exceptions }}</strong><small>Refunds exceed original payment</small></article>

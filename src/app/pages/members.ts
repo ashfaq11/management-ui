@@ -1,3 +1,4 @@
+import { EmptyState } from '../shared/empty-state';
 import { Wa } from '../shared/wa';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -10,7 +11,7 @@ type Row = (string | number | null)[];
 
 /** Every customer's membership plans: what they bought, used, have left, payment and expiry. */
 @Component({
-  selector: 'app-members', imports: [DtPipe, FormsModule, RouterLink, PaginationComponent],
+  selector: 'app-members', imports: [EmptyState, DtPipe, FormsModule, RouterLink, PaginationComponent],
   template: `
   <div class="page-head"><div><h1>Customer Memberships</h1><p>Customers and the membership plans they have opted for.</p></div></div>
   <div class="figs">
@@ -44,7 +45,7 @@ type Row = (string | number | null)[];
             @if (isLow(r)) { <span class="badge" style="background:var(--gold-soft);color:var(--gold);margin-left:4px">Low</span> }</td>
           <td>@if (r[9] && (isLow(r) || state(r) !== 'active')) { <a [href]="offer(r)" target="_blank" rel="noopener"
             style="display:inline-block;padding:3px 9px;border-radius:99px;background:#25d366;color:#fff;font-size:12px;font-weight:600;text-decoration:none">WhatsApp offer</a> }</td></tr>
-      } @empty { <tr><td colspan="13">{{ rows().length ? 'No members match.' : 'No memberships have been sold yet.' }}</td></tr> }
+      } @empty { <tr><td colspan="13"><app-empty-state icon="♙" [title]="rows().length ? 'No members match' : 'No memberships sold yet'" [hint]="rows().length ? 'Try a different search or filter.' : 'Sell a plan from the customer profile to see it here.'" /></td></tr> }
     </table></div>
     <app-pagination [total]="shown().length" [page]="page()" [pageSize]="pageSize()" (pageChange)="page.set($event)" (sizeChange)="pageSize.set($event); page.set(1)" />
     <p class="hint">To add or top up a membership, open the customer from <a routerLink="/customers">Customers</a>.</p>

@@ -1,5 +1,15 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { CanActivateFn, Router, Routes } from '@angular/router';
+import { Auth } from './core/auth';
 import { adminGuard, authGuard, spaGuard, superGuard } from './core/http';
+
+/** Role-aware landing page: admins see the dashboard, front-desk/therapist staff land on appointments. */
+export const homePath = (role: string | undefined) => (role === 'admin' || role === 'superadmin' ? '/dashboard' : '/appointments');
+export const homeGuard: CanActivateFn = async () => {
+  const auth = inject(Auth);
+  await auth.restore();
+  return inject(Router).parseUrl(homePath(auth.me()?.role));
+};
 
 export const routes: Routes = [
   { path: 'legal', loadComponent: () => import('./pages/legal').then((m) => m.Legal) },
@@ -10,7 +20,7 @@ export const routes: Routes = [
     path: '', canActivate: [authGuard],
     loadComponent: () => import('./pages/shell').then((m) => m.Shell),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      { path: '', pathMatch: 'full', canActivate: [homeGuard], children: [] },
       { path: 'dashboard', canActivate: [spaGuard], loadComponent: () => import('./pages/dashboard').then((m) => m.Dashboard) },
       { path: 'payments', canActivate: [spaGuard], loadComponent: () => import('./pages/payments').then((m) => m.Payments) },
       { path: 'pos', canActivate: [spaGuard], loadComponent: () => import('./pages/pos').then((m) => m.Pos) },

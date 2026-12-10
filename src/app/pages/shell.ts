@@ -1,5 +1,5 @@
 import { startTableEnhancer } from '../shared/table-enhance';
-import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Api } from '../core/api';
 import { Auth } from '../core/auth';
@@ -9,31 +9,12 @@ import { ConfirmHost } from '../shared/confirm';
 import { DoneHost } from '../shared/done-dialog';
 import { ToastHost } from '../shared/toast';
 import { AskAi } from '../shared/ask-ai';
+import { Icon } from '../shared/icons';
+import { GlobalSearch } from '../shared/global-search';
+import { BottomNav } from '../shared/bottom-nav';
 @Component({
-  selector: 'app-shell', imports: [ConfirmHost, DoneHost, ToastHost, AskAi, RouterOutlet, RouterLink, RouterLinkActive],
+  selector: 'app-shell', imports: [ConfirmHost, DoneHost, ToastHost, AskAi, RouterOutlet, RouterLink, RouterLinkActive, Icon, GlobalSearch, BottomNav],
   styles: [`
-    /* Pro shell refinements */
-    .top{gap:12px;padding-inline:clamp(12px,2vw,24px)}
-    .brand{letter-spacing:-.02em}
-    .layout{min-width:0}
-    .side{scrollbar-width:thin;overscroll-behavior:contain}
-    .grp{border-radius:12px}
-    .grp a{border-radius:9px;transition:background .15s,color .15s,transform .15s}
-    .grp a:hover{transform:translateX(2px)}
-    .grp a.on{font-weight:700}
-    aside a i,.side-footer a i,.side-footer button i{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;
-      border-radius:9px;background:var(--bg);color:var(--mut);font-size:14px;opacity:1;transition:background .15s,color .15s}
-    aside a.on i{background:var(--card);color:var(--acc)}
-    aside a:hover i,.side-footer a:hover i,.side-footer button:hover i{background:var(--acc-soft);color:var(--acc)}
-    aside .grp{padding:0 10px}
-    .side-identity{padding:8px 10px 14px}
-    .side-avatar{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 16%,transparent)}
-    .side-footer a,.side-footer button{min-height:40px}
-    aside{scroll-padding-block:16px}
-    .burger{min-width:42px;min-height:42px}
-    .scrim{backdrop-filter:blur(3px)}
-    @media(max-width:760px){.top{min-height:56px}.brand small{display:none}.me span{display:none}}
-
     header{position:sticky;top:0;z-index:10;background:linear-gradient(120deg,var(--hdr1) 0%,var(--hdr2) 55%,var(--hdr3) 100%);color:#fff;
       box-shadow:0 4px 18px rgba(0,0,0,.16)}
     .top{display:flex;align-items:center;gap:10px;padding:10px 16px;min-height:58px;box-sizing:border-box}
@@ -52,6 +33,9 @@ import { AskAi } from '../shared/ask-ai';
     .me span{line-height:1.15}.me em{display:block;font-style:normal;font-size:11px;opacity:.75;text-transform:capitalize}
     .out{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:9px;padding:6px 12px;font-size:13px}
     .out:hover{background:rgba(255,255,255,.12)}
+    .search-btn{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+    .search-btn app-icon{font-size:16px}
+    .search-btn kbd{font:inherit;font-size:11px;opacity:.75;border:1px solid rgba(255,255,255,.35);border-radius:5px;padding:0 5px}
     .tour-launch{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.38);border-radius:9px;padding:7px 11px;font-size:12px;font-weight:700;white-space:nowrap}
     .tour-launch:hover{background:rgba(255,255,255,.25)}
     .tour-target{outline:2px solid #7de2d0!important;outline-offset:3px;border-radius:12px}
@@ -70,40 +54,39 @@ import { AskAi } from '../shared/ask-ai';
     .tour-actions button.primary{background:var(--acc);color:#fff;border-color:var(--acc)}
     .tour-actions button:disabled{opacity:.4}
     @media(max-width:620px){.tour-card{width:100%;margin:22px auto 8px;padding:14px}.tour-launch{padding:6px 8px;font-size:11px}.tour-card h2{font-size:17px}.tour-actions{flex-wrap:wrap}}
-    nav{display:flex;gap:4px;overflow-x:auto;max-width:1120px;margin:0 auto;padding:6px 12px 10px;scrollbar-width:none}
-    nav::-webkit-scrollbar{display:none}
-    nav a{color:#fff;opacity:.82;text-decoration:none;padding:8px 14px;border-radius:99px;white-space:nowrap;font-size:14px;
-      transition:background .15s,opacity .15s}
-    nav a:hover{opacity:1;background:rgba(255,255,255,.1)}
-    nav a.on{opacity:1;background:#fff;color:#0e6e6a;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.12)}
-    .sep{width:1px;background:rgba(255,255,255,.25);margin:6px 4px}
-    .layout{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:calc(100vh - 58px)}
+    .layout{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:calc(100vh - 58px);min-width:0}
     aside{position:sticky;top:58px;align-self:start;height:calc(100vh - 58px);overflow-y:auto;padding:12px 10px 24px;
-      display:flex;flex-direction:column;background:var(--card);border-right:1px solid var(--line)}
+      display:flex;flex-direction:column;background:var(--card);border-right:1px solid var(--line);
+      scrollbar-width:thin;overscroll-behavior:contain;scroll-padding-block:16px}
     .side-footer{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:grid;gap:3px}
     .side-identity{display:flex;align-items:center;gap:10px;padding:4px 10px 12px;min-width:0}
     .side-avatar{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;
-      background:var(--acc-soft);color:var(--acc);font-size:13px;font-weight:800}
+      background:var(--acc-soft);color:var(--acc);font-size:13px;font-weight:800;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 16%,transparent)}
     .side-identity span{display:block;min-width:0}
     .side-identity strong,.side-identity small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .side-identity strong{font-size:13px;font-weight:700}
     .side-identity small{font-size:11px;color:var(--mut);margin-top:2px;text-transform:capitalize}
-    .side-footer a,.side-footer button{width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;border:0;border-radius:9px;
+    .side-footer a,.side-footer button{width:100%;min-height:40px;display:flex;align-items:center;gap:10px;padding:8px 10px;border:0;border-radius:9px;
       background:transparent;color:var(--ink);font:inherit;font-size:14px;text-align:left;text-decoration:none;cursor:pointer}
-    .side-footer a i,.side-footer button i{font-style:normal;width:20px;text-align:center;opacity:.75;font-size:14px}
     .side-footer a:hover,.side-footer button:hover{background:var(--bg)}
     .side-footer button.logout{color:var(--bad)}
     .side-footer button.logout:hover{background:var(--bad-soft)}
-    aside .grp{margin:14px 10px 4px;font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+    aside .grp{margin:14px 10px 4px;padding:0 10px;border-radius:12px;font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
     aside .grp:first-child{margin-top:4px}
     aside a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;color:var(--ink);text-decoration:none;
-      font-size:14px;transition:background .12s}
-    aside a i{font-style:normal;width:20px;text-align:center;opacity:.75;font-size:14px}
-    aside a:hover{background:var(--bg)}
+      font-size:14px;transition:background .15s,color .15s,transform .15s}
+    aside a:hover{background:var(--bg);transform:translateX(2px)}
     aside a.on{background:var(--acc-soft);color:var(--acc);font-weight:600}
-    aside a.on i{opacity:1}
-    .burger{display:none;background:transparent;border:0;color:#fff;font-size:22px;padding:2px 6px;min-height:auto;cursor:pointer}
-    .scrim{display:none}
+    aside a i,.side-footer button i{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;font-style:normal;
+      border-radius:9px;background:var(--bg);color:var(--mut);font-size:16px;transition:background .15s,color .15s}
+    aside a.on i{background:var(--card);color:var(--acc)}
+    aside a:hover i,.side-footer button:hover i{background:var(--acc-soft);color:var(--acc)}
+    aside a:focus-visible,.side-footer button:focus-visible,.burger:focus-visible,.out:focus-visible,.tour-launch:focus-visible,.me:focus-visible,
+    .brand:focus-visible,select.spa:focus-visible,.tour-actions button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+    header .burger:focus-visible,header .out:focus-visible,header .tour-launch:focus-visible,header .brand:focus-visible,header select.spa:focus-visible{outline-color:#fff}
+    .burger{display:none;background:transparent;border:0;color:#fff;font-size:22px;padding:2px 6px;min-width:42px;min-height:auto;cursor:pointer}
+    .burger app-icon{font-size:24px}
+    .scrim{display:none;backdrop-filter:blur(3px)}
     main{width:100%;max-width:1180px;margin:0 auto;padding:20px 20px 48px;animation:rise .25s ease-out;min-width:0}
     @media(max-width:900px){
       .layout{grid-template-columns:1fr}
@@ -112,14 +95,14 @@ import { AskAi } from '../shared/ask-ai';
         box-shadow:0 10px 40px rgba(0,0,0,.25);padding-top:18px}
       aside.open{transform:none}
       .scrim{display:block;position:fixed;inset:0;z-index:25;background:rgba(10,17,26,.45)}
-      main{padding:16px 16px 40px}
+      main{padding:16px 16px calc(84px + env(safe-area-inset-bottom))}
     }
-    @media(max-width:620px){.me span,.brand small{display:none}}`],
+    @media(max-width:620px){.me span,.brand small,.search-btn kbd,.search-btn .lbl{display:none}}`],
   template: `
   <header>
     <div class="top">
-      <button class="burger" aria-label="Menu" (click)="menu.set(!menu())">&#9776;</button>
-      <a class="brand" routerLink="/">@if (auth.spaLogo()) { <img [src]="auth.spaLogo()" alt="Business logo"> } @else { <i>&#10047;</i> }<span>{{ auth.spaName() || 'StudioDesk' }}
+      <button #burger class="burger" type="button" aria-label="Menu" aria-controls="side-nav" [attr.aria-expanded]="menu()" (click)="toggleMenu()"><app-icon name="menu" /></button>
+      <a class="brand" routerLink="/">@if (auth.spaLogo()) { <img [src]="auth.spaLogo()" alt="Business logo"> } @else { <i aria-hidden="true"><app-icon name="sparkle" /></i> }<span>{{ auth.spaName() || 'StudioDesk' }}
         @if (auth.isSuper()) { <small>Super admin</small> }</span></a>
       <span class="sp"></span>
       @if (auth.isSuper() && spas().length) {
@@ -128,49 +111,52 @@ import { AskAi } from '../shared/ask-ai';
           @for (s of spas(); track s.id) { @if (s.is_active) { <option [value]="s.id" [selected]="auth.pick()?.id === s.id">{{ s.name }}</option> } }
         </select>
       }
+      @if (auth.hasSpa()) {
+        <button class="out search-btn" type="button" aria-label="Search" aria-keyshortcuts="Control+K Meta+K" title="Search (Ctrl/Cmd+K)" (click)="search().show()"><app-icon name="search" /><span class="lbl">Search</span><kbd>Ctrl K</kbd></button>
+      }
       @if (auth.isAdmin() && auth.hasSpa()) { <button class="tour-launch" type="button" (click)="startTour()">✦ Setup tour</button> }
-      <button class="out" title="Theme" (click)="cycleTheme()">{{ theme() === 'dark' ? '☾' : theme() === 'light' ? '☀' : '◐' }}</button>
-      <button class="out" title="Text size" (click)="cycleSize()">{{ size() === 'normal' ? 'A' : size() === 'large' ? 'A+' : 'A++' }}</button>
+      <button class="out" title="Theme" aria-label="Change theme" (click)="cycleTheme()">{{ theme() === 'dark' ? '☾' : theme() === 'light' ? '☀' : '◐' }}</button>
+      <button class="out" title="Text size" aria-label="Change text size" (click)="cycleSize()">{{ size() === 'normal' ? 'A' : size() === 'large' ? 'A+' : 'A++' }}</button>
 
     </div>
   </header>
   <div class="layout">
-  <aside [class.open]="menu()">
-    @if (auth.isSuper()) { <p class="grp">Owner</p><a routerLink="/spas" routerLinkActive="on" (click)="menu.set(false)"><i>&#9638;</i>Businesses</a> }
+  <aside id="side-nav" aria-label="Main navigation" [class.open]="menu()" [attr.inert]="mobile() && !menu() ? '' : null">
+    @if (auth.isSuper()) { <p class="grp">Owner</p><a routerLink="/spas" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="businesses" /></i>Businesses</a> }
     @if (auth.hasSpa()) {
       <p class="grp">Daily</p>
-      <a routerLink="/dashboard" routerLinkActive="on" (click)="menu.set(false)" data-tour="dashboard"><i>&#9673;</i>Dashboard</a><a routerLink="/appointments" routerLinkActive="on" (click)="menu.set(false)" data-tour="appointments"><i>&#128197;</i>Appointments</a><a routerLink="/onboarding" routerLinkActive="on" (click)="menu.set(false)"><i>&#43;</i>New customer</a><a routerLink="/pos" routerLinkActive="on" (click)="menu.set(false)"><i>&#128722;</i>POS checkout</a><a routerLink="/payments" routerLinkActive="on" (click)="menu.set(false)"><i>&#8377;</i>Payments</a>
+      <a routerLink="/dashboard" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)" data-tour="dashboard"><i><app-icon name="dashboard" /></i>Dashboard</a><a routerLink="/appointments" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)" data-tour="appointments"><i><app-icon name="calendar" /></i>Appointments</a><a routerLink="/onboarding" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="userplus" /></i>New customer</a><a routerLink="/pos" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="cart" /></i>POS checkout</a><a routerLink="/payments" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="rupee" /></i>Payments</a>
       <p class="grp">Customers</p>
-      <a routerLink="/customers" routerLinkActive="on" (click)="menu.set(false)"><i>&#128100;</i>Customers</a>
-      @if (auth.isAdmin()) { <a routerLink="/members" routerLinkActive="on" (click)="menu.set(false)"><i>&#128101;</i>Customer Memberships</a> }
-      @if (auth.isAdmin()) { <a routerLink="/plans" routerLinkActive="on" (click)="menu.set(false)" data-tour="plans"><i>&#127915;</i>Membership Plans</a> }
+      <a routerLink="/customers" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="user" /></i>Customers</a>
+      @if (auth.isAdmin()) { <a routerLink="/members" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="card" /></i>Memberships</a> }
+      @if (auth.isAdmin()) { <a routerLink="/plans" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)" data-tour="plans"><i><app-icon name="tag" /></i>Plans</a> }
       @if (auth.isAdmin()) {
         <p class="grp">Team</p>
-        <a routerLink="/staff" routerLinkActive="on" (click)="menu.set(false)" data-tour="team"><i>&#128101;</i>Team &amp; shifts</a><a routerLink="/attendance" routerLinkActive="on" (click)="menu.set(false)"><i>&#10003;</i>Attendance</a><a routerLink="/payroll" routerLinkActive="on" (click)="menu.set(false)"><i>&#128176;</i>Payroll</a>
+        <a routerLink="/staff" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)" data-tour="team"><i><app-icon name="users" /></i>Team &amp; shifts</a><a routerLink="/attendance" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="check" /></i>Attendance</a><a routerLink="/payroll" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="wallet" /></i>Payroll</a>
         <p class="grp">Business</p>
-        <a routerLink="/products" routerLinkActive="on" (click)="menu.set(false)"><i>&#128230;</i>Product catalogue</a><a routerLink="/services" routerLinkActive="on" (click)="menu.set(false)" data-tour="services"><i>&#10047;</i>Services</a><a routerLink="/expenses" routerLinkActive="on" (click)="menu.set(false)"><i>&#128203;</i>Expenses</a><a routerLink="/reports" routerLinkActive="on" (click)="menu.set(false)"><i>&#128202;</i>Reports</a>
+        <a routerLink="/products" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="box" /></i>Product catalogue</a><a routerLink="/services" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)" data-tour="services"><i><app-icon name="sparkle" /></i>Services</a><a routerLink="/expenses" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="clipboard" /></i>Expenses</a><a routerLink="/reports" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="chart" /></i>Reports</a>
       }
     }
     @if (auth.isAdmin()) {
       <p class="grp">Admin</p>
-      <a routerLink="/users" routerLinkActive="on" (click)="menu.set(false)" data-tour="users"><i>&#128273;</i>Users</a>
-      @if (auth.hasSpa()) { <a routerLink="/audit" routerLinkActive="on" (click)="menu.set(false)"><i>&#128270;</i>Audit log</a> }
+      <a routerLink="/users" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)" data-tour="users"><i><app-icon name="key" /></i>Users</a>
+      @if (auth.hasSpa()) { <a routerLink="/audit" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="search" /></i>Audit log</a> }
     }
     @if (auth.isSuper() || auth.hasSpa()) {
       <p class="grp">Help &amp; support</p>
-      <a routerLink="/support" routerLinkActive="on" (click)="menu.set(false)"><i>&#128172;</i>Support tickets</a>
+      <a routerLink="/support" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="chat" /></i>Support tickets</a>
     }
     <div class="side-footer">
       <div class="side-identity">
         <b class="side-avatar">{{ initial() }}</b>
         <span><strong>{{ auth.me()?.username }}</strong><small>{{ auth.me()?.role }}</small></span>
       </div>
-      <a routerLink="/account" routerLinkActive="on" (click)="menu.set(false)"><i>&#9881;</i>Account settings</a>
-      <a routerLink="/legal" (click)="menu.set(false)"><i>&#9878;</i>Legal &amp; Privacy</a>
-      <button class="logout" type="button" (click)="menu.set(false); auth.logout()"><i>&#10162;</i>Log out</button>
+      <a routerLink="/account" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="settings" /></i>Account settings</a>
+      <a routerLink="/legal" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="closeMenu(false)"><i><app-icon name="shield" /></i>Legal &amp; Privacy</a>
+      <button class="logout" type="button" (click)="closeMenu(false); auth.logout()"><i><app-icon name="logout" /></i>Log out</button>
     </div>
   </aside>
-  @if (menu()) { <div class="scrim" (click)="menu.set(false)"></div> }
+  @if (menu()) { <div class="scrim" (click)="closeMenu()"></div> }
   <main>
     @if (tourOpen()) {
       <section class="tour-card" role="region" aria-labelledby="setup-tour-title">
@@ -190,6 +176,8 @@ import { AskAi } from '../shared/ask-ai';
     }
     <router-outlet />
   </main>
+  @if (auth.hasSpa()) { <app-bottom-nav [expanded]="menu()" (more)="openMenu()" /> }
+  <app-global-search />
   <app-confirm-host />
   <app-done-host />
   <app-toast-host />
@@ -200,6 +188,25 @@ export class Shell implements OnInit {
   auth = inject(Auth); private api = inject(Api); private router = inject(Router);
   spas = signal<Spa[]>([]);
   menu = signal(false);
+  private burger = viewChild<ElementRef<HTMLElement>>('burger');
+  private search = viewChild.required(GlobalSearch);
+  private drawerOpener: HTMLElement | null = null;
+  /** True at <=900px, where the sidebar is an off-canvas drawer. */
+  mobile = signal(typeof matchMedia === 'function' && matchMedia('(max-width:900px)').matches);
+  toggleMenu() { if (this.menu()) this.closeMenu(); else this.openMenu(); }
+  openMenu() {
+    this.drawerOpener = document.activeElement as HTMLElement | null;
+    this.menu.set(true);
+    setTimeout(() => document.querySelector<HTMLElement>('#side-nav a')?.focus());
+  }
+  /** Closes the drawer; `restore` returns focus to whatever opened it (not after navigating away). */
+  closeMenu(restore = true) {
+    const wasOpen = this.menu();
+    this.menu.set(false);
+    if (wasOpen && restore) setTimeout(() => (this.drawerOpener ?? this.burger()?.nativeElement)?.focus());
+  }
+  @HostListener('document:keydown.escape')
+  onEscape() { if (this.menu()) this.closeMenu(); }
   tourOpen = signal(false);
   tourIndex = signal(0);
   readonly tourSteps = [
@@ -225,6 +232,10 @@ export class Shell implements OnInit {
 
   constructor() {
     this.apply();
+    if (typeof matchMedia === 'function') {
+      const mq = matchMedia('(max-width:900px)');
+      mq.addEventListener?.('change', (e) => { this.mobile.set(e.matches); if (!e.matches) this.menu.set(false); });
+    }
     // a superadmin lands on Spas until one is opened
     effect(() => { if (this.auth.isSuper() && !this.auth.pick() && (this.router.url === '/appointments' || this.router.url === '/dashboard')) this.router.navigateByUrl('/spas'); });
   }

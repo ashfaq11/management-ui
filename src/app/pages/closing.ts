@@ -15,8 +15,8 @@ const M: Record<string, string> = { cash: 'Cash', upi: 'UPI', card: 'Card', bank
   template: `
   <div class="card">
     <div class="row" style="align-items:flex-end">
-      @if (mode === 'daily') { <div style="flex:0 0 180px"><label>Day</label><input type="date" [(ngModel)]="day" (change)="load()"></div> }
-      @else { <div style="flex:0 0 180px"><label>Month</label><input type="month" [(ngModel)]="month" (change)="load()"></div> }
+      @if (mode === 'daily') { <div style="flex:0 0 180px"><label for="closing-f1">Day</label><input id="closing-f1" type="date" [(ngModel)]="day" (change)="load()"></div> }
+      @else { <div style="flex:0 0 180px"><label for="closing-f2">Month</label><input id="closing-f2" type="month" [(ngModel)]="month" (change)="load()"></div> }
       <div style="flex:0 0 auto;display:flex;gap:8px"><button class="p" style="margin:0" (click)="file('pdf')">Download PDF</button>
         <button class="p" style="margin:0;background:var(--gold)" (click)="file('xlsx')">Export to Excel</button></div>
     </div>

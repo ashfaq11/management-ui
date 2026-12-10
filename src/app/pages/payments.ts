@@ -1,3 +1,5 @@
+import { EmptyState } from '../shared/empty-state';
+import { Skeleton } from '../shared/skeleton';
 import { DtPipe } from '../shared/dt.pipe';
 import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
@@ -12,7 +14,7 @@ import { Confirm } from '../shared/confirm';
 import { Toast } from '../shared/toast';
 import { PaginationComponent } from '../shared/pagination';
 @Component({
-  selector: 'app-payments', imports: [DtPipe, FormsModule, DecimalPipe, PaginationComponent],
+  selector: 'app-payments', imports: [EmptyState, Skeleton, DtPipe, FormsModule, DecimalPipe, PaginationComponent],
   styles: [`
     .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
     .settle{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--card)}
@@ -73,7 +75,7 @@ import { PaginationComponent } from '../shared/pagination';
             </div>
           </td></tr>
         }
-      } @empty { <tr><td colspan="8">No payments were received on this date.</td></tr> }
+      } @empty { <tr><td colspan="8">@if (loading()) { <app-skeleton [rows]="4" [height]="34" /> } @else { <app-empty-state icon="₹" title="No payments on this date" hint="Pick another settlement date to see its payments." /> }</td></tr> }
     </table></div>
     <app-pagination [total]="rows().length" [page]="page()" [pageSize]="pageSize()" (pageChange)="page.set($event)" (sizeChange)="pageSize.set($event); page.set(1)" />
   </div>

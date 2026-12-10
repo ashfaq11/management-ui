@@ -1,3 +1,5 @@
+import { EmptyState } from '../shared/empty-state';
+import { Skeleton } from '../shared/skeleton';
 import { DtPipe } from '../shared/dt.pipe';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -8,7 +10,7 @@ import { Spa, User } from '../core/models';
 import { Confirm } from '../shared/confirm';
 import { PaginationComponent } from '../shared/pagination';
 @Component({
-  selector: 'app-users', imports: [DtPipe, FormsModule, PaginationComponent],
+  selector: 'app-users', imports: [EmptyState, Skeleton, DtPipe, FormsModule, PaginationComponent],
   template: `
   <div class="page-head"><div><h1>Users</h1><p>{{ auth.isSuper() ? 'Every login across all businesses.' : 'Logins for ' + auth.spaName() + '.' }}</p></div></div>
   <div class="card"><h2>Accounts</h2>
@@ -29,7 +31,7 @@ import { PaginationComponent } from '../shared/pagination';
             <button class="s" (click)="reset(u)">Set</button> <button class="s" (click)="resetId.set(null)">Cancel</button>
           } @else if (canChange(u)) { <button class="s" (click)="startReset(u)">Reset password</button> }
         </td></tr>
-    }</table></div>
+    } @empty { <tr><td colspan="6">@if (!loaded()) { <app-skeleton [rows]="3" [height]="34" /> } @else { <app-empty-state icon="♙" title="No users yet" hint="Add a user below." /> }</td></tr> }</table></div>
     <app-pagination [total]="users().length" [page]="page()" [pageSize]="pageSize()" (pageChange)="page.set($event)" (sizeChange)="pageSize.set($event); page.set(1)" />
     @if (msg()) { <div class="msg" [class.err]="isErr()">{{ msg() }}</div> }
     <p class="hint">Admins run their business and add its staff. Staff use customers, onboarding and appointments only.
@@ -55,12 +57,12 @@ export class Users implements OnInit {
   private confirm = inject(Confirm);
   private api = inject(Api);
   auth = inject(Auth);
-  users = signal<User[]>([]); page = signal(1); pageSize = signal(10); spas = signal<Spa[]>([]); nspa: number | null = null; msg = signal(''); isErr = signal(false); resetId = signal<number | null>(null);
+  loaded = signal(false); users = signal<User[]>([]); page = signal(1); pageSize = signal(10); spas = signal<Spa[]>([]); nspa: number | null = null; msg = signal(''); isErr = signal(false); resetId = signal<number | null>(null);
   nu = ''; np = ''; nr: 'staff' | 'admin' | 'superadmin' = 'staff'; newPw = '';
 
   ngOnInit() { return this.load(); }
   async load() {
-    this.users.set(await this.api.get<User[]>('/users')); this.page.set(1);
+    try { this.users.set(await this.api.get<User[]>('/users')); this.page.set(1); } finally { this.loaded.set(true); }
     if (this.auth.isSuper() && !this.spas().length) {
       this.spas.set(await this.api.get<Spa[]>('/spas'));
       this.nspa = this.auth.pick()?.id ?? this.spas()[0]?.id ?? null;

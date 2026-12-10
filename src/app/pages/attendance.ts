@@ -1,6 +1,6 @@
 import { Component, computed, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { SearchSelect, therapistOptions } from '../shared/search-select';
+import { SearchSelect } from '../shared/search-select';
 import { Api, errorText } from '../core/api';
 import { today } from '../core/util';
 import { DtPipe, fmtDt } from '../shared/dt.pipe';
@@ -18,19 +18,19 @@ import { PaginationComponent } from '../shared/pagination';
   <div class="page-head"><div><h1>Attendance</h1><p>Mark only the days a therapist is away. Days present = shift days minus absences.</p></div></div>
   <div class="card pop"><h2>Mark absence</h2>
     <div class="row">
-      <div style="flex:2"><label>Therapist *</label><app-search-select [options]="tOpts()" [(value)]="f.therapist_id" placeholder="Search therapist…" /></div>
-      <div style="flex:0 0 160px"><label>From *</label><input type="date" [(ngModel)]="f.on_date"></div>
-      <div style="flex:0 0 160px"><label>To (optional)</label><input type="date" [(ngModel)]="f.to_date"></div>
-      <div style="flex:0 0 180px"><label>Type</label><select [(ngModel)]="f.kind">@for (k of kinds; track k[0]) { <option [value]="k[0]">{{ k[1] }}</option> }</select></div>
-      <div style="flex:0 0 130px"><label>Length</label><select [(ngModel)]="f.half_day"><option [ngValue]="false">Full day</option><option [ngValue]="true">Half day</option></select></div>
-      <div style="flex:2"><label>Note</label><input [(ngModel)]="f.note" placeholder="optional reason"></div>
+      <div style="flex:2"><label for="attendance-f1">Therapist *</label><app-search-select id="attendance-f1" [options]="tOpts()" [(value)]="f.therapist_id" placeholder="Search therapist…" /></div>
+      <div style="flex:0 0 160px"><label for="attendance-f2">From *</label><input id="attendance-f2" type="date" [(ngModel)]="f.on_date"></div>
+      <div style="flex:0 0 160px"><label for="attendance-f3">To (optional)</label><input id="attendance-f3" type="date" [(ngModel)]="f.to_date"></div>
+      <div style="flex:0 0 180px"><label for="attendance-f4">Type</label><select id="attendance-f4" [(ngModel)]="f.kind">@for (k of kinds; track k[0]) { <option [value]="k[0]">{{ k[1] }}</option> }</select></div>
+      <div style="flex:0 0 130px"><label for="attendance-f5">Length</label><select id="attendance-f5" [(ngModel)]="f.half_day"><option [ngValue]="false">Full day</option><option [ngValue]="true">Half day</option></select></div>
+      <div style="flex:2"><label for="attendance-f6">Note</label><input id="attendance-f6" [(ngModel)]="f.note" placeholder="optional reason"></div>
     </div>
     <button class="p" (click)="add()">Mark absent</button>
     @if (msg()) { <div class="msg" [class.err]="err()">{{ msg() }}</div> }
   </div>
 
   <div class="card">
-    <div class="row" style="align-items:flex-end"><div style="flex:0 0 180px"><label>Month</label><input type="month" [(ngModel)]="month" (change)="load()"></div></div>
+    <div class="row" style="align-items:flex-end"><div style="flex:0 0 180px"><label for="attendance-f7">Month</label><input id="attendance-f7" type="month" [(ngModel)]="month" (change)="load()"></div></div>
     <h2 style="margin-top:10px;display:flex;align-items:center">Days present <span style="display:inline-flex;gap:6px;margin-left:auto"><button class="s" (click)="exp('pdf')">PDF</button><button class="s" (click)="exp('xlsx')">Excel</button></span></h2>
     <div class="wrap"><table><tr><th>Therapist</th><th class="num">Shift days</th><th class="num">Away</th><th class="num">Present</th></tr>
       @for (a of team(); track a.therapist_id) {

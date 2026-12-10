@@ -12,10 +12,10 @@ import { SpaProfileForm, blankProfile, profileBody, profileMissing } from '../sh
     <h2>Start your free trial</h2>
     <p class="hint" style="margin-top:-6px">{{ days() }} days free, no card needed. You get your own workspace and an admin login.</p>
     @if (closed()) { <div class="msg err">Sign-up is closed right now. Please contact us.</div> }
-    <label>Business name *</label><input name="s" [(ngModel)]="f.spa_name" placeholder="e.g. Lotus Wellness">
-    <label>Your username *</label><input name="u" [(ngModel)]="f.username" autocomplete="username">
-    <label>Password * (8+ characters, letters and numbers)</label><input name="p" type="password" [(ngModel)]="f.password" autocomplete="new-password">
-    <label>Repeat password *</label><input name="p2" type="password" [(ngModel)]="password2" autocomplete="new-password">
+    <label for="signup-f1">Business name *</label><input id="signup-f1" name="s" [(ngModel)]="f.spa_name" placeholder="e.g. Lotus Wellness">
+    <label for="signup-f2">Your username *</label><input id="signup-f2" name="u" [(ngModel)]="f.username" autocomplete="username">
+    <label for="signup-f3">Password * (8+ characters, letters and numbers)</label><input id="signup-f3" name="p" type="password" [(ngModel)]="f.password" autocomplete="new-password">
+    <label for="signup-f4">Repeat password *</label><input id="signup-f4" name="p2" type="password" [(ngModel)]="password2" autocomplete="new-password">
     @if (password2 && password2 !== f.password) { <small style="color:var(--bad,#c33)">Passwords do not match</small> }
     <h3 style="margin-top:14px">Business details</h3>
     <app-spa-profile-form [(profile)]="prof" />

@@ -18,16 +18,16 @@ import { PaginationComponent } from '../shared/pagination';
   <div class="card"><h2>Extra incentives</h2>
     <p style="margin:0 0 4px;color:var(--mut);font-size:13px">Paid on top of the % incentive, on the payslip of the month of the date.</p>
     <div class="grid">
-      <div><label>Therapist</label><app-search-select [options]="tOpts()" [(value)]="f.therapist_id" placeholder="Search therapist…" /></div>
-      <div><label>Date</label><input type="date" [(ngModel)]="f.on_date"></div>
-      <div><label>Amount (Rs)</label><input type="number" min="1" [(ngModel)]="f.amount"></div>
-      <div><label>Note</label><input [(ngModel)]="f.note" maxlength="200" placeholder="e.g. Festival bonus, extra hours"></div>
+      <div><label for="bonuses-f1">Therapist</label><app-search-select id="bonuses-f1" [options]="tOpts()" [(value)]="f.therapist_id" placeholder="Search therapist…" /></div>
+      <div><label for="bonuses-f2">Date</label><input id="bonuses-f2" type="date" [(ngModel)]="f.on_date"></div>
+      <div><label for="bonuses-f3">Amount (Rs)</label><input id="bonuses-f3" type="number" min="1" [(ngModel)]="f.amount"></div>
+      <div><label for="bonuses-f4">Note</label><input id="bonuses-f4" [(ngModel)]="f.note" maxlength="200" placeholder="e.g. Festival bonus, extra hours"></div>
     </div>
     <button class="p" (click)="add()">Add incentive</button>
     @if (msg()) { <div class="msg" [class.err]="isErr()">{{ msg() }}</div> }
 
-    <div class="row" style="margin-top:14px"><div><label>Show month</label>
-      <input type="month" [ngModel]="month" (ngModelChange)="month = $event; load()"></div></div>
+    <div class="row" style="margin-top:14px"><div><label for="bonuses-f5">Show month</label>
+      <input id="bonuses-f5" type="month" [ngModel]="month" (ngModelChange)="month = $event; load()"></div></div>
     <div class="wrap" style="margin-top:10px">
       <table><tr><th>Date</th><th>Therapist</th><th>Note</th><th class="num">Amount</th><th></th></tr>
       @for (b of rows().slice((page() - 1) * pageSize(), page() * pageSize()); track b.id) {

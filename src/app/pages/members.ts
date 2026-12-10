@@ -1,8 +1,10 @@
+import { EmptyState } from '../shared/empty-state';
+import { Skeleton } from '../shared/skeleton';
 import { Wa } from '../shared/wa';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DtPipe } from '../shared/dt.pipe';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PaginationComponent } from '../shared/pagination';
 import { Api, errorText } from '../core/api';
 
@@ -10,7 +12,7 @@ type Row = (string | number | null)[];
 
 /** Every customer's membership plans: what they bought, used, have left, payment and expiry. */
 @Component({
-  selector: 'app-members', imports: [DtPipe, FormsModule, RouterLink, PaginationComponent],
+  selector: 'app-members', imports: [EmptyState, Skeleton, DtPipe, FormsModule, RouterLink, PaginationComponent],
   template: `
   <div class="page-head"><div><h1>Customer Memberships</h1><p>Customers and the membership plans they have opted for.</p></div></div>
   <div class="figs">
@@ -25,7 +27,7 @@ type Row = (string | number | null)[];
       <div style="flex:2"><label>Search</label><input [ngModel]="q()" (ngModelChange)="q.set($event); page.set(1)" placeholder="Customer, phone, plan…"></div>
       <div style="flex:0 0 200px"><label>Show</label><select [ngModel]="show()" (ngModelChange)="show.set($event); page.set(1)">
         <option value="all">All plans</option><option value="active">Active</option><option value="pending">Payment pending</option>
-        <option value="ended">Expired / used up</option><option value="low">Low balance</option></select></div>
+        <option value="ended">Expired / used up</option><option value="low">Low balance</option><option value="expiring">Expiring in 7 days</option></select></div>
       <div style="flex:0 0 auto;display:flex;gap:8px"><button class="p" style="margin:0" (click)="file('pdf')">Download PDF</button>
         <button class="p" style="margin:0;background:var(--gold)" (click)="file('xlsx')">Export to Excel</button></div>
     </div>
@@ -44,7 +46,7 @@ type Row = (string | number | null)[];
             @if (isLow(r)) { <span class="badge" style="background:var(--gold-soft);color:var(--gold);margin-left:4px">Low</span> }</td>
           <td>@if (r[9] && (isLow(r) || state(r) !== 'active')) { <a [href]="offer(r)" target="_blank" rel="noopener"
             style="display:inline-block;padding:3px 9px;border-radius:99px;background:#25d366;color:#fff;font-size:12px;font-weight:600;text-decoration:none">WhatsApp offer</a> }</td></tr>
-      } @empty { <tr><td colspan="13">{{ rows().length ? 'No members match.' : 'No memberships have been sold yet.' }}</td></tr> }
+      } @empty { <tr><td colspan="13">@if (loading()) { <app-skeleton [rows]="4" [height]="40" /> } @else { <app-empty-state icon="♙" [title]="rows().length ? 'No members match' : 'No memberships sold yet'" [hint]="rows().length ? 'Try a different search or filter.' : 'Sell a plan from the customer profile to see it here.'" /> }</td></tr> }
     </table></div>
     <app-pagination [total]="shown().length" [page]="page()" [pageSize]="pageSize()" (pageChange)="page.set($event)" (sizeChange)="pageSize.set($event); page.set(1)" />
     <p class="hint">To add or top up a membership, open the customer from <a routerLink="/customers">Customers</a>.</p>
@@ -52,7 +54,8 @@ type Row = (string | number | null)[];
 })
 export class Members implements OnInit {
   private api = inject(Api); private waT = inject(Wa);
-  rows = signal<Row[]>([]); err = signal(''); q = signal(''); show = signal('all'); page = signal(1); pageSize = signal(10);
+  rows = signal<Row[]>([]); err = signal(''); loading = signal(true); q = signal(''); show = signal('all'); page = signal(1); pageSize = signal(10);
+  private route = inject(ActivatedRoute);
   private today = new Date().toISOString().slice(0, 10);
   n(v: unknown) { return Number(v ?? 0); }
   unit(r: Row, i: number) { return r[2] === 'hours' ? `${this.n(r[i])} hrs` : `₹${this.n(r[i]).toLocaleString('en-IN')}`; }
@@ -63,6 +66,12 @@ export class Members implements OnInit {
     if (this.state(r) !== 'active') return false;
     const left = this.n(r[5]), bought = this.n(r[3]);
     return (r[2] === 'hours' && left <= 2) || (bought > 0 && left / bought <= 0.2);
+  }
+  /** Active with a balance and an expiry within the next 7 days (matches the dashboard alert). */
+  isExpiring(r: Row) {
+    if (this.state(r) !== 'active' || !r[8] || this.n(r[5]) <= 0) return false;
+    const end = new Date(this.today).getTime() + 7 * 86400000;
+    return String(r[8]) <= new Date(end).toISOString().slice(0, 10);
   }
   low = computed(() => this.rows().filter((r) => this.isLow(r)).length);
   offer(r: Row) {
@@ -75,7 +84,7 @@ export class Members implements OnInit {
   shown = computed(() => {
     const q = this.q().trim().toLowerCase(), f = this.show();
     return this.rows().filter((r) => (!q || `${r[0]} ${r[1]} ${r[9] ?? ''}`.toLowerCase().includes(q))
-      && (f === 'all' || (f === 'low' ? this.isLow(r) : f === 'pending' ? r[7] === 'Pending' : f === 'active' ? this.state(r) === 'active' : this.state(r) !== 'active')));
+      && (f === 'all' || (f === 'low' ? this.isLow(r) : f === 'expiring' ? this.isExpiring(r) : f === 'pending' ? r[7] === 'Pending' : f === 'active' ? this.state(r) === 'active' : this.state(r) !== 'active')));
   });
   async file(ext: 'pdf' | 'xlsx') {
     try {
@@ -84,9 +93,12 @@ export class Members implements OnInit {
     } catch (e) { this.err.set(errorText(e)); }
   }
   async ngOnInit() {
+    const want = this.route.snapshot.queryParamMap.get('show');
+    if (want && ['all', 'active', 'pending', 'ended', 'low', 'expiring'].includes(want)) this.show.set(want);
     try {
       // every membership ever sold (not just this month's sales), so older and past memberships show too
       this.rows.set((await this.api.get<{ rows: Row[] }>('/reports/insights/memberships')).rows);
     } catch (e) { this.err.set(errorText(e)); }
+    finally { this.loading.set(false); }
   }
 }

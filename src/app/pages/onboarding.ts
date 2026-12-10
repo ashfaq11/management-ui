@@ -14,26 +14,26 @@ import { Confirm } from '../shared/confirm';
   template: `
   <div class="card"><h2>Onboard new customer</h2>
     <div class="grid">
-      <div><label>Name *</label><input [(ngModel)]="c.name"></div>
-      <div><label>Phone *</label><input [(ngModel)]="c.phone"></div>
-      <div><label>Email</label><input [(ngModel)]="c.email"></div>
-      <div><label>Gender</label><select [(ngModel)]="c.gender"><option value="">-</option><option>Female</option><option>Male</option><option>Other</option></select></div>
-      <div><label>Date of birth</label><input type="date" [(ngModel)]="c.dob"></div>
-      <div><label>Address</label><input [(ngModel)]="c.address"></div>
-      <div><label>Preferred payment method (optional)</label><select [(ngModel)]="preferredPaymentMethod">
+      <div><label for="onboarding-f1">Name *</label><input id="onboarding-f1" [(ngModel)]="c.name"></div>
+      <div><label for="onboarding-f2">Phone *</label><input id="onboarding-f2" [(ngModel)]="c.phone"></div>
+      <div><label for="onboarding-f3">Email</label><input id="onboarding-f3" [(ngModel)]="c.email"></div>
+      <div><label for="onboarding-f4">Gender</label><select id="onboarding-f4" [(ngModel)]="c.gender"><option value="">-</option><option>Female</option><option>Male</option><option>Other</option></select></div>
+      <div><label for="onboarding-f5">Date of birth</label><input id="onboarding-f5" type="date" [(ngModel)]="c.dob"></div>
+      <div><label for="onboarding-f6">Address</label><input id="onboarding-f6" [(ngModel)]="c.address"></div>
+      <div><label for="onboarding-f7">Preferred payment method (optional)</label><select id="onboarding-f7" [(ngModel)]="preferredPaymentMethod">
         <option value="">No preference</option><option value="cash">Cash</option><option value="upi">UPI</option>
         <option value="card">Card</option><option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select></div>
     </div>
-    <label>Notes (allergies, skin type, preferences)</label><textarea rows="2" [(ngModel)]="c.notes"></textarea>
+    <label for="onboarding-f8">Notes (allergies, skin type, preferences)</label><textarea id="onboarding-f8" rows="2" [(ngModel)]="c.notes"></textarea>
 
     <h2 style="margin-top:16px">Membership plan (optional)</h2>
     <div class="row" style="align-items:flex-end">
-      <div style="flex:2"><label>Plan</label><select [(ngModel)]="pkgChoice" (ngModelChange)="includePlan = $event === 'custom'">
+      <div style="flex:2"><label for="onboarding-f9">Plan</label><select id="onboarding-f9" [(ngModel)]="pkgChoice" (ngModelChange)="includePlan = $event === 'custom'">
         <option [ngValue]="null">No plan</option>
         @for (k of packages(); track k.id) { @if (k.is_active) { <option [ngValue]="k.id">{{ pkgLabel(k) }}</option> } }
 </select></div>
       @if (pkgChoice !== null && pkgChoice !== 'custom') {
-        <div style="flex:0 0 190px"><label>Payment</label><select [(ngModel)]="pkgPaid"><option value="cash">Paid · Cash</option><option value="upi">Paid · UPI</option><option value="card">Paid · Card</option><option value="bank_transfer">Paid · Bank transfer</option><option value="other">Paid · Other</option><option value="pending">Pending (pay later)</option></select></div>
+        <div style="flex:0 0 190px"><label for="onboarding-f10">Payment</label><select id="onboarding-f10" [(ngModel)]="pkgPaid"><option value="cash">Paid · Cash</option><option value="upi">Paid · UPI</option><option value="card">Paid · Card</option><option value="bank_transfer">Paid · Bank transfer</option><option value="other">Paid · Other</option><option value="pending">Pending (pay later)</option></select></div>
       }
     </div>
     
@@ -41,12 +41,12 @@ import { Confirm } from '../shared/confirm';
     <label style="display:flex;gap:8px;align-items:center;margin:6px 0 10px"><input type="checkbox" [(ngModel)]="bookNow" (ngModelChange)="!$event && (therapist_id = undefined)"> Book an appointment now</label>
     @if (bookNow) {
     <div class="grid">
-      <div><label>Therapist *</label><app-search-select [options]="tOpts()" [(value)]="therapist_id" placeholder="Search therapist…" /></div>
-      <div><label>Service</label><select [(ngModel)]="service_id">
+      <div><label for="onboarding-f11">Therapist *</label><app-search-select id="onboarding-f11" [options]="tOpts()" [(value)]="therapist_id" placeholder="Search therapist…" /></div>
+      <div><label for="onboarding-f12">Service</label><select id="onboarding-f12" [(ngModel)]="service_id">
         <option [ngValue]="undefined">Choose a service</option>
         @for (s of services(); track s.id) { <option [ngValue]="s.id">{{ s.name }} · {{ s.duration_min }} min</option> }</select></div>
-      <div><label>Duration (min) &middot; blank = service default {{ serviceMinutes() }}</label>
-        <input type="number" min="5" max="720" step="5" [(ngModel)]="duration_min" [placeholder]="'' + serviceMinutes()">
+      <div><label for="onboarding-f13">Duration (min) &middot; blank = service default {{ serviceMinutes() }}</label>
+        <input id="onboarding-f13" type="number" min="5" max="720" step="5" [(ngModel)]="duration_min" [placeholder]="'' + serviceMinutes()">
         <div class="chips">@for (m of [30, 60, 90, 120]; track m) {<button type="button" [class.on]="duration_min === m" (click)="duration_min = m">{{ m }} min</button>}</div></div>
     </div>
     @if (therapist_id) {

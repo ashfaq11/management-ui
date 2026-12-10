@@ -44,14 +44,19 @@ export interface Customer {
   created_at: string; appointments?: Appointment[]; plans?: CustomerPlan[]; payments?: Payment[];
 }
 export interface CustomerPage { items: Customer[]; total: number; page: number; page_size: number; }
+export interface DashboardDaily {
+  date: string; appointments: number; completed: number; service_value: number; collections: number; new_customers: number;
+}
 export interface DashboardData {
   date: string;
   today: { total: number; booked: number; completed: number; cancelled: number; no_show: number; completed_value: number };
   collections: { gross: number; refunds: number; net: number };
+  yesterday?: { total: number; completed: number; completed_value: number; collections_net: number; new_customers: number };
   customers_today: number; total_customers: number; therapists_on_shift: number;
   monthly: { month: string; completed: number; revenue: number; new_customers: number }[];
   upcoming: Appointment[];
   today_shifts?: { therapist_id: number; therapist: string; phone?: string; shift: string; start_time: string; end_time: string; on_duty: boolean; bookings: number }[];
+  daily?: DashboardDaily[];
   team_performance?: { therapist_id: number; therapist: string; booked: number; completed: number; cancelled: number; no_show: number; revenue: number }[];
 }
 export interface PaymentReport {

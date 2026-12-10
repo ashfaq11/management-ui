@@ -54,7 +54,7 @@
       <h3>Membership balance</h3>
       <div class="grid" style="margin-bottom:12px">
         <div><label>Hours available</label><h2>{{ availableBalance(c, 'hours') | number: '1.2-2' }} hrs</h2></div>
-        <div><label>Rupees available</label><h2>Rs {{ availableBalance(c, 'rupees') | number: '1.2-2' }}</h2></div>
+        <div><label>Rupees available</label><h2>₹{{ availableBalance(c, 'rupees') | number: '1.2-2' }}</h2></div>
       </div>
       <h3>Membership plans</h3>
       <div class="wrap" id="cust-plans"><table><tr><th>Plan</th><th>Unit</th><th>Purchased</th><th>Used</th><th>Balance</th><th>Expires</th><th>Status</th><th>Payment</th>@if (auth.isAdmin()) {<th></th>}</tr>
@@ -93,7 +93,7 @@
                     <div style="flex:0 0 110px"><label>Time</label><input type="time" [(ngModel)]="x.time"></div>
                     <div><label>Therapist</label><select [(ngModel)]="x.therapist_id"><option [ngValue]="null">—</option>@for (t of thList(); track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }</select></div>
                     <div><label>Service</label><select [(ngModel)]="x.service_id"><option [ngValue]="null">—</option>@for (v of svList(); track v.id) { <option [ngValue]="v.id">{{ v.name }} · {{ v.duration_min }} min</option> }</select></div>
-                    <div style="flex:0 0 120px"><label>{{ p.plan_type === 'hours' ? 'Hours used' : 'Rs used' }}</label><input type="number" min="0.25" step="0.25" [(ngModel)]="x.amount"></div>
+                    <div style="flex:0 0 120px"><label>{{ p.plan_type === 'hours' ? 'Hours used' : '₹ used' }}</label><input type="number" min="0.25" step="0.25" [(ngModel)]="x.amount"></div>
                     <div><label>Note</label><input [(ngModel)]="x.note"></div>
                     <div style="flex:0 0 auto"><button class="s" (click)="pastRows.splice($index, 1)">✕</button></div>
                   </div>
@@ -125,7 +125,7 @@
               <div><label>Name</label><input [(ngModel)]="old.name" placeholder="e.g. Gold 10 hrs"></div>
               <div style="flex:0 0 110px"><label>Type</label><select [(ngModel)]="old.plan_type"><option value="hours">Hours</option><option value="rupees">Rupees</option></select></div>
             }
-            <div style="flex:0 0 120px"><label>{{ old.plan_type === 'rupees' && !old.package_id ? 'Rs bought' : 'Hours bought' }}{{ old.package_id ? ' (blank = plan)' : '' }}</label><input type="number" min="0.25" step="0.25" [(ngModel)]="old.purchased_amount"></div>
+            <div style="flex:0 0 120px"><label>{{ old.plan_type === 'rupees' && !old.package_id ? '₹ bought' : 'Hours bought' }}{{ old.package_id ? ' (blank = plan)' : '' }}</label><input type="number" min="0.25" step="0.25" [(ngModel)]="old.purchased_amount"></div>
           </div>
           <div class="row">
             <div><label>Purchased on *</label><input type="date" [max]="todayStr" [(ngModel)]="old.purchased_on"></div>
@@ -247,17 +247,18 @@
         <button class="s" style="margin:10px 0" (click)="clearHist()">Clear filters</button>
       }
       @let rows = history(c);
-      <p style="margin:8px 0;color:var(--mut)">{{ rows.length }} visit(s) &middot; completed total Rs {{ spent(rows) | number: '1.2-2' }}</p>
-      <div class="wrap"><table><tr><th>When</th><th>Service</th><th>Duration</th><th>Therapist</th><th class="num">Price</th><th>Appointment</th><th>Payment</th><th>Plan deduction</th></tr>
+      <p style="margin:8px 0;color:var(--mut)">{{ rows.length }} visit(s) &middot; completed total ₹{{ spent(rows) | number: '1.2-2' }}</p>
+      <div class="wrap"><table><tr><th>When</th><th>Service</th><th>Duration</th><th>Therapist</th><th class="num">Price</th><th>Appointment</th><th>Payment</th><th>Plan deduction</th><th></th></tr>
       @for (a of rows; track a.id) {
         <tr><td>{{ a.start_at | dt }}</td><td>{{ a.service }}</td><td>{{ a.duration_min ? (a.duration_min | dur) : '—' }}</td><td>{{ a.therapist }}</td>
           <td class="num">{{ a.price | number: '1.2-2' }}</td><td><span class="badge">{{ a.status }}</span>@if ($any(a).old_record) { <small style="color:var(--mut)"> · old records</small> }</td>
           <td><span class="badge">{{ paymentLabel(a) }}</span></td>
           <td>@if (a.plan_deducted != null && a.plan_unit) {
-            {{ a.plan_name }} · {{ a.plan_unit === 'hours' ? (a.plan_deducted | number: '1.2-2') + ' hrs' : ('Rs ' + (a.plan_deducted | number: '1.2-2')) }}
+            {{ a.plan_name }} · {{ a.plan_unit === 'hours' ? (a.plan_deducted | number: '1.2-2') + ' hrs' : ('₹' + (a.plan_deducted | number: '1.2-2')) }}
             @if (a.plan_reversed_at) { <br><small>Reversed {{ when(a.plan_reversed_at) }}</small> }
-          } @else { — }</td></tr>
-      } @empty { <tr><td colspan="8">No visits match.</td></tr> }
+          } @else { — }</td>
+          <td style="white-space:nowrap"><a [routerLink]="['/appointments']" [queryParams]="rebookParams(c, a)"><button class="s" type="button" title="Book the same service and therapist again">Rebook</button></a></td></tr>
+      } @empty { <tr><td colspan="9">No visits match.</td></tr> }
       </table></div>
       </details>
     </div>

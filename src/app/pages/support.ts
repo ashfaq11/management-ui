@@ -1,6 +1,9 @@
+import { EmptyState } from '../shared/empty-state';
+import { Skeleton } from '../shared/skeleton';
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { Api, errorText } from '../core/api';
 import { Auth } from '../core/auth';
 import { PaginationComponent } from '../shared/pagination';
@@ -22,7 +25,7 @@ interface Ticket {
 @Component({
   selector: 'app-support',
   standalone: true,
-  imports: [FormsModule, DatePipe, PaginationComponent],
+  imports: [EmptyState, Skeleton, FormsModule, DatePipe, PaginationComponent],
   styles: [`
     .support-grid{display:grid;grid-template-columns:minmax(270px,.85fr) minmax(0,1.5fr);gap:16px;align-items:start}
     .ticket-list{display:grid;gap:8px;max-height:720px;overflow:auto}
@@ -74,8 +77,8 @@ interface Ticket {
           <select style="width:auto" [ngModel]="filter()" (ngModelChange)="filter.set($event); load()">
             <option value="all">All statuses</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="waiting_on_user">Waiting on user</option><option value="resolved">Resolved</option><option value="closed">Closed</option>
           </select></div>
-        @if (loading()) { <p class="empty">Loading tickets…</p> }
-        @else if (!tickets().length) { <div class="empty">No support tickets {{ auth.isSuper() ? 'have been raised' : 'yet' }}.</div> }
+        @if (loading()) { <app-skeleton [rows]="4" [height]="52" /> }
+        @else if (!tickets().length) { <app-empty-state icon="✉" [title]="'No support tickets ' + (auth.isSuper() ? 'raised' : 'yet')" hint="Tickets will show up here once raised." /> }
         @else {
           <div class="ticket-list">
             @for (t of pageTickets(); track t.id) {
@@ -149,7 +152,12 @@ export class Support implements OnInit {
   subject = ''; category = 'technical'; priority = 'normal'; firstMessage = ''; reply = '';
   editStatus: TicketStatus = 'open'; editPriority = 'normal'; resolution = '';
 
-  ngOnInit() { void this.load(); }
+  private route = inject(ActivatedRoute);
+  ngOnInit() {
+    const st = this.route.snapshot.queryParamMap.get('status');
+    if (st && ['open', 'in_progress', 'waiting_on_user', 'resolved', 'closed'].includes(st)) this.filter.set(st);
+    void this.load();
+  }
   pageTickets() { return this.tickets().slice((this.page() - 1) * this.pageSize(), this.page() * this.pageSize()); }
   statusLabel(s: TicketStatus) { return ({open:'Open',in_progress:'In progress',waiting_on_user:'Waiting on user',resolved:'Resolved',closed:'Closed'} as Record<TicketStatus,string>)[s]; }
 

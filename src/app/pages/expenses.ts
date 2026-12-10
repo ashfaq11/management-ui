@@ -1,3 +1,6 @@
+import { inr } from '../shared/money';
+import { EmptyState } from '../shared/empty-state';
+import { Skeleton } from '../shared/skeleton';
 import { DtPipe } from '../shared/dt.pipe';
 import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
@@ -14,13 +17,13 @@ import { exportTable } from '../shared/export';
 import { Confirm } from '../shared/confirm';
 import { PaginationComponent } from '../shared/pagination';
 @Component({
-  selector: 'app-expenses', imports: [DtPipe, FormsModule, DecimalPipe, PaginationComponent],
+  selector: 'app-expenses', imports: [EmptyState, Skeleton, DtPipe, FormsModule, DecimalPipe, PaginationComponent],
   template: `
   <div class="page-head"><div><h1>Expenses</h1><p>Running costs. They reduce net profit in Reports.</p></div></div>
 
   <div class="card pop"><h2>Add expense</h2>
     <div class="row">
-      <div style="flex:0 0 150px"><label>Amount (Rs) *</label><input type="number" min="1" step="1" [(ngModel)]="f.amount" placeholder="0"></div>
+      <div style="flex:0 0 150px"><label>Amount (₹) *</label><input type="number" min="1" step="1" [(ngModel)]="f.amount" placeholder="0"></div>
       <div style="flex:2"><label>Reason *</label><input [(ngModel)]="f.note" placeholder="e.g. AC service, towels, plumber" (keyup.enter)="add()"></div>
       <div style="flex:0 0 160px"><label>Date</label><input type="date" [(ngModel)]="f.on_date"></div>
       <div style="flex:0 0 180px"><label>Type</label><select [(ngModel)]="f.category">@for (c of cats; track c) {<option>{{ c }}</option>}</select></div>
@@ -48,7 +51,7 @@ import { PaginationComponent } from '../shared/pagination';
           <td>{{ x.category }}{{ x.payment_method ? ' · ' + ({cash:'Cash',upi:'UPI',card:'Card',bank_transfer:'Bank',other:'Other'}[x.payment_method] ?? x.payment_method) : '' }}</td><td class="num">{{ x.amount | number: '1.2-2' }}</td>
           <td style="white-space:nowrap">@if (x.kind === 'one-off') {
             <button class="s" (click)="edit(x)">Edit</button> <button class="s" (click)="remove(x)">Delete</button> }</td></tr>
-      } @empty { <tr><td colspan="5">No expenses this month.</td></tr> }
+      } @empty { <tr><td colspan="5">@if (loading()) { <app-skeleton [rows]="4" [height]="40" /> } @else { <app-empty-state icon="₹" title="No expenses this month" hint="Add an expense above to start tracking." /> }</td></tr> }
     </table></div>
     <app-pagination [total]="data()?.lines?.length ?? 0" [page]="linePage()" [pageSize]="pageSize()" (pageChange)="linePage.set($event)" (sizeChange)="pageSize.set($event); linePage.set(1); regularPage.set(1)" />
   </div>
@@ -61,12 +64,12 @@ import { PaginationComponent } from '../shared/pagination';
             <td>{{ r.starts_on | dt }}</td><td>{{ (r.ends_on | dt) || 'Ongoing' }}</td>
             <td style="white-space:nowrap"><button class="s" (click)="editR(r)">Edit</button>
               @if (!r.ends_on) { <button class="s" (click)="stopR(r)">Stop</button> }</td></tr>
-        } @empty { <tr><td colspan="7">None yet.</td></tr> }
+        } @empty { <tr><td colspan="7">@if (loading()) { <app-skeleton [rows]="4" [height]="40" /> } @else { <app-empty-state icon="↻" title="No regular expenses yet" hint="Recurring costs such as rent can be added below." /> }</td></tr> }
       </table></div>
       <app-pagination [total]="data()?.regular?.length ?? 0" [page]="regularPage()" [pageSize]="pageSize()" (pageChange)="regularPage.set($event)" (sizeChange)="pageSize.set($event); linePage.set(1); regularPage.set(1)" />
       <div class="row">
         <div><label>Name *</label><input [(ngModel)]="r.name" placeholder="e.g. Shop rent"></div>
-        <div style="flex:0 0 140px"><label>Monthly (Rs) *</label><input type="number" min="1" [(ngModel)]="r.amount"></div>
+        <div style="flex:0 0 140px"><label>Monthly (₹) *</label><input type="number" min="1" [(ngModel)]="r.amount"></div>
         <div style="flex:0 0 170px"><label>Type</label><select [(ngModel)]="r.category">@for (c of cats; track c) {<option>{{ c }}</option>}</select></div>
         <div style="flex:0 0 110px"><label>Due day</label><input type="number" min="1" max="28" [(ngModel)]="r.day_of_month"></div>
         <div style="flex:0 0 160px"><label>From</label><input type="date" [(ngModel)]="r.starts_on"></div>
@@ -83,7 +86,7 @@ export class Expenses implements OnInit {
   private api = inject(Api);
   cats = CATS;
   month = today().slice(0, 7);
-  data = signal<Month | null>(null); linePage = signal(1); regularPage = signal(1); pageSize = signal(10); msg = signal(''); err = signal(false); busy = signal(false);
+  data = signal<Month | null>(null); linePage = signal(1); regularPage = signal(1); pageSize = signal(10); msg = signal(''); err = signal(false); busy = signal(false); loading = signal(true);
   editId = signal<number | null>(null); rId = signal<number | null>(null);
   f = this.blank(); r = this.blankR(); private rEnds: string | null = null;
 
@@ -91,7 +94,9 @@ export class Expenses implements OnInit {
   blankR() { return { name: '', amount: null as number | null, category: 'Rent', day_of_month: 1, starts_on: today().slice(0, 8) + '01', payment_method: 'cash' }; }
   async ngOnInit() { await this.load(); }
   async load() {
+    this.loading.set(true);
     try { this.data.set(await this.api.get<Month>('/expenses', { month: this.month })); this.linePage.set(1); this.regularPage.set(1); } catch (e) { this.say(errorText(e), true); }
+    finally { this.loading.set(false); }
   }
   private say(t: string, e = false) { this.msg.set(t); this.err.set(e); }
 
@@ -103,7 +108,7 @@ export class Expenses implements OnInit {
       const body = { ...this.f, amount: Number(this.f.amount), note: this.f.note.trim() };
       const id = this.editId();
       if (id) await this.api.put(`/expenses/${id}`, body); else await this.api.post('/expenses', body);
-      this.say(id ? 'Expense updated.' : `Added Rs ${Number(this.f.amount).toLocaleString('en-IN')} — ${this.f.note.trim()}`);
+      this.say(id ? 'Expense updated.' : `Added ${inr(this.f.amount)} — ${this.f.note.trim()}`);
       this.month = this.f.on_date.slice(0, 7); this.reset(); await this.load();
     } catch (e) { this.say(errorText(e), true); }
     this.busy.set(false);

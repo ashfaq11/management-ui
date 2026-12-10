@@ -24,6 +24,10 @@ export const LIST_RANGES: { id: ListRange; label: string }[] = [
   { id: 'today', label: 'Today' }, { id: 'week', label: 'This week' }, { id: 'next7', label: 'Next 7 days' },
   { id: 'last7', label: 'Last 7 days' }, { id: 'last30', label: 'Last 30 days' }, { id: 'month', label: 'This month' }];
 /** The [from, to] dates (inclusive) of a list preset, counted from `base` (YYYY-MM-DD). */
+/** The server refuses a deduction when the membership is short and says to use what is left and collect the rest. */
+export const isShortBalance = (e: unknown) => /use what is left and collect the rest/i.test(errorText(e));
+export const shortBalanceTitle = (e: unknown) => errorText(e).replace(/;?\s*use what is left and collect the rest\.?$/i, '') + '. Use what is left and collect the rest?';
+
 export function listRangeDates(range: ListRange, base: string): [string, string] {
   const d = new Date(base + 'T12:00:00');
   const iso = (x: Date) => x.toISOString().slice(0, 10);
@@ -394,7 +398,7 @@ export class Appointments implements OnInit {
         throw new Error('This membership has no balance left. Choose another membership or pay in full.');
       if (!id && this.sellPkg && this.sellUse && this.sellPay === 'pending')
         throw new Error('Collect the membership payment before using it for this visit, or choose not to use it now.');
-      if (!(await this.confirm.ask(id ? 'Save changes to this appointment?' : 'Book this appointment?',
+      if (!this.skipAsk && !(await this.confirm.ask(id ? 'Save changes to this appointment?' : 'Book this appointment?',
         this.pastDone ? 'This visit will be saved as completed.' : '', 'Yes, save', false))) return;
       const body: Record<string, unknown> = { ...this.f };
       if (body['price'] === null || body['price'] === '') delete body['price'];
@@ -411,7 +415,7 @@ export class Appointments implements OnInit {
       if (!id && this.bookPlan) {
         body['plan_type'] = this.bookPlan;
         if (this.bookPlanId) body['plan_id'] = this.bookPlanId;
-        if (this.bookPreview().short) body['plan_partial'] = true;
+        if (this.bookPreview().short || this.forcePartial) body['plan_partial'] = true;
         if (this.bookPlan === 'hours') body['deduct_amount'] = Number(this.bookHours || this.autoHours());
       }
       if (!id && this.pastDone) {
@@ -444,9 +448,18 @@ export class Appointments implements OnInit {
       this.day.set(this.f.start_at.slice(0, 10));
       this.cancelEdit(); await this.load();
       if (id && this.mode() === 'edit') { this.toast.ok('Appointment saved'); void this.router.navigate(['/appointments', 'list']); }
-    } catch (e) { this.say(errorText(e), true); }
+    } catch (e) {
+      if (!this.editId() && this.bookPlan && !this.pastDone && !this.forcePartial && isShortBalance(e)
+          && await this.confirm.ask(shortBalanceTitle(e), 'The membership covers what it can; the rest is collected when the visit is completed.', 'Use what is left', false)) {
+        this.savingBooking.set(false); this.forcePartial = true; this.skipAsk = true;
+        try { await this.save(); } finally { this.forcePartial = false; this.skipAsk = false; }
+        return;
+      }
+      this.say(errorText(e), true);
+    }
     finally { this.savingBooking.set(false); }
   }
+  private forcePartial = false; private skipAsk = false;
 
   edit(a: Appointment) {
     this.editId.set(a.id);
@@ -736,7 +749,7 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
     return p.plan_type === 'hours' ? Number(this.deductHours ?? this.hoursNeeded(a)) : this.rupeesNeeded(a);
   }
   max0(n: number) { return Math.max(0, n); }
-  async completeWith(type: 'hours' | 'rupees' | null, partial = false, planId?: number) {
+  async completeWith(type: 'hours' | 'rupees' | null, partial = false, planId?: number): Promise<void> {
     const a = this.pendingCompletion();
     if (!a) return;
     const warn = type && this.unpaidPlans().some((p) => p.plan_type === type) ? 'Note: a membership payment is still pending.' : '';
@@ -788,6 +801,10 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
       this.completionPlans.set([]);
       await this.load();
     } catch (e) {
+      if (!partial && type && isShortBalance(e)
+          && await this.confirm.ask(shortBalanceTitle(e), 'The membership covers what it can; the customer pays the rest.', 'Use what is left', false)) {
+        return this.completeWith(type, true, planId);
+      }
       this.say(errorText(e), true);
     }
   }

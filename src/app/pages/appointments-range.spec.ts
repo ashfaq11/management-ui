@@ -19,3 +19,16 @@ describe('listRangeDates', () => {
     expect(listRangeDates('month', '2026-12-10')).toEqual(['2026-12-01', '2026-12-31']);
   });
 });
+
+import { isShortBalance, shortBalanceTitle } from './appointments';
+
+describe('short membership balance', () => {
+  const e = new Error('Only 2200 Rs left on Deep Tissue (needs 2600); use what is left and collect the rest');
+  it('is recognised from the server message', () => {
+    expect(isShortBalance(e)).toBe(true);
+    expect(isShortBalance(new Error('Slot taken'))).toBe(false);
+  });
+  it('turns the refusal into a question', () => {
+    expect(shortBalanceTitle(e)).toBe('Only 2200 Rs left on Deep Tissue (needs 2600). Use what is left and collect the rest?');
+  });
+});

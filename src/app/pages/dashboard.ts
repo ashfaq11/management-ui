@@ -6,6 +6,8 @@ import { Api, errorText } from '../core/api';
 import { Auth } from '../core/auth';
 import { DashboardData } from '../core/models';
 import { TodayBookings } from '../shared/today-bookings';
+import { Sparkline } from '../shared/sparkline';
+import { Comparison, TrendMetric, compareWindows, hasComparison, lastDays, series } from '../shared/trends';
 
 interface OperationsAlerts {
   low_stock: number;
@@ -19,7 +21,7 @@ interface OperationsAlerts {
 
 @Component({
   selector: 'app-dashboard',
-  imports: [DtPipe, DecimalPipe, RouterLink, TodayBookings],
+  imports: [DtPipe, DecimalPipe, RouterLink, TodayBookings, Sparkline],
   styles: [`
     /* Pro dashboard refinements */
     .welcome{padding:clamp(20px,3vw,32px);border-radius:20px}
@@ -37,6 +39,16 @@ interface OperationsAlerts {
     .ops-item strong{display:block;margin-top:5px;font-size:19px;font-variant-numeric:tabular-nums}
     .ops-item small{display:block;margin-top:3px;color:var(--mut);font-size:10px}
     .ops-item.alert strong{color:var(--bad)}
+    .spark{margin-top:10px;--spark-h:30px}
+    .cmp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:9px;margin-top:13px}
+    .cmp-item{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-width:0}
+    .cmp-label{display:block;font-size:10px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+    .cmp-item strong{display:block;margin-top:5px;font-size:20px;font-variant-numeric:tabular-nums}
+    .cmp-item small{display:block;margin-top:3px;color:var(--mut);font-size:11px;font-variant-numeric:tabular-nums}
+    .cmp-delta{display:inline-block;margin-top:7px;font-size:12px;font-weight:750;color:var(--mut);font-variant-numeric:tabular-nums}
+    .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+    .cmp-delta.up{color:var(--ok)}
+    .cmp-delta.down{color:var(--bad)}
     .ops-note{font-size:11px;color:var(--mut);margin:10px 0 0}
     @media(max-width:760px){.ops-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:760px){.welcome{align-items:flex-start;flex-direction:column}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -68,15 +80,19 @@ interface OperationsAlerts {
       </div>
       <section class="kpis" [class.four]="!auth.isAdmin()" aria-label="Today's key performance indicators">
         <article class="metric teal"><div class="metric-top"><span class="metric-label">Appointments</span><span class="metric-icon">▦</span></div>
-          <strong>{{ d.today.total }}</strong><small>{{ d.today.booked }} booked · {{ d.today.completed }} completed</small></article>
+          <strong>{{ d.today.total }}</strong><small>{{ d.today.booked }} booked · {{ d.today.completed }} completed</small>
+          @if (week().length) { <app-sparkline class="spark" [values]="spark('appointments')" label="Appointments" /> }</article>
         @if (auth.isAdmin()) {
         <article class="metric green"><div class="metric-top"><span class="metric-label">Collections</span><span class="metric-icon">₹</span></div>
-          <strong>₹{{ d.collections.net | number:'1.0-0' }}</strong><small>₹{{ d.collections.gross | number:'1.0-0' }} received · ₹{{ d.collections.refunds | number:'1.0-0' }} refunded</small></article>
+          <strong>₹{{ d.collections.net | number:'1.0-0' }}</strong><small>₹{{ d.collections.gross | number:'1.0-0' }} received · ₹{{ d.collections.refunds | number:'1.0-0' }} refunded</small>
+          @if (week().length) { <app-sparkline class="spark" [values]="spark('collections')" label="Collections" unit="₹" /> }</article>
         <article class="metric blue"><div class="metric-top"><span class="metric-label">Service value</span><span class="metric-icon">✦</span></div>
-          <strong>₹{{ d.today.completed_value | number:'1.0-0' }}</strong><small>From {{ d.today.completed }} completed visits</small></article>
+          <strong>₹{{ d.today.completed_value | number:'1.0-0' }}</strong><small>From {{ d.today.completed }} completed visits</small>
+          @if (week().length) { <app-sparkline class="spark" [values]="spark('service_value')" label="Service value" unit="₹" /> }</article>
         }
         <article class="metric violet"><div class="metric-top"><span class="metric-label">Customers</span><span class="metric-icon">♙</span></div>
-          <strong>{{ d.total_customers }}</strong><small>{{ d.customers_today }} new customers today</small></article>
+          <strong>{{ d.total_customers }}</strong><small>{{ d.customers_today }} new customers today</small>
+          @if (week().length) { <app-sparkline class="spark" [values]="spark('new_customers')" label="New customers" /> }</article>
         <article class="metric amber"><div class="metric-top"><span class="metric-label">Team on shift</span><span class="metric-icon">◷</span></div>
           <strong>{{ d.therapists_on_shift }}</strong><small>Therapists scheduled on today's roster</small></article>
         <article class="metric red"><div class="metric-top"><span class="metric-label">Cancelled / no-show</span><span class="metric-icon">!</span></div>
@@ -92,6 +108,27 @@ interface OperationsAlerts {
           <span class="insight-note">From today's assigned shifts</span>
         </article>
       </section>
+
+      @if (comparisons().length) {
+        <section class="panel cmp" style="margin-top:14px" aria-labelledby="cmp-title">
+          <div class="panel-head"><div><h2 id="cmp-title">7-day comparison</h2><p>Last 7 days vs the 7 days before</p></div></div>
+          <div class="cmp-grid">
+            @for (c of comparisons(); track c.key) {
+              <article class="cmp-item">
+                <span class="cmp-label">{{ c.label }}</span>
+                <strong>{{ c.money ? '₹' : '' }}{{ c.cmp.current | number:'1.0-0' }}</strong>
+                <small>Previous 7 days: {{ c.money ? '₹' : '' }}{{ c.cmp.previous | number:'1.0-0' }}</small>
+                <span class="cmp-delta" [class.up]="c.cmp.direction === 'up'" [class.down]="c.cmp.direction === 'down'">
+                  <span aria-hidden="true">{{ c.cmp.direction === 'up' ? '▲' : c.cmp.direction === 'down' ? '▼' : '–' }}
+                    {{ c.cmp.change > 0 ? '+' : c.cmp.change < 0 ? '−' : '' }}{{ c.money ? '₹' : '' }}{{ abs(c.cmp.change) | number:'1.0-0' }}
+                    ({{ c.cmp.pct === null ? 'n/a' : (c.cmp.pct > 0 ? '+' : c.cmp.pct < 0 ? '−' : '') + (abs(c.cmp.pct) | number:'1.0-1') + '%' }})</span>
+                  <span class="sr">{{ deltaLabel(c) }}</span>
+                </span>
+              </article>
+            }
+          </div>
+        </section>
+      }
 
       @if (auth.isAdmin() && opsAlerts(); as alerts) {
         <section class="panel" style="margin-top:14px" aria-label="Operational exceptions and financial reconciliation">
@@ -254,7 +291,32 @@ export class Dashboard implements OnInit {
   visibleMonths = computed(() => (this.data()?.monthly ?? []).slice(-this.period()));
   periodRevenue = computed(() => this.visibleMonths().reduce((sum, month) => sum + Number(month.revenue || 0), 0));
 
+  week = computed(() => lastDays(this.data()?.daily, 7));
+  /** 7-day comparison rows; money rows are only built for admins. */
+  comparisons = computed(() => {
+    const daily = this.data()?.daily;
+    if (!hasComparison(daily)) return [];
+    const rows: { key: TrendMetric; label: string; money: boolean }[] = [
+      { key: 'appointments', label: 'Appointments', money: false },
+      ...(this.auth.isAdmin() ? [
+        { key: 'service_value' as TrendMetric, label: 'Service value', money: true },
+        { key: 'collections' as TrendMetric, label: 'Collections', money: true },
+      ] : []),
+      { key: 'new_customers', label: 'New customers', money: false },
+    ];
+    return rows.map(r => ({ ...r, cmp: compareWindows(daily, r.key) }));
+  });
+
   ngOnInit() { return this.load(); }
+
+  spark(key: TrendMetric) { return series(this.week(), key); }
+  abs(n: number) { return Math.abs(n); }
+  deltaLabel(c: { label: string; money: boolean; cmp: Comparison }) {
+    const u = c.money ? '₹' : '';
+    const dir = c.cmp.direction === 'up' ? 'up' : c.cmp.direction === 'down' ? 'down' : 'unchanged';
+    const pct = c.cmp.pct === null ? 'percentage not available' : Math.abs(c.cmp.pct).toFixed(1) + ' percent';
+    return `${c.label}: ${dir} ${u}${Math.abs(Math.round(c.cmp.change))}, ${pct}, versus the previous 7 days`;
+  }
 
   greeting() {
     const hour = new Date().getHours();

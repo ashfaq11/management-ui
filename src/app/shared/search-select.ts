@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, computed, inject, input, model, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, computed, inject, input, model, output, signal } from '@angular/core';
 
 export interface Option { id: number; label: string; hint?: string | null; }
 
@@ -42,6 +42,9 @@ export class SearchSelect {
   options = input<Option[]>([]);
   placeholder = input('Search…');
   disabled = input(false);
+  /** Options come from the server: the list is not filtered here, and `search` fires with what was typed. */
+  remote = input(false);
+  queryChange = output<string>();
   value = model<number | null | undefined>(null);
 
   private el = inject(ElementRef);
@@ -50,11 +53,12 @@ export class SearchSelect {
   matches = computed(() => {
     const q = this.query().trim().toLowerCase();
     const all = this.options();
+    if (this.remote()) return all.slice(0, 50);
     return (q ? all.filter((o) => o.label.toLowerCase().includes(q) || (o.hint ?? '').toLowerCase().includes(q)) : all).slice(0, 50);
   });
 
-  openList() { this.query.set(''); this.active.set(0); this.open.set(true); }
-  type(v: string) { this.query.set(v); this.active.set(0); this.open.set(true); }
+  openList() { this.query.set(''); this.active.set(0); this.open.set(true); if (this.remote()) this.queryChange.emit(''); }
+  type(v: string) { this.query.set(v); this.active.set(0); this.open.set(true); if (this.remote()) this.queryChange.emit(v); }
   pick(o: Option, e?: Event) { e?.preventDefault(); this.value.set(o.id); this.open.set(false); }
   clear() { this.value.set(null); this.query.set(''); }
   key(e: KeyboardEvent) {

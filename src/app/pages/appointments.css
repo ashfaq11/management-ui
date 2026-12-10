@@ -133,3 +133,7 @@
   .cal-toolbar>select{flex:1 1 100%;max-width:none!important;order:4}
   .cal-toolbar>button.s{min-height:38px}
 }
+
+.cust-info{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:8px;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:10px;font-size:12.5px;line-height:1.4}
+.cust-sum{color:var(--ink);font-weight:600}
+.cust-last{flex:1 1 100%;color:var(--mut)}

@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Api } from './api';
 import { Me } from './models';
+import { setCurrency } from '../shared/money';
 
 const KEY = 'spa.token';
 const PICK = 'spa.pick';
@@ -23,8 +24,12 @@ export class Auth {
   private readPick() {
     try { return JSON.parse(sessionStorage.getItem(PICK) ?? 'null'); } catch { return null; }
   }
+  /** Keep the money format in step with the business being worked in. */
+  private setMe(m: Me | null) { setCurrency(m?.currency); this.me.set(m); }
   choose(spa: { id: number; name: string } | null) {
     this.pick.set(spa);
+    if (spa) this.api.get<{ currency: string }>('/spa/currency').then((r) => setCurrency(r.currency)).catch(() => undefined);
+    else setCurrency(this.me()?.currency);
     try { if (spa) sessionStorage.setItem(PICK, JSON.stringify(spa)); else sessionStorage.removeItem(PICK); } catch { /* ignore */ }
   }
 
@@ -41,14 +46,14 @@ export class Auth {
     const r = { token };
     this.token.set(r.token);
     try { sessionStorage.setItem(KEY, r.token); } catch { /* storage blocked: stay in memory */ }
-    this.me.set(await this.api.get<Me>('/auth/me'));
+    this.setMe(await this.api.get<Me>('/auth/me'));
   }
 
   /** Restore the user after a page reload. Returns false when the token is no longer valid. */
   async restore(): Promise<boolean> {
     if (this.me()) return true;
     if (!this.token()) return false;
-    try { this.me.set(await this.api.get<Me>('/auth/me')); return true; } catch { this.clear(); return false; }
+    try { this.setMe(await this.api.get<Me>('/auth/me')); return true; } catch { this.clear(); return false; }
   }
 
   async logout() {
@@ -58,7 +63,7 @@ export class Auth {
   }
 
   clear() {
-    this.token.set(null); this.me.set(null); this.pick.set(null);
+    this.token.set(null); this.setMe(null); this.pick.set(null);
     try { sessionStorage.removeItem(KEY); sessionStorage.removeItem(PICK); } catch { /* ignore */ }
   }
 }

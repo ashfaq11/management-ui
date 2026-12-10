@@ -1,4 +1,4 @@
-import { inr, inr2, InrPipe } from './money';
+import { inr, inr2, InrPipe, setCurrency, CUR } from './money';
 
 describe('money', () => {
   it('uses the rupee sign with Indian grouping', () => {
@@ -19,5 +19,14 @@ describe('money', () => {
     const p = new InrPipe();
     expect(p.transform(10)).toBe('₹10');
     expect(p.transform(10, true)).toBe('₹10.00');
+  });
+
+  it('follows the business currency', () => {
+    setCurrency('USD');
+    expect(inr(1234567)).toBe('$1,234,567');
+    expect(inr2(-5)).toBe('−$5.00');
+    setCurrency('nonsense');
+    expect(CUR.code).toBe('INR');
+    expect(inr(123456)).toBe('₹1,23,456');
   });
 });

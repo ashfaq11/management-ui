@@ -8,6 +8,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PaginationComponent } from '../shared/pagination';
 import { Api, errorText } from '../core/api';
 
+import { CUR } from '../shared/money';
 type Row = (string | number | null)[];
 
 /** Every customer's membership plans: what they bought, used, have left, payment and expiry. */
@@ -36,7 +37,7 @@ type Row = (string | number | null)[];
       <tr><th>Customer</th><th>Membership</th><th>Purchased</th><th class="num">Bought</th><th class="num">Used</th><th class="num">Left</th><th class="num">Sessions</th><th>Last used</th><th class="num">Price</th><th>Payment</th><th>Expires</th><th>Status</th><th></th></tr>
       @for (r of shown().slice((page() - 1) * pageSize(), page() * pageSize()); track $index) {
         <tr><td><b>{{ r[0] }}</b>@if (r[9]) { <br><small style="color:var(--mut)">{{ r[9] }}</small> }</td><td>{{ r[1] }}@if (r[14]) { <br><small style="color:var(--mut)">{{ r[14] }}</small> }@if (n(r[13]) > 0) { <br><small style="color:var(--mut)">{{ r[13] }} top-up{{ n(r[13]) > 1 ? 's' : '' }}</small> }</td><td>{{ r[10] | dt: 'd' }}</td><td class="num">{{ unit(r, 3) }}</td><td class="num">{{ unit(r, 4) }}</td>
-          <td class="num"><b>{{ unit(r, 5) }}</b></td><td class="num">{{ n(r[12]) }}</td><td>{{ r[11] ? (r[11] | dt: 'd') : '—' }}</td><td class="num">₹{{ n(r[6]).toLocaleString('en-IN') }}</td>
+          <td class="num"><b>{{ unit(r, 5) }}</b></td><td class="num">{{ n(r[12]) }}</td><td>{{ r[11] ? (r[11] | dt: 'd') : '—' }}</td><td class="num">{{ C.sym }}{{ n(r[6]).toLocaleString(C.locale) }}</td>
           <td>@if (r[7] === 'Pending') { <span class="badge" style="background:var(--gold-soft);color:var(--gold)">Pending</span> }
             @else { <span class="badge" style="background:var(--ok-soft);color:var(--ok)">Paid · {{ src(r[7]) }}</span> }</td>
           <td>{{ r[8] || 'No expiry' }}</td>
@@ -53,12 +54,13 @@ type Row = (string | number | null)[];
   </div>`,
 })
 export class Members implements OnInit {
+  protected readonly C = CUR;
   private api = inject(Api); private waT = inject(Wa);
   rows = signal<Row[]>([]); err = signal(''); loading = signal(true); q = signal(''); show = signal('all'); page = signal(1); pageSize = signal(10);
   private route = inject(ActivatedRoute);
   private today = new Date().toISOString().slice(0, 10);
   n(v: unknown) { return Number(v ?? 0); }
-  unit(r: Row, i: number) { return r[2] === 'hours' ? `${this.n(r[i])} hrs` : `₹${this.n(r[i]).toLocaleString('en-IN')}`; }
+  unit(r: Row, i: number) { return r[2] === 'hours' ? `${this.n(r[i])} hrs` : `${CUR.sym}${this.n(r[i]).toLocaleString('en-IN')}`; }
   src(v: unknown) { return ({ cash: 'Cash', upi: 'UPI', card: 'Card', bank_transfer: 'Bank', other: 'Other', paid: 'Paid' } as Record<string, string>)[String(v)] ?? v; }
   state(r: Row) { return r[8] && String(r[8]) < this.today ? 'expired' : this.n(r[5]) > 0 ? 'active' : 'used'; }
   /** Low = active and 2 hours or less left, or 20% or less of what was bought. */

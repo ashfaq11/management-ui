@@ -11,6 +11,7 @@ const KINDS = ['advance', 'leave', 'damage', 'fine', 'loan', 'other'];
 /** Payroll: salary deductions with a reason; they come off that month's net pay. */
 import { Confirm } from '../shared/confirm';
 import { PaginationComponent } from '../shared/pagination';
+import { CUR } from '../shared/money';
 @Component({
   selector: 'app-deductions', imports: [DtPipe, FormsModule, SearchSelect, PaginationComponent],
   template: `
@@ -18,7 +19,7 @@ import { PaginationComponent } from '../shared/pagination';
     <div class="row">
       <div style="flex:2"><label for="deductions-f1">Therapist *</label><app-search-select id="deductions-f1" [options]="opts()" [(value)]="f.therapist_id" placeholder="Search therapist…" /></div>
       <div style="flex:0 0 140px"><label for="deductions-f2">Type</label><select id="deductions-f2" [(ngModel)]="f.kind">@for (k of kinds; track k) { <option [value]="k">{{ k }}</option> }</select></div>
-      <div style="flex:0 0 130px"><label for="deductions-f3">Amount ₹ *</label><input id="deductions-f3" type="number" min="1" [(ngModel)]="f.amount"></div>
+      <div style="flex:0 0 130px"><label for="deductions-f3">Amount {{ C.sym }} *</label><input id="deductions-f3" type="number" min="1" [(ngModel)]="f.amount"></div>
       <div style="flex:0 0 160px"><label for="deductions-f4">Date</label><input id="deductions-f4" type="date" [(ngModel)]="f.on_date"></div>
       <div style="flex:3"><label for="deductions-f5">Reason *</label><input id="deductions-f5" [(ngModel)]="f.reason" placeholder="e.g. advance taken on 10th"></div>
     </div>
@@ -34,6 +35,7 @@ import { PaginationComponent } from '../shared/pagination';
   </div>`,
 })
 export class Deductions {
+  protected readonly C = CUR;
   private confirm = inject(Confirm);
   month = input.required<string>();
   therapists = input<{ therapist_id: number; therapist: string }[]>([]);
@@ -48,7 +50,7 @@ export class Deductions {
     try { this.rows.set(await this.api.get<Row[]>('/deductions', { month: m })); this.page.set(1); } catch (e) { this.err.set(true); this.msg.set(errorText(e)); }
   }
   async add() {
-    if (!(await this.confirm.ask('Add this salary deduction?', `₹${this.f.amount} · ${this.f.reason}`, 'Add', false))) return;
+    if (!(await this.confirm.ask('Add this salary deduction?', `${CUR.sym}${this.f.amount} · ${this.f.reason}`, 'Add', false))) return;
     if (!this.f.therapist_id || !(Number(this.f.amount) > 0) || this.f.reason.trim().length < 3) {
       this.err.set(true); this.msg.set('Choose the therapist, amount and a reason.'); return;
     }
@@ -59,7 +61,7 @@ export class Deductions {
     } catch (e) { this.err.set(true); this.msg.set(errorText(e)); }
   }
   async remove(x: Row) {
-    if (!(await this.confirm.ask('Delete this deduction?', `${x.therapist} · ₹${x.amount}`, 'Delete', true))) return;
+    if (!(await this.confirm.ask('Delete this deduction?', `${x.therapist} · ${CUR.sym}${x.amount}`, 'Delete', true))) return;
     try { await this.api.delete(`/deductions/${x.id}`); await this.load(); this.changed.emit(); }
     catch (e) { this.err.set(true); this.msg.set(errorText(e)); }
   }

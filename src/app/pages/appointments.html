@@ -42,7 +42,7 @@
           @if (auth.isAdmin()) { <a routerLink="/services">Add a service</a> <span>so it can be booked.</span> } @else { <span>Ask an admin to add one.</span> }</div> }
         <div><label>Service @if (auth.isAdmin()) { <a class="add-link" routerLink="/services">+ Add</a> }</label><select [(ngModel)]="f.service_id">
           <option [ngValue]="undefined">Choose service…</option>
-          @for (s of services(); track s.id) { <option [ngValue]="s.id">{{ s.name }} · {{ s.duration_min }} min · ₹{{ s.price }}</option> }</select>
+          @for (s of services(); track s.id) { <option [ngValue]="s.id">{{ s.name }} · {{ s.duration_min }} min · {{ C.sym }}{{ s.price }}</option> }</select>
           @if (recommendedService) { <small>Suggested from the last visit</small> }</div>
         <div><label>Duration (min)</label>
           <input type="number" min="5" max="720" step="5" list="dur-options" [(ngModel)]="f.duration_min" (ngModelChange)="bookHours = null"
@@ -52,9 +52,13 @@
         <div><label>{{ editId() ? 'Price' : 'Price override' }}</label><input type="number" min="0" [(ngModel)]="f.price" [placeholder]="'' + listPrice()">
           <small>{{ editId() ? 'Blank keeps it, or uses the list price if the service changed' : 'Optional · blank uses the list price' }}</small></div>
         <div><label>Discount</label><div class="disc">
-          <select [(ngModel)]="discType"><option value="none">None</option><option value="amount">₹ off</option><option value="percent">% off</option></select>
+          <select [(ngModel)]="discType"><option value="none">None</option><option value="amount">{{ C.sym }} off</option><option value="percent">% off</option></select>
           @if (discType !== 'none') { <input type="number" min="0" [max]="discType === 'percent' ? 100 : null" [(ngModel)]="discValue" [placeholder]="discType === 'percent' ? 'e.g. 10' : 'e.g. 200'"> }</div>
-          @if (discType !== 'none' && discValue) { <small>Pay ₹{{ finalPrice() | number: '1.0-2' }} (₹{{ listPrice() - finalPrice() | number: '1.0-2' }} off)</small> }</div>
+          @if (discType !== 'none' && discValue) { <small>Pay {{ C.sym }}{{ finalPrice() | number: '1.0-2' }} ({{ C.sym }}{{ listPrice() - finalPrice() | number: '1.0-2' }} off)</small> }</div>
+        <div><label>Tax</label><div class="disc">
+          <label class="chk"><input type="checkbox" [(ngModel)]="taxOn"> Add tax</label>
+          @if (taxOn) { <input type="number" min="0" max="28" step="0.01" [(ngModel)]="taxRate" placeholder="e.g. 18"><span>%</span> }</div>
+          @if (taxOn) { <small>Tax {{ C.sym }}{{ taxAmount() | number: '1.0-2' }} · Total {{ C.sym }}{{ finalPrice() + taxAmount() | number: '1.0-2' }}</small> } @else { <small>Optional</small> }</div>
         <div><label>Notes</label><input [(ngModel)]="f.notes" placeholder="Optional"></div>
       </div>
     </section>
@@ -75,7 +79,7 @@
         @if (activePlans().length) {
           <div><label>Pay from membership (optional) · {{ planSummary() }}</label>
             <select [ngModel]="bookPlanId" (ngModelChange)="pickBookPlan($event)"><option [ngValue]="null">No — decide at completion</option>
-              @for (p of activePlans(); track p.id) { <option [ngValue]="p.id">Deduct now from {{ p.name }} · {{ p.plan_type === 'hours' ? (+p.balance) + ' hrs' : '₹' + (+p.balance) }} left{{ p.expires_on ? ' · till ' + (p.expires_on | dt) : '' }}{{ p.paid_at ? '' : ' · payment pending' }}</option> }</select></div>
+              @for (p of activePlans(); track p.id) { <option [ngValue]="p.id">Deduct now from {{ p.name }} · {{ p.plan_type === 'hours' ? (+p.balance) + ' hrs' : C.sym + (+p.balance) }} left{{ p.expires_on ? ' · till ' + (p.expires_on | dt) : '' }}{{ p.paid_at ? '' : ' · payment pending' }}</option> }</select></div>
           @if (bookPlan === 'hours') {
             <div><label>Hours to deduct</label><input type="number" min="0.25" step="0.25" [ngModel]="bookHours ?? autoHours()" (ngModelChange)="bookHours = $event"></div>
           }
@@ -83,7 +87,7 @@
         } @else if (packages().length) {
           <div><label>No membership · sell one (optional)</label>
             <select [(ngModel)]="sellPkg"><option [ngValue]="null">No plan</option>
-              @for (k of packages(); track k.id) { @if (k.is_active) { <option [ngValue]="k.id">{{ k.name }} · ₹{{ k.price }}</option> } }</select></div>
+              @for (k of packages(); track k.id) { @if (k.is_active) { <option [ngValue]="k.id">{{ k.name }} · {{ C.sym }}{{ k.price }}</option> } }</select></div>
           @if (sellPkg) {
             <div><label>Plan payment</label><select [(ngModel)]="sellPay"><option value="cash">Paid · Cash</option><option value="upi">Paid · UPI</option>
               <option value="card">Paid · Card</option><option value="bank_transfer">Paid · Bank</option><option value="pending">Pending</option></select></div>
@@ -102,7 +106,7 @@
           <div style="flex:0 0 190px"><label>Collect payment now</label><select [(ngModel)]="payNow">
             <option value="">Not now (collect later)</option><option value="cash">Cash</option><option value="upi">UPI</option>
             <option value="card">Card</option><option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select></div>
-          @if (payNow) { <div style="flex:0 0 140px"><label>Amount (₹)</label><input type="number" min="1" [ngModel]="payAmount ?? payDefault()" (ngModelChange)="payAmount = $event"></div> }
+          @if (payNow) { <div style="flex:0 0 140px"><label>Amount ({{ C.sym }})</label><input type="number" min="1" [ngModel]="payAmount ?? payDefault()" (ngModelChange)="payAmount = $event"></div> }
         }
         @if (pastDone && ((bookPlan && !bookPreview().short) || (sellPkg && sellUse))) { <small>Paid from the membership.</small> }
       </div>
@@ -138,13 +142,13 @@
       <dt>Service</dt><dd>{{ a.service }} · {{ a.duration_min | dur }}</dd>
       <dt>Therapist</dt><dd>{{ a.therapist }}</dd>
     </dl>
-    <div class="side-money"><span>Price <b>₹{{ a.price | number:'1.0-2' }}</b></span><span>Paid <b>₹{{ a.paid_amount || 0 | number:'1.0-2' }}</b></span><span>Due <b>₹{{ a.balance_due || 0 | number:'1.0-2' }}</b></span></div>
+    <div class="side-money"><span>Price <b>{{ C.sym }}{{ a.price | number:'1.0-2' }}</b></span><span>Paid <b>{{ C.sym }}{{ a.paid_amount || 0 | number:'1.0-2' }}</b></span><span>Due <b>{{ C.sym }}{{ a.balance_due || 0 | number:'1.0-2' }}</b></span></div>
     <div class="side-status-row"><label for="edit-status">Status</label>
       <select id="edit-status" #editStatus [ngModel]="a.status" (ngModelChange)="setStatus(a, $event, editStatus)">
         @for (s of statuses; track s) { <option [value]="s">{{ s.replace('_', ' ') }}</option> }
       </select></div>
     <div class="side-actions">
-      @if ((a.balance_due ?? 0) > 0 && (a.status === 'booked' || a.status === 'completed')) { <button class="p" type="button" (click)="startPayment(a)">Collect ₹{{ a.balance_due | number:'1.0-2' }}</button> }
+      @if ((a.balance_due ?? 0) > 0 && (a.status === 'booked' || a.status === 'completed')) { <button class="p" type="button" (click)="startPayment(a)">Collect {{ C.sym }}{{ a.balance_due | number:'1.0-2' }}</button> }
       @if (a.status === 'booked') { <button class="s" type="button" (click)="markNoShow(a)">No-show</button> }
       @if (a.status === 'booked' && !a.paid_amount && a.payment_status !== 'prepaid') { <button class="s" type="button" (click)="usePlan(a)">Use membership</button> }
       @if (a.status === 'booked' && a.payment_status === 'prepaid') { <button class="s" type="button" (click)="usePlan(a)">Change membership</button><button class="s" type="button" (click)="dropPlan(a)">Remove membership</button> }
@@ -161,14 +165,21 @@
   @if (pendingCompletion(); as pending) {
     <div class="card">
       <h2>{{ planOnly() ? 'Pay from membership' : 'Complete appointment' }} #{{ pending.id }}</h2>
-      <p>{{ pending.customer }} · {{ pending.service }} · {{ pending.duration_min }} min · ₹{{ pending.price | number: '1.2-2' }}</p>
+      <p>{{ pending.customer }} · {{ pending.service }} · {{ pending.duration_min }} min · {{ C.sym }}{{ pending.price | number: '1.2-2' }}</p>
+      @if (pending.status === 'booked') {
+        <div class="disc" style="margin:8px 0">
+          <label class="chk"><input type="checkbox" [(ngModel)]="compTaxOn" (ngModelChange)="onCompTax()"> Add tax (optional)</label>
+          @if (compTaxOn) { <input type="number" min="0" max="28" step="0.01" style="max-width:90px" [(ngModel)]="compTaxRate" (ngModelChange)="onCompTax()" placeholder="e.g. 18"><span>%</span>
+            <small>Tax {{ C.sym }}{{ compTaxAmount() | number: '1.2-2' }} · Total {{ C.sym }}{{ +pending.price + compTaxAmount() | number: '1.2-2' }}</small> }
+        </div>
+      }
       @if (!planOnly()) {
         <div class="card" style="background:var(--bg);margin:10px 0">
           @if (balanceDue(pending) > 0.005) {
             <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" style="width:auto" [(ngModel)]="collectOnCompletion"> Collect payment now (without membership)</label>
             @if (collectOnCompletion) {
               <div class="collection" style="margin-top:10px">
-                <div><label>Amount received (₹)</label><input type="number" min="0.01" step="0.01" [max]="balanceDue(pending)" [(ngModel)]="completionPaymentAmount"></div>
+                <div><label>Amount received ({{ C.sym }})</label><input type="number" min="0.01" step="0.01" [max]="balanceDue(pending)" [(ngModel)]="completionPaymentAmount"></div>
                 <div><label>Payment method *</label><select [(ngModel)]="completionPaymentMethod">
                   <option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option>
                   <option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select></div>
@@ -189,9 +200,9 @@
             @for (p of plansByType('hours').concat(plansByType('rupees')); track p.id) {
               <div class="mcard" [class.low]="+p.balance < need(p, pending)">
                 <div class="mtop"><b>{{ p.name }}</b><span class="pill" [class.ok]="!!p.paid_at" [class.gold]="!p.paid_at">{{ p.paid_at ? 'Paid' : 'Payment pending' }}</span></div>
-                <div class="mbal">{{ p.plan_type === 'hours' ? (+p.balance | number: '1.0-2') + ' hrs' : '₹' + (+p.balance | number: '1.0-2') }} <small>left of {{ p.plan_type === 'hours' ? (+p.purchased_amount) + ' hrs' : '₹' + (+p.purchased_amount) }}</small></div>
+                <div class="mbal">{{ p.plan_type === 'hours' ? (+p.balance | number: '1.0-2') + ' hrs' : C.sym + (+p.balance | number: '1.0-2') }} <small>left of {{ p.plan_type === 'hours' ? (+p.purchased_amount) + ' hrs' : C.sym + (+p.purchased_amount) }}</small></div>
                 <small>{{ p.expires_on ? 'Valid till ' + (p.expires_on | dt) : 'No expiry' }} · bought {{ $any(p).created_at | dt: 'd' }}</small>
-                <small>This visit: {{ p.plan_type === 'hours' ? need(p, pending) + ' hrs' : '₹' + need(p, pending) }} · after: {{ p.plan_type === 'hours' ? (max0(+p.balance - need(p, pending)) | number: '1.0-2') + ' hrs' : '₹' + (max0(+p.balance - need(p, pending)) | number: '1.0-2') }}</small>
+                <small>This visit: {{ p.plan_type === 'hours' ? need(p, pending) + ' hrs' : C.sym + need(p, pending) }} · after: {{ p.plan_type === 'hours' ? (max0(+p.balance - need(p, pending)) | number: '1.0-2') + ' hrs' : C.sym + (max0(+p.balance - need(p, pending)) | number: '1.0-2') }}</small>
                 @if (+p.balance >= need(p, pending)) {
                   <button class="p" [disabled]="(pending.paid_amount ?? 0) > 0" (click)="completeWith(p.plan_type, false, p.id)">Use this membership</button>
                 } @else {
@@ -219,14 +230,14 @@
           </div>
           <div>
             <label>Rupees wallet balance</label>
-            <h2>₹{{ availableBalance('rupees') | number: '1.2-2' }}</h2>
-            <p>Required for this appointment: ₹{{ rupeesNeeded(pending) | number: '1.2-2' }}</p>
+            <h2>{{ C.sym }}{{ availableBalance('rupees') | number: '1.2-2' }}</h2>
+            <p>Required for this appointment: {{ C.sym }}{{ rupeesNeeded(pending) | number: '1.2-2' }}</p>
             @for (p of plansByType('rupees'); track p.id) {
-              <small>{{ p.name }}: ₹{{ p.balance | number: '1.2-2' }}</small><br>
+              <small>{{ p.name }}: {{ C.sym }}{{ p.balance | number: '1.2-2' }}</small><br>
             }
             <button class="p" [disabled]="!canDeduct('rupees', pending) || (pending.paid_amount ?? 0) > 0" (click)="completeWith('rupees')">Deduct rupees</button>
-            @if (canDeduct('rupees', pending)) { <small style="display:block">After: ₹{{ maxBal('rupees') - rupeesNeeded(pending) | number: '1.0-2' }} left on that plan</small> }
-            @else if (maxBal('rupees') > 0) { <button class="s" [disabled]="(pending.paid_amount ?? 0) > 0" (click)="completeWith('rupees', true)">Use ₹{{ maxBal('rupees') | number: '1.0-2' }} left + collect the rest</button> }
+            @if (canDeduct('rupees', pending)) { <small style="display:block">After: {{ C.sym }}{{ maxBal('rupees') - rupeesNeeded(pending) | number: '1.0-2' }} left on that plan</small> }
+            @else if (maxBal('rupees') > 0) { <button class="s" [disabled]="(pending.paid_amount ?? 0) > 0" (click)="completeWith('rupees', true)">Use {{ C.sym }}{{ maxBal('rupees') | number: '1.0-2' }} left + collect the rest</button> }
             @else { <small>No active rupees balance.</small> }
           </div>
         </div>
@@ -247,9 +258,14 @@
     <div class="card">
       <div class="row" style="justify-content:space-between;align-items:center"><h2>Collect payment · Appointment #{{ a.id }}</h2>
         <button class="s" (click)="cancelPayment()">Close</button></div>
-      <p>{{ a.customer }} · {{ a.service }} · Outstanding ₹{{ a.balance_due | number:'1.2-2' }}</p>
+      <p>{{ a.customer }} · {{ a.service }} · Outstanding {{ C.sym }}{{ payOutstanding() | number:'1.2-2' }}@if (payTaxAmount()) { <small> (incl. tax {{ C.sym }}{{ payTaxAmount() | number:'1.2-2' }})</small> }</p>
       <div class="collection">
-        <div><label>Amount received (INR)</label><input type="number" min="0.01" step="0.01" [max]="a.balance_due ?? 0" [(ngModel)]="paymentAmount"></div>
+        @if (canChangePayTax()) {
+        <div><label>Tax (optional)</label><div class="disc">
+          <label class="chk"><input type="checkbox" [(ngModel)]="payTaxOn" (ngModelChange)="onPayTax()"> Add tax</label>
+          @if (payTaxOn) { <input type="number" min="0" max="28" step="0.01" [(ngModel)]="payTaxRate" (ngModelChange)="onPayTax()" placeholder="e.g. 18"><span>%</span> }</div></div>
+        }
+        <div><label>Amount received (INR)</label><input type="number" min="0.01" step="0.01" [max]="payOutstanding()" [(ngModel)]="paymentAmount"></div>
         <div><label>Payment method</label><select [(ngModel)]="paymentMethod">
           <option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option>
           <option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select></div>
@@ -268,13 +284,13 @@
       <div class="appt-metric"><small>Appointments</small><strong>{{ appointmentSummary().total }}</strong></div>
       <div class="appt-metric"><small>Booked</small><strong>{{ appointmentSummary().booked }}</strong></div>
       <div class="appt-metric"><small>Completed</small><strong>{{ appointmentSummary().completed }}</strong></div>
-      <div class="appt-metric"><small>Outstanding</small><strong>₹{{ appointmentSummary().due | number:'1.0-0' }}</strong></div>
+      <div class="appt-metric"><small>Outstanding</small><strong>{{ C.sym }}{{ appointmentSummary().due | number:'1.0-0' }}</strong></div>
       <div class="appt-metric"><small>Appointment cash · {{ day() }}</small>
-        @if (paymentActivities() !== null) { <strong>₹{{ cashCollection().net | number:'1.2-2' }}</strong><small>Gross ₹{{ cashCollection().gross | number:'1.2-2' }} · Refunds ₹{{ cashCollection().refunds | number:'1.2-2' }}</small> }
+        @if (paymentActivities() !== null) { <strong>{{ C.sym }}{{ cashCollection().net | number:'1.2-2' }}</strong><small>Gross {{ C.sym }}{{ cashCollection().gross | number:'1.2-2' }} · Refunds {{ C.sym }}{{ cashCollection().refunds | number:'1.2-2' }}</small> }
         @else { <strong>—</strong><small>Payment data unavailable</small> }
       </div>
       <div class="appt-metric"><small>Appointment total · {{ day() }}</small>
-        @if (paymentActivities() !== null) { <strong>₹{{ appointmentCollection().net | number:'1.2-2' }}</strong><small>All methods · net of refunds</small> }
+        @if (paymentActivities() !== null) { <strong>{{ C.sym }}{{ appointmentCollection().net | number:'1.2-2' }}</strong><small>All methods · net of refunds</small> }
         @else { <strong>—</strong><small>Payment data unavailable</small> }
       </div>
     </div>
@@ -377,7 +393,7 @@
           <table><tr><th>{{ mode() === 'list' ? 'When' : 'Time' }}</th><th>Customer</th><th>Therapist</th><th>Service</th><th>Duration</th><th class="num">Price</th><th class="num">Paid</th><th class="num">Due</th><th>Payment status</th><th>Appointment status</th><th>Actions</th></tr>
           @for (a of visibleRows(); track a.id) {
             <tr [id]="'appt-' + a.id"><td [attr.data-sort]="a.start_at">{{ a.start_at | dt: (mode() === 'list' ? 'auto' : 't') }}</td><td><a class="cust-link" [routerLink]="['/appointments', a.id]">{{ a.customer }}</a><br><small>{{ a.phone }}</small></td>
-              <td>{{ a.therapist }}</td><td>{{ a.service }}</td><td>{{ a.duration_min | dur }}</td><td class="num">{{ a.price | number:'1.2-2' }}@if ($any(a).discount > 0) {<br><small style="color:var(--mut)">−₹{{ +$any(a).discount }}{{ $any(a).discount_type === 'percent' ? ' (' + (+$any(a).discount_value) + '%)' : '' }}</small>}</td>
+              <td>{{ a.therapist }}</td><td>{{ a.service }}</td><td>{{ a.duration_min | dur }}</td><td class="num">{{ a.price | number:'1.2-2' }}@if ($any(a).tax_amount > 0) {<br><small style="color:var(--mut)">+{{ C.sym }}{{ +$any(a).tax_amount }} tax ({{ +$any(a).tax_rate }}%)</small>}@if ($any(a).discount > 0) {<br><small style="color:var(--mut)">−{{ C.sym }}{{ +$any(a).discount }}{{ $any(a).discount_type === 'percent' ? ' (' + (+$any(a).discount_value) + '%)' : '' }}</small>}</td>
               <td class="num">{{ a.paid_amount || 0 | number:'1.2-2' }}</td><td class="num"><strong>{{ a.balance_due || 0 | number:'1.2-2' }}</strong></td>
               <td><span class="pay-state" [class.pay-pending]="paymentState(a)==='pending'"
                 [class.pay-partial]="paymentState(a)==='partial'" [class.pay-paid]="paymentState(a)==='paid'"
@@ -421,9 +437,9 @@
                 [class.pay-prepaid]="paymentState(a)==='prepaid'">{{ paymentLabel(a) }}</span>
             </div>
             <div class="mobile-appt-money">
-              <span>Price <b>₹{{ a.price | number:'1.0-2' }}</b></span>
-              <span>Paid <b>₹{{ a.paid_amount || 0 | number:'1.0-2' }}</b></span>
-              <span>Due <b>₹{{ a.balance_due || 0 | number:'1.0-2' }}</b></span>
+              <span>Price <b>{{ C.sym }}{{ a.price | number:'1.0-2' }}</b></span>
+              <span>Paid <b>{{ C.sym }}{{ a.paid_amount || 0 | number:'1.0-2' }}</b></span>
+              <span>Due <b>{{ C.sym }}{{ a.balance_due || 0 | number:'1.0-2' }}</b></span>
             </div>
             <div class="mobile-appt-status">
               <label [attr.for]="'mobile-status-' + a.id">Appointment</label>
@@ -439,7 +455,7 @@
               }
               @if (a.phone) { <button class="s" type="button" (click)="openWaPicker(a)">WhatsApp…</button> }
               @if ((a.balance_due ?? 0) > 0 && (a.status === 'booked' || a.status === 'completed')) {
-                <button class="p" type="button" (click)="startPayment(a)">Collect ₹{{ a.balance_due | number:'1.0-2' }}</button>
+                <button class="p" type="button" (click)="startPayment(a)">Collect {{ C.sym }}{{ a.balance_due | number:'1.0-2' }}</button>
               }
               @if (a.status === 'completed' && (a.paid_amount ?? 0) > 0) {
                 <button class="s" type="button" (click)="receiptPdf(a)">Receipt PDF</button>

@@ -3,6 +3,7 @@ import { Component, Input, OnChanges, computed, inject, signal } from '@angular/
 import { FormsModule } from '@angular/forms';
 import { Api, errorText } from '../core/api';
 
+import { CUR } from '../shared/money';
 interface Insight { title: string; columns: string[]; rows: (string | number | null)[][]; total?: (string | number)[]; from: string; to: string; }
 
 /** One report tab: any of the backend's insight reports, shown as a table with Excel export. */
@@ -51,7 +52,7 @@ export class Insights implements OnChanges {
   });
   ngOnChanges() { this.sortCol.set(null); void this.load(); }
   isNum(d: Insight, i: number) { return d.rows.some((r) => typeof r[i] === 'number'); }
-  show(v: unknown) { return typeof v === 'number' ? v.toLocaleString('en-IN', { maximumFractionDigits: 2 }) : typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? fmtDt(v) : v ?? '—'; }
+  show(v: unknown) { return typeof v === 'number' ? v.toLocaleString(CUR.locale, { maximumFractionDigits: 2 }) : typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? fmtDt(v) : v ?? '—'; }
   private q() { return { month: this.month, days: this.days }; }
   async load() {
     try { this.data.set(await this.api.get<Insight>(`/reports/insights/${this.kind}`, this.q())); this.err.set(''); }

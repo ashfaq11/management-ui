@@ -17,6 +17,7 @@ import { today } from '../core/util';
 
 import { Confirm } from '../shared/confirm';
 import { Done, DoneSpec } from '../shared/done-dialog';
+import { CUR } from '../shared/money';
 /** Which page of the Appointments menu this route shows. */
 export type ApptMode = 'calendar' | 'new' | 'list' | 'edit';
 export type ListRange = 'today' | 'week' | 'next7' | 'last7' | 'last30' | 'month';
@@ -47,6 +48,7 @@ export function listRangeDates(range: ListRange, base: string): [string, string]
   templateUrl: './appointments.html',
 })
 export class Appointments implements OnInit {
+  protected readonly C = CUR;
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   mode = signal<ApptMode>((inject(ActivatedRoute).snapshot.data['mode'] as ApptMode) ?? 'calendar');
@@ -192,7 +194,7 @@ export class Appointments implements OnInit {
   planSummary() {
     const h = this.activePlans().filter((p) => p.plan_type === 'hours').reduce((a, p) => a + Number(p.balance), 0);
     const r = this.activePlans().filter((p) => p.plan_type === 'rupees').reduce((a, p) => a + Number(p.balance), 0);
-    return [h ? `${h} hrs left` : '', r ? `₹${r.toLocaleString('en-IN')} left` : ''].filter(Boolean).join(', ');
+    return [h ? `${h} hrs left` : '', r ? `${CUR.sym}${r.toLocaleString('en-IN')} left` : ''].filter(Boolean).join(', ');
   }
   lastVisit = signal('');
   scrollTop() { window.scrollTo({ top: 0, behavior: 'smooth' }); }
@@ -333,33 +335,49 @@ export class Appointments implements OnInit {
   paymentLabel(a:Appointment) {
     const state=this.paymentState(a);
     if(state==='prepaid') return a.plan_unit ? 'Plan · '+(a.plan_unit==='hours'?'Hours':'Rupees') : 'Plan redeemed';
-    return ({pending:'Pending',partial:'Partially paid',paid:'Paid'} as Record<string,string>)[state];
+    const paid=Number(a.paid_amount ?? 0), amt=paid>0 ? ' ' + CUR.sym+paid.toLocaleString(CUR.locale,{maximumFractionDigits:2}) : '';
+    return ({pending:'Pending',partial:'Partially paid'+amt,paid:'Paid'+amt} as Record<string,string>)[state];
   }
 
   startPayment(a:Appointment) {
     this.collecting.set(a); this.paymentAmount=Number(a.balance_due ?? 0);
     this.paymentMethod=a.preferred_payment_method ?? 'cash';
     this.paymentReference=''; this.paymentNote=''; this.paymentError.set('');
+    const x=a as any; this.payTaxOn=!!x.tax_applied; this.payTaxRate=x.tax_applied ? +x.tax_rate : 18;
   }
+  payTaxOn=false; payTaxRate: number | null = 18;
+  /** Tax can still be added or removed while the visit is booked; the outstanding amount follows it. */
+  canChangePayTax() { const a=this.collecting(); return !!a && a.status==='booked'; }
+  payTaxAmount() { const a=this.collecting(); return a && this.payTaxOn ? Math.round(Number(a.price) * Math.max(0, Number(this.payTaxRate) || 0)) / 100 : 0; }
+  payOutstanding() {
+    const a=this.collecting(); if(!a) return 0;
+    return Math.max(0, Math.round((Number(a.balance_due ?? 0) - Number((a as any).tax_amount ?? 0) + this.payTaxAmount()) * 100) / 100);
+  }
+  payTaxChanged() {
+    const x=this.collecting() as any; if(!x) return false;
+    return this.payTaxOn !== !!x.tax_applied || (this.payTaxOn && Number(this.payTaxRate) !== Number(x.tax_rate));
+  }
+  onPayTax() { this.paymentAmount=this.payOutstanding(); }
   cancelPayment() { this.collecting.set(null); this.paymentError.set(''); }
   canSavePayment() {
     const a=this.collecting();
-    return !!a && Number(this.paymentAmount)>0 && Number(this.paymentAmount)<=Number(a.balance_due);
+    return !!a && Number(this.paymentAmount)>0 && Number(this.paymentAmount)<=this.payOutstanding();
   }
   async savePayment() {
     if (!(await this.confirm.ask('Record this payment?', '', 'Record payment', false))) return;
     const a=this.collecting(); if(!a || this.savingPayment()) return;
-    if(!(Number(this.paymentAmount)>0) || Number(this.paymentAmount)>Number(a.balance_due)) {
+    if(!(Number(this.paymentAmount)>0) || Number(this.paymentAmount)>this.payOutstanding()) {
       this.paymentError.set('Enter an amount greater than zero and no more than the outstanding balance.'); return;
     }
     this.savingPayment.set(true);
     let result: {id:number;receipt_number:string;balance_due:number};
     const paid = { amount: Number(this.paymentAmount), method: this.paymentMethod, reference: this.paymentReference.trim() };
     try {
+      if (this.payTaxChanged()) await this.saveTax(a, this.payTaxOn, this.payTaxRate);
       result=await this.api.post<{id:number;receipt_number:string;balance_due:number}>(
         '/appointments/'+a.id+'/payments',
         {amount:Number(this.paymentAmount),method:this.paymentMethod,reference:this.paymentReference.trim()||null,note:this.paymentNote.trim()||null});
-      this.say('Payment recorded · '+result.receipt_number+' · remaining due ₹'+result.balance_due.toFixed(2));
+      this.say('Payment recorded · '+result.receipt_number+' · remaining due ' + CUR.sym+result.balance_due.toFixed(2));
       this.collecting.set(null);
       await this.load();
     } catch(e) {
@@ -373,7 +391,7 @@ export class Appointments implements OnInit {
       rows: [
         { k: 'Customer', v: a.customer ?? '' }, { k: 'Service', v: a.service ?? '' },
         { k: 'Appointment', v: fmtDt(a.start_at) }, { k: 'Paid by', v: paid.method.replace('_', ' ') + (paid.reference ? ' · ref ' + paid.reference : '') },
-        { k: 'Balance due', v: '₹' + result.balance_due.toFixed(2) },
+        { k: 'Balance due', v: CUR.sym + result.balance_due.toFixed(2) },
       ],
       pdf: () => this.api.download('/payments/' + result.id + '/receipt'), fileName: 'receipt_' + result.receipt_number + '.pdf',
     });
@@ -404,6 +422,11 @@ export class Appointments implements OnInit {
       if (body['price'] === null || body['price'] === '') delete body['price'];
       if (this.discType !== 'none' && Number(this.discValue) > 0) { body['discount_type'] = this.discType; body['discount_value'] = Number(this.discValue); }
       else if (id || this.discType === 'none') body['discount_type'] = id ? 'none' : undefined;
+      if (this.taxOn) {
+        const rate = Number(this.taxRate);
+        if (!Number.isFinite(rate) || rate < 0 || rate > 28) throw new Error('Tax rate must be between 0% and 28%.');
+        body['apply_tax'] = true; body['tax_rate'] = Math.round(rate * 100) / 100;
+      } else if (id) body['apply_tax'] = false;
       if (!body['duration_min']) delete body['duration_min'];
       if (!body['notes']) body['notes'] = null;
       if (!id && this.sellPkg) {
@@ -441,7 +464,9 @@ export class Appointments implements OnInit {
       const statusText = id ? 'Saved' : this.pastDone ? 'Completed.' : 'Booked.';
       const planText = d ? ` Deducted ${d.amount} ${d.unit} from ${d.plan_name} (${d.remaining_balance} left).` : '';
       const memberText = membership && !d ? ' Membership assigned.' : '';
-      const paymentText = payment ? ` ${payment.receipt_number} collected; ₹${payment.balance_due.toFixed(2)} due.` : '';
+      const collectedAmt = Number(body['collect_amount'] ?? 0);
+      const paymentText = payment ? ` ${CUR.sym}${collectedAmt.toFixed(2)} collected by ${String(body['collect_method'] ?? 'cash').replace('_', ' ')} (receipt ${payment.receipt_number})` +
+        (payment.balance_due > 0.005 ? `; ${CUR.sym}${payment.balance_due.toFixed(2)} still due.` : '; fully paid.') : '';
       this.say(statusText + planText + memberText + paymentText);
       if (recap) this.done.show(recap);
       this.pastDone = this.pastEntry; this.payNow = 'cash'; this.payAmount = null;
@@ -468,6 +493,7 @@ export class Appointments implements OnInit {
       start_at: a.start_at, price: null, duration_min: a.duration_min, notes: a.notes ?? null };
     this.picked.set({ id: a.customer_id, name: a.customer ?? '', phone: a.phone ?? '' } as Customer);
     const x = a as any; this.discType = x.discount_type ?? 'none'; this.discValue = x.discount_value != null ? +x.discount_value : null;
+    this.taxOn = !!x.tax_applied; this.taxRate = x.tax_applied ? +x.tax_rate : 18;
     this.msg.set('');
     if (this.mode() !== 'edit') window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -478,7 +504,7 @@ export class Appointments implements OnInit {
     this.f = { customer_id: undefined, therapist_id: undefined, service_id: undefined, start_at: '', price: null, duration_min: null, notes: null };
     this.custPlans.set([]); this.lastVisit.set(''); this.bookPlan = null; this.bookPlanId = null; this.bookHours = null; this.sellPkg = null;
     this.recommendedService = false;
-    this.discType = 'none'; this.discValue = null;
+    this.discType = 'none'; this.discValue = null; this.taxOn = false; this.taxRate = 18;
     this.customerSearch = ''; this.picked.set(null);
   }
 
@@ -608,13 +634,30 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
   usePlan(a: Appointment) { this.planOnly.set(true); void this.askCompletion(a, true); }
 
   balanceDue(a: Appointment) {
-    const due = Number(a.balance_due ?? a.price ?? 0);
-    return Number.isFinite(due) ? Math.max(0, due) : 0;
+    let due = Number(a.balance_due ?? a.price ?? 0);
+    // In the complete dialog the outstanding amount follows the tax choice made there.
+    if (a === this.pendingCompletion()) due = due - Number((a as any).tax_amount ?? 0) + this.compTaxAmount();
+    return Number.isFinite(due) ? Math.max(0, Math.round(due * 100) / 100) : 0;
+  }
+  compTaxOn = false; compTaxRate: number | null = 18;
+  compTaxAmount() { const a = this.pendingCompletion(); return a && this.compTaxOn ? Math.round(Number(a.price) * Math.max(0, Number(this.compTaxRate) || 0)) / 100 : 0; }
+  compTaxChanged() {
+    const x = this.pendingCompletion() as any; if (!x) return false;
+    return this.compTaxOn !== !!x.tax_applied || (this.compTaxOn && Number(this.compTaxRate) !== Number(x.tax_rate));
+  }
+  onCompTax() { const a = this.pendingCompletion(); if (a) { const due = this.balanceDue(a); this.completionPaymentAmount = due; if (due > 0.005) this.collectOnCompletion = true; } }
+  /** Save a changed tax choice on the appointment (only while booked) before completing or collecting. */
+  private async saveTax(a: Appointment, on: boolean, rateIn: number | null) {
+    const rate = Number(rateIn);
+    if (on && (!Number.isFinite(rate) || rate < 0 || rate > 28)) throw new Error('Tax rate must be between 0% and 28%.');
+    await this.api.put('/appointments/' + a.id, { customer_id: a.customer_id, therapist_id: a.therapist_id, service_id: a.service_id,
+      start_at: a.start_at, duration_min: a.duration_min, notes: a.notes ?? null, apply_tax: on, ...(on ? { tax_rate: Math.round(rate * 100) / 100 } : {}) });
   }
 
   private async askCompletion(a: Appointment, planOnly = false) {
     this.planOnly.set(planOnly);
     this.msg.set('');
+    const x = a as any; this.compTaxOn = !!x.tax_applied; this.compTaxRate = x.tax_applied ? +x.tax_rate : 18;
     this.pendingCompletion.set(a);
     const due = this.balanceDue(a);
     this.collectOnCompletion = due > 0.005;
@@ -646,6 +689,8 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
   hoursNeeded(a: Appointment) { return Math.round((Number(a.duration_min) / 60) * 100) / 100; }
   pastEntry = false; pastDone = false; payNow = 'cash'; payAmount: number | null = null;
   discType: 'none' | 'amount' | 'percent' = 'none'; discValue: number | null = null;
+  taxOn = false; taxRate: number | null = 18;
+  taxAmount() { return this.taxOn ? Math.round(this.finalPrice() * Math.max(0, Number(this.taxRate) || 0)) / 100 : 0; }
   /** The popup after a new booking: who, what, when, what was charged and how it was paid. */
   private bookingRecap(d: { amount: number; unit: string; plan_name: string; remaining_balance: number } | null | undefined,
       payment: { id: number; receipt_number: string; balance_due: number } | null | undefined, collected: number, method: string): DoneSpec {
@@ -660,10 +705,11 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
       { k: 'Service', v: `${svc?.name ?? ''} · ${this.duration()} min` },
       { k: 'Therapist', v: th?.name ?? '' },
       { k: 'When', v: when },
-      { k: 'Price', v: '₹' + price.toLocaleString('en-IN', { minimumFractionDigits: 2 }) + (list > price ? ` (₹${(list - price).toLocaleString('en-IN')} off)` : '') },
+      { k: 'Price', v: CUR.sym + price.toLocaleString(CUR.locale, { minimumFractionDigits: 2 }) + (list > price ? ` (${CUR.sym}${(list - price).toLocaleString(CUR.locale)} off)` : '') },
+      ...(this.taxAmount() ? [{ k: `Tax (${+(Number(this.taxRate) || 0)}%)`, v: CUR.sym + this.taxAmount().toLocaleString(CUR.locale, { minimumFractionDigits: 2 }) }] : []),
     ];
-    if (payment) rows.push({ k: 'Paid by', v: ({ upi: 'UPI', cash: 'Cash', card: 'Card', bank_transfer: 'Bank transfer', other: 'Other' } as Record<string, string>)[method] ?? method }, { k: 'Balance due', v: '₹' + Number(payment.balance_due).toLocaleString('en-IN', { minimumFractionDigits: 2 }) });
-    const unit = (n: number) => d?.unit === 'hours' ? `${n} hrs` : '₹' + n.toLocaleString('en-IN');
+    if (payment) rows.push({ k: 'Paid by', v: ({ upi: 'UPI', cash: 'Cash', card: 'Card', bank_transfer: 'Bank transfer', other: 'Other' } as Record<string, string>)[method] ?? method }, { k: 'Balance due', v: CUR.sym + Number(payment.balance_due).toLocaleString(CUR.locale, { minimumFractionDigits: 2 }) });
+    const unit = (n: number) => d?.unit === 'hours' ? `${n} hrs` : CUR.sym + n.toLocaleString('en-IN');
     if (d) rows.push({ k: 'From membership', v: `${unit(d.amount)} · ${d.plan_name}` }, { k: 'Membership left', v: unit(d.remaining_balance) });
     if (!payment && !d && this.pastDone) rows.push({ k: 'Payment', v: 'Not collected yet' });
     const completed = this.pastDone;
@@ -674,8 +720,8 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
       rows,
       ...(completed && this.picked()?.phone ? { link: { label: 'Send WhatsApp receipt', href: this.waT.link(this.picked()!.phone, 'receipt', {
         name: this.picked()!.name, service: svc?.name ?? '', spa: this.auth.spaName() ?? 'us',
-        used: d ? ` ${d.unit === 'hours' ? d.amount + ' hrs' : '₹' + d.amount} used from your membership, ${d.remaining_balance} ${d.unit === 'hours' ? 'hrs' : ''} left.` : '',
-        due: payment ? (Number(payment.balance_due) > 0 ? ` Balance to pay: ₹${payment.balance_due}.` : ` Paid: ₹${collected}.`) : '',
+        used: d ? ` ${d.unit === 'hours' ? d.amount + ' hrs' : CUR.sym + d.amount} used from your membership, ${d.remaining_balance} ${d.unit === 'hours' ? 'hrs' : ''} left.` : '',
+        due: payment ? (Number(payment.balance_due) > 0 ? ` Balance to pay: ${CUR.sym}${payment.balance_due}.` : ` Paid: ${CUR.sym}${collected}.`) : '',
         left: d ? `${d.remaining_balance} ${d.unit === 'hours' ? 'hrs' : ''}`.trim() : '' }) } } : {}),
       ...(payment ? { pdf: () => this.api.download('/payments/' + payment.id + '/receipt'), fileName: 'receipt_' + payment.receipt_number + '.pdf' } : {}),
     };
@@ -688,7 +734,7 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
     const when = this.f.start_at ? this.f.start_at.replace('T', ' ').slice(0, 16) : '';
     const parts = [who, svc?.name, th?.name, when].filter(Boolean) as string[];
     if (!parts.length) return 'Choose a customer, service and time';
-    return parts.join(' · ') + (svc ? ` · ₹${this.finalPrice()}` : '');
+    return parts.join(' · ') + (svc ? ` · ${CUR.sym}${this.finalPrice()}` : '');
   }
   listPrice() { const v = this.f.price; return v !== null && String(v) !== '' ? Number(v) : Number(this.services().find((x) => x.id === this.f.service_id)?.price ?? 0); }
   finalPrice() {
@@ -715,20 +761,20 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
     const price = this.finalPrice();
     const need = t === 'hours' ? Number(this.bookHours || this.autoHours()) : price;
     if (bal >= need) {
-      return { text: t === 'hours' ? `Will deduct ${need} hrs · ${+(bal - need).toFixed(2)} hrs left after` : `₹${bal.toLocaleString('en-IN')} available`, short: false, due: 0 };
+      return { text: t === 'hours' ? `Will deduct ${need} hrs · ${+(bal - need).toFixed(2)} hrs left after` : `${CUR.sym}${bal.toLocaleString('en-IN')} available`, short: false, due: 0 };
     }
     const unit = t === 'hours' ? 'hrs' : '';
     const covered = need > 0 ? Math.round(price * bal / need * 100) / 100 : 0;
     const due = Math.max(0, Math.round((price - covered) * 100) / 100);
-    return { text: `Membership covers ${t === 'hours' ? bal + ' ' + unit : '₹' + bal.toLocaleString('en-IN')} (₹${covered.toLocaleString('en-IN')}). Customer pays the remaining ₹${due.toLocaleString('en-IN')} by cash, UPI or card${this.pastDone ? ' now' : ' when the visit is completed'}.`,
+    return { text: `Membership covers ${t === 'hours' ? bal + ' ' + unit : CUR.sym + bal.toLocaleString('en-IN')} (${CUR.sym}${covered.toLocaleString('en-IN')}). Customer pays the remaining ${CUR.sym}${due.toLocaleString('en-IN')} by cash, UPI or card${this.pastDone ? ' now' : ' when the visit is completed'}.`,
       short: bal > 0, due };
   }
   /** What the payment box starts with: the whole price, or just the part the membership cannot cover. */
-  payDefault() { return this.bookPlan && this.bookPreview().short ? this.bookPreview().due : this.finalPrice(); }
+  payDefault() { return Math.round(((this.bookPlan && this.bookPreview().short ? this.bookPreview().due : this.finalPrice()) + this.taxAmount()) * 100) / 100; }
   thanks(a: Appointment) {
     const x = a as any;
-    const used = x.plan_name ? ` ${x.plan_unit === 'hours' ? x.plan_deducted + ' hrs' : '₹' + x.plan_deducted} used from your ${x.plan_name} membership.` : '';
-    const due = Number(a.balance_due || 0) > 0 ? ` Balance to pay: ₹${a.balance_due}.` : Number(a.paid_amount || 0) > 0 ? ` Paid: ₹${a.paid_amount}.` : '';
+    const used = x.plan_name ? ` ${x.plan_unit === 'hours' ? x.plan_deducted + ' hrs' : CUR.sym + x.plan_deducted} used from your ${x.plan_name} membership.` : '';
+    const due = Number(a.balance_due || 0) > 0 ? ` Balance to pay: ${CUR.sym}${a.balance_due}.` : Number(a.paid_amount || 0) > 0 ? ` Paid: ${CUR.sym}${a.paid_amount}.` : '';
     return this.waT.link(a.phone, 'receipt', { name: a.customer, service: a.service, spa: this.auth.spaName() ?? 'us', used, due, left: '' });
   }
   async receiptPdf(a: Appointment) {
@@ -739,10 +785,10 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
     } catch (e) { this.say(errorText(e), true); }
   }
   private receiptFor(a: Appointment, d: { amount: number; unit: string; remaining_balance: number; balance_due?: number } | null) {
-    const used = d ? ` ${d.unit === 'hours' ? d.amount + ' hrs' : '₹' + d.amount} used from your membership, ${d.unit === 'hours' ? d.remaining_balance + ' hrs' : '₹' + d.remaining_balance} left.` : '';
-    const due = d?.balance_due ? ` Balance to pay: ₹${d.balance_due}.` : '';
+    const used = d ? ` ${d.unit === 'hours' ? d.amount + ' hrs' : CUR.sym + d.amount} used from your membership, ${d.unit === 'hours' ? d.remaining_balance + ' hrs' : CUR.sym + d.remaining_balance} left.` : '';
+    const due = d?.balance_due ? ` Balance to pay: ${CUR.sym}${d.balance_due}.` : '';
     return this.waT.link(a.phone, 'receipt', { name: a.customer, service: a.service, spa: this.auth.spaName() ?? 'us', used, due,
-      left: d ? (d.unit === 'hours' ? d.remaining_balance + ' hrs' : '₹' + d.remaining_balance) : '' });
+      left: d ? (d.unit === 'hours' ? d.remaining_balance + ' hrs' : CUR.sym + d.remaining_balance) : '' });
   }
 
   need(p: CustomerPlan, a: Appointment) {
@@ -766,6 +812,7 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
       collectPayment ? 'Payment method: ' + this.completionPaymentMethod : warn, 'Yes, continue', false))) return;
     if (type && !partial && !this.canDeduct(type, a)) return;
     try {
+      if (a.status === 'booked' && this.compTaxChanged()) await this.saveTax(a, this.compTaxOn, this.compTaxRate);
       type D = { plan_deduction: { plan_name: string; amount: number; unit: 'hours' | 'rupees'; remaining_balance: number; balance_due?: number } | null; payment?: { id: number; receipt_number: string; balance_due: number } | null };
       const extra = { ...(type === 'hours' && this.deductHours != null && !partial ? { deduct_amount: Number(this.deductHours) } : {}), ...(partial ? { partial: true } : {}), ...(planId ? { plan_id: planId } : {}),
         ...(collectPayment ? { collect_amount: Number(this.completionPaymentAmount), collect_method: this.completionPaymentMethod } : {}) };
@@ -776,8 +823,8 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
       const d = result.plan_deduction;
       this.say((d
         ? (this.planOnly() ? 'Paid from plan. Deducted ' : 'Completed. Deducted ') + d.amount.toFixed(2) + ' ' + d.unit + ' from ' + d.plan_name + '; remaining balance ' + d.remaining_balance.toFixed(2) + '.'
-        : result.payment ? 'Appointment completed and payment ' + result.payment.receipt_number + ' recorded · ₹' + Number(this.completionPaymentAmount).toFixed(2) + ' via ' + this.completionPaymentMethod + '.'
-        : 'Appointment completed without prepaid-plan deduction.') + (d?.balance_due ? ` Collect ₹${d.balance_due} for the rest.` : ''));
+        : result.payment ? 'Appointment completed and payment ' + result.payment.receipt_number + ' recorded · ' + CUR.sym + Number(this.completionPaymentAmount).toFixed(2) + ' via ' + this.completionPaymentMethod + '.'
+        : 'Appointment completed without prepaid-plan deduction.') + (d?.balance_due ? ` Collect ${CUR.sym}${d.balance_due} for the rest.` : ''));
       this.receipt.set(this.planOnly() ? '' : this.receiptFor(a, d));
       const waLink = this.receipt() ? { label: 'Send WhatsApp receipt', href: this.receipt() } : undefined;
       if (result.payment) {
@@ -785,7 +832,7 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
         this.done.show({
           title: 'Appointment completed', subtitle: 'Payment ' + pay.receipt_number, amount: Number(this.completionPaymentAmount), amountLabel: 'received',
           rows: [{ k: 'Customer', v: a.customer ?? '' }, { k: 'Service', v: a.service ?? '' }, { k: 'Paid by', v: this.completionPaymentMethod.replace('_', ' ') },
-            { k: 'Balance due', v: '₹' + Number(pay.balance_due).toFixed(2) }],
+            { k: 'Balance due', v: CUR.sym + Number(pay.balance_due).toFixed(2) }],
           pdf: () => this.api.download('/payments/' + pay.id + '/receipt'), fileName: 'receipt_' + pay.receipt_number + '.pdf', link: waLink,
         });
       } else if (d) {
@@ -793,7 +840,7 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
           title: this.planOnly() ? 'Paid from membership' : 'Appointment completed', subtitle: d.plan_name,
           rows: [{ k: 'Customer', v: a.customer ?? '' }, { k: 'Service', v: a.service ?? '' },
             { k: 'Deducted', v: d.amount.toFixed(2) + ' ' + d.unit }, { k: 'Membership balance left', v: d.remaining_balance.toFixed(2) + ' ' + d.unit },
-            ...(d.balance_due ? [{ k: 'Still to collect', v: '₹' + d.balance_due }] : [])],
+            ...(d.balance_due ? [{ k: 'Still to collect', v: CUR.sym + d.balance_due }] : [])],
           link: waLink,
         });
       }

@@ -407,6 +407,12 @@ export class Customers implements OnInit {
       ...(preferredPlan ? { plan: preferredPlan.id } : {}),
     };
   }
+  /** Quick rebook from one history row: the booking form opens with this customer, that visit's therapist and service. */
+  rebookParams(c: Customer, a: { therapist_id?: number; service_id?: number }): { customer: number; therapist?: number; service?: number; plan?: number } {
+    const base = this.bookingParams(c);
+    return { customer: c.id, ...(base.plan ? { plan: base.plan } : {}),
+      ...(a.therapist_id ? { therapist: a.therapist_id } : {}), ...(a.service_id ? { service: a.service_id } : {}) };
+  }
   async bookFromList(id: number) {
     if (this.bookingCustomerId()) return;
     this.bookingCustomerId.set(id);

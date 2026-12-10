@@ -60,3 +60,9 @@
       .mobile-appt-actions .s{flex:1 1 auto}
     }
   
+    .rs-scrim{position:fixed;inset:0;z-index:90;background:rgba(10,17,26,.5);display:grid;place-items:center;padding:16px}
+    .rs-box{background:var(--card);color:var(--ink);border-radius:16px;max-width:420px;width:100%;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.3);max-height:90vh;overflow:auto}
+    .rs-box h3{margin:0 0 4px;font-size:17px}.rs-sub{margin:0 0 10px;color:var(--mut);font-size:13px}
+    .rs-preview{margin:4px 0 8px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);white-space:pre-wrap;font-size:14px}
+    .rs-acts{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:14px}
+    .rs-acts a.p{display:inline-block;padding:10px 16px;border-radius:10px;background:var(--acc);color:#fff;text-decoration:none;font-weight:600}

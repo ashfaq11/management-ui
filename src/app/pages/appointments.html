@@ -201,7 +201,14 @@
       <button class="s" (click)="movePeriod(1)" aria-label="Next period">&rsaquo;</button>
       <button class="s" (click)="goToday()">Today</button>
       @if (calendarMode() === 'day') {
-        <button type="button" class="s" [class.active]="board()" (click)="board.set(!board())">{{ board() ? 'List view' : 'Therapist board' }}</button>
+        <div class="mode-switch" role="group" aria-label="Day layout">
+          <button type="button" [class.active]="dayView() === 'list'" (click)="dayView.set('list')">List</button>
+          <button type="button" [class.active]="dayView() === 'board'" (click)="dayView.set('board')">Board</button>
+          <button type="button" [class.active]="dayView() === 'grid'" (click)="dayView.set('grid')">Calendar</button>
+        </div>
+      }
+      @if (calendarMode() === 'week') {
+        <button type="button" class="s" (click)="weekGrid.set(!weekGrid())">{{ weekGrid() ? 'Simple list' : 'Time grid' }}</button>
       }
       <span class="spacer"></span>
       <div class="appt-filters">
@@ -232,6 +239,9 @@
           </div>
         }
       </div>
+    } @else if (calendarMode() === 'week' && weekGrid()) {
+      <app-calendar-grid mode="week" [dates]="weekDates()" [appointments]="$any(visibleRows())" [therapists]="therapists()" [shifts]="shifts()"
+        [todayStr]="todayStr()" (pick)="openFromBoard($event)" (reschedule)="openReschedule($event)" (move)="moveAppointment($event)" />
     } @else if (calendarMode() === 'week') {
       <div class="cal-week">
         @for (d of calendarDays(); track d) {
@@ -243,7 +253,10 @@
           </section>
         }
       </div>
-    } @else if (board()) {
+    } @else if (dayView() === 'grid') {
+      <app-calendar-grid mode="day" [dates]="[day()]" [appointments]="$any(visibleRows())" [therapists]="therapists()" [shifts]="shifts()"
+        [todayStr]="todayStr()" (pick)="openFromBoard($event)" (reschedule)="openReschedule($event)" (move)="moveAppointment($event)" />
+    } @else if (dayView() === 'board') {
       <div class="appointments-board"><app-day-board [appointments]="$any(visibleRows())" [allAppointments]="$any(rows())" [therapists]="therapists()" (pick)="openFromBoard($event)" /></div>
     } @else {
       <div class="wrap appointments-table">
@@ -259,14 +272,14 @@
               <td><select #st [ngModel]="a.status" (ngModelChange)="setStatus(a, $event, st)">
                 @for (s of statuses; track s) { <option [value]="s">{{ s }}</option> }</select> @if (auth.isAdmin()) { <a [href]="'/audit?ref=appointment:' + a.id" title="Change history" style="font-size:11px;margin-left:4px">history</a> }</td>
               <td style="white-space:nowrap">
-                @if (a.status === 'booked' && wa(a)) { <a [href]="wa(a)" target="_blank" rel="noopener" title="Send WhatsApp reminder"
-                  style="display:inline-block;padding:4px 10px;border-radius:8px;background:#25d366;color:#fff;font-size:12.5px;font-weight:600;text-decoration:none;margin-right:4px">WhatsApp</a> }
+                @if (a.phone) { <button class="s" type="button" title="Choose a WhatsApp template" (click)="openWaPicker(a)">WhatsApp…</button> }
                 @if (a.status === 'completed') {
                   @if ((a.paid_amount ?? 0) > 0) { <button class="s" title="Download receipt PDF" (click)="receiptPdf(a)">🧾 Receipt</button> }
                   @if (a.phone) { <a [href]="thanks(a)" target="_blank" rel="noopener" title="Send thank-you on WhatsApp"
                     style="display:inline-block;padding:4px 10px;border-radius:8px;background:#25d366;color:#fff;font-size:12.5px;font-weight:600;text-decoration:none;margin-right:4px">Thank you</a> }
                 }
                 @if (a.status === 'booked') { <button class="s" (click)="edit(a)">Edit</button>
+                  <button class="s" type="button" title="Mark as no-show" (click)="markNoShow(a)">No-show</button>
                   @if (!a.paid_amount && a.payment_status !== 'prepaid') { <button class="s" (click)="usePlan(a)">Use membership</button> }
                   @if (a.payment_status === 'prepaid') { <button class="s" (click)="usePlan(a)">Change membership</button>
                     <button class="s" (click)="dropPlan(a)">Remove membership</button> } }
@@ -279,7 +292,7 @@
         } @else { <p>{{ rows().length ? 'No appointments match these filters.' : 'No appointments for this period.' }}</p> }
       </div>
     }
-    @if (calendarMode() === 'day') {
+    @if (calendarMode() === 'day' && dayView() === 'list') {
       <div class="mobile-agenda" aria-label="Appointments agenda">
         @for (a of visibleRows(); track a.id) {
           <article class="mobile-appt" [id]="'mobile-appt-' + a.id">
@@ -309,8 +322,9 @@
             <div class="mobile-appt-actions">
               @if (a.status === 'booked') {
                 <button class="s" type="button" (click)="edit(a)">Edit / reschedule</button>
-                @if (wa(a)) { <a class="s" [href]="wa(a)" target="_blank" rel="noopener">WhatsApp reminder</a> }
+                <button class="s" type="button" (click)="markNoShow(a)">No-show</button>
               }
+              @if (a.phone) { <button class="s" type="button" (click)="openWaPicker(a)">WhatsApp…</button> }
               @if ((a.balance_due ?? 0) > 0 && (a.status === 'booked' || a.status === 'completed')) {
                 <button class="p" type="button" (click)="startPayment(a)">Collect ₹{{ a.balance_due | number:'1.0-2' }}</button>
               }
@@ -341,3 +355,31 @@
     }
     <small style="display:block;margin-top:10px">Appointments are validated against each therapist's assigned shift. Payments reduce the outstanding balance; prepaid redemptions settle the appointment separately.</small>
   </div>
+@if (reschedDlg(); as d) {
+  <div class="rs-scrim" (click)="closeReschedule()" (keydown.escape)="closeReschedule()">
+    <form class="rs-box" role="dialog" aria-modal="true" aria-labelledby="rs-title" (click)="$event.stopPropagation()" (ngSubmit)="submitReschedule()">
+      <h3 id="rs-title">Reschedule {{ d.a.customer }}</h3>
+      <p class="rs-sub">{{ d.a.service }} · {{ d.a.duration_min | dur }} · now {{ d.a.start_at | dt }} with {{ d.a.therapist }}</p>
+      <label for="resched-date">Date</label><input id="resched-date" name="rd" type="date" [(ngModel)]="d.date">
+      <label for="resched-time">Time</label><input id="resched-time" name="rt" type="time" step="900" [(ngModel)]="d.time">
+      <label for="resched-th">Therapist</label>
+      <select id="resched-th" name="rth" [(ngModel)]="d.therapist_id">@for (t of therapists(); track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }</select>
+      <div class="rs-acts"><button type="button" class="s" (click)="closeReschedule()">Cancel</button>
+        <button type="submit" class="p" [disabled]="reschedBusy()">Reschedule…</button></div>
+    </form>
+  </div>
+}
+@if (waAppt(); as a) {
+  <div class="rs-scrim" (click)="waAppt.set(null)" (keydown.escape)="waAppt.set(null)">
+    <div class="rs-box" role="dialog" aria-modal="true" aria-labelledby="wa-title" (click)="$event.stopPropagation()">
+      <h3 id="wa-title">WhatsApp {{ a.customer }}</h3>
+      <label for="wa-tpl">Template</label>
+      <select id="wa-tpl" [ngModel]="waTpl()" (ngModelChange)="waTpl.set($event)">@for (t of waTemplates; track t.id) { <option [value]="t.id">{{ t.label }}</option> }</select>
+      <label>Message preview</label>
+      <p class="rs-preview">{{ waPreview() }}</p>
+      <small>Placeholders filled: name, service, therapist, date, time, business.</small>
+      <div class="rs-acts"><button type="button" class="s" (click)="waAppt.set(null)">Close</button>
+        @if (waHref()) { <a class="p" [href]="waHref()" target="_blank" rel="noopener">Open WhatsApp</a> } @else { <small>No valid phone number.</small> }</div>
+    </div>
+  </div>
+}

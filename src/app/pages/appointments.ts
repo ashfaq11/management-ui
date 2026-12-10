@@ -1,5 +1,7 @@
 import { DtPipe, fmtDt } from '../shared/dt.pipe';
-import { Wa } from '../shared/wa';
+import { WA_PICKER, Wa, WaPickerId } from '../shared/wa';
+import { CalMove, CalendarGrid, CalShift, findConflicts, minutesOf, toIso } from '../shared/calendar-grid';
+import { Toast } from '../shared/toast';
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -8,20 +10,21 @@ import { DurationPipe } from '../shared/duration.pipe';
 import { SearchSelect, therapistOptions } from '../shared/search-select';
 import { Auth } from '../core/auth';
 import { Api, errorText } from '../core/api';
-import { Appointment, Customer, CustomerPlan, Payment, PaymentMethod, STATUSES, Service, Status, Therapist } from '../core/models';
+import { Appointment, Customer, CustomerPlan, Payment, PaymentMethod, STATUSES, Service, ShiftAssignment, Status, Therapist } from '../core/models';
 import { WhenPicker } from '../shared/when-picker';
 import { today } from '../core/util';
 
 import { Confirm } from '../shared/confirm';
 import { Done } from '../shared/done-dialog';
 @Component({
-  selector: 'app-appointments', imports: [DtPipe, DayBoard, DurationPipe, SearchSelect, FormsModule, DecimalPipe, WhenPicker],
+  selector: 'app-appointments', imports: [DtPipe, DayBoard, CalendarGrid, DurationPipe, SearchSelect, FormsModule, DecimalPipe, WhenPicker],
   styleUrl: './appointments.css',
   templateUrl: './appointments.html',
 })
 export class Appointments implements OnInit {
   private confirm = inject(Confirm);
   private done = inject(Done);
+  private toast = inject(Toast);
   tOpts = computed(() => therapistOptions(this.therapists()));
   searchTerm = signal('');
   statusFilter = signal<'all' | Status>('all');
@@ -92,6 +95,7 @@ export class Appointments implements OnInit {
     const [c, t, s] = await Promise.all([this.api.get<Customer[]>('/customers'),
       this.api.get<Therapist[]>('/therapists'), this.api.get<Service[]>('/services')]);
     this.customers.set(c);
+    this.api.get<ShiftAssignment[]>('/shift-assignments').then((x) => this.shifts.set(x ?? [])).catch(() => this.shifts.set([]));
     this.therapists.set(t.filter((x) => x.is_active)); this.services.set(s.filter((x) => x.is_active));
     const q = new URLSearchParams(location.search);
     if (q.get('past') === '1') { this.pastEntry = true; this.pastDone = true; }
@@ -451,13 +455,84 @@ export class Appointments implements OnInit {
   }
   private auth = inject(Auth);
   planOnly = signal(false);
-  board = signal(false);
+  /** Day view: the classic list, the therapist board, or the drag-and-drop calendar grid. */
+  dayView = signal<'list' | 'board' | 'grid'>('list');
+  weekGrid = signal(true);
+  shifts = signal<CalShift[]>([]);
+  weekDates = computed(() => this.calendarDays());
   openFromBoard(id: number) {
     const appointment = this.rows().find((item) => item.id === id);
     if (!appointment) return;
-    this.board.set(false);
+    this.dayView.set('list');
     this.edit(appointment);
   }
+
+  /** Reschedule (drag-and-drop or the dialog): same PUT as editing a booking, only therapist and start change. */
+  reschedDlg = signal<{ a: Appointment; date: string; time: string; therapist_id: number } | null>(null);
+  reschedBusy = signal(false);
+  openReschedule(id: number) {
+    const a = this.rows().find((x) => x.id === id);
+    if (!a || a.status !== 'booked') return;
+    this.reschedDlg.set({ a, date: a.start_at.slice(0, 10), time: a.start_at.slice(11, 16), therapist_id: a.therapist_id });
+    setTimeout(() => document.getElementById('resched-date')?.focus(), 30);
+  }
+  closeReschedule() { this.reschedDlg.set(null); }
+  async submitReschedule() {
+    const d = this.reschedDlg();
+    if (!d || this.reschedBusy()) return;
+    if (!d.date || !d.time) { this.toast.err('Pick a date and a time.'); return; }
+    if (await this.moveAppointment({ id: d.a.id, therapist_id: Number(d.therapist_id), start_at: d.date + 'T' + d.time })) this.reschedDlg.set(null);
+  }
+  /** Returns true when the booking was moved. Asks first, warns about overlaps, and reports the result as a toast. */
+  async moveAppointment(m: CalMove): Promise<boolean> {
+    const a = this.rows().find((x) => x.id === m.id);
+    if (!a || this.reschedBusy()) return false;
+    const date = m.start_at.slice(0, 10), start = minutesOf(m.start_at);
+    const clash = findConflicts(this.rows(), { id: a.id, therapist_id: m.therapist_id, date, start, duration: Number(a.duration_min) });
+    const to = this.therapists().find((t) => t.id === m.therapist_id)?.name ?? a.therapist ?? '';
+    const detail = `${a.customer} · ${a.service}
+From ${fmtDt(a.start_at)} (${a.therapist})
+To ${fmtDt(m.start_at)} (${to})`
+      + (clash.length ? `
+
+Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server may refuse it.` : '');
+    if (!(await this.confirm.ask('Reschedule this appointment?', detail, 'Yes, reschedule', false))) return false;
+    this.reschedBusy.set(true);
+    try {
+      const x = a as Appointment & { discount_type?: string; discount_value?: number | string | null };
+      const body: Record<string, unknown> = {
+        customer_id: a.customer_id, service_id: a.service_id, therapist_id: m.therapist_id, start_at: m.start_at,
+        duration_min: a.duration_min, notes: a.notes || null,
+      };
+      if (x.discount_type && x.discount_type !== 'none') { body['discount_type'] = x.discount_type; body['discount_value'] = Number(x.discount_value); }
+      await this.api.put('/appointments/' + a.id, body);
+      this.toast.ok(`Rescheduled ${a.customer} to ${fmtDt(m.start_at)}`);
+      await this.load();
+      return true;
+    } catch (e) {
+      // The server's shift and overlap checks answer with a reason; show it and refresh so the grid shows the truth.
+      this.toast.err('Could not reschedule: ' + errorText(e));
+      await this.load().catch(() => undefined);
+      return false;
+    } finally { this.reschedBusy.set(false); }
+  }
+
+  async markNoShow(a: Appointment) { await this.setStatus(a, 'no_show'); }
+
+  /** WhatsApp template picker: confirmation, reminder or thank-you for one appointment. */
+  waTemplates = WA_PICKER;
+  waAppt = signal<Appointment | null>(null);
+  waTpl = signal<WaPickerId>('reminder');
+  openWaPicker(a: Appointment) {
+    this.waAppt.set(a);
+    this.waTpl.set(a.status === 'completed' ? 'thankyou' : 'reminder');
+  }
+  private waVars(a: Appointment) {
+    return { name: a.customer, service: a.service, therapist: a.therapist, business: this.auth.spaName() ?? 'us',
+      date: fmtDt(a.start_at, 'd'), time: fmtDt(a.start_at, 't'), when: fmtDt(a.start_at) };
+  }
+  waPreview = computed(() => { const a = this.waAppt(); return a ? this.waT.pickerText(this.waTpl(), this.waVars(a)) : ''; });
+  waHref = computed(() => { const a = this.waAppt(); return a ? this.waT.pickerLink(a.phone, this.waTpl(), this.waVars(a)) : ''; });
   /** Give the hours / rupees back and leave the booking unpaid. */
   async dropPlan(a: Appointment) {
     if (!(await this.confirm.ask('Remove the membership deduction?', 'The hours / rupees go back to the membership and the booking becomes unpaid.', 'Remove', true))) return;

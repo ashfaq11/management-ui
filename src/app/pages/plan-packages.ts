@@ -9,6 +9,7 @@ import { PlanPackage } from '../core/models';
 /** Admin: the plans the spa sells, at fixed prices. Staff assign these to customers. */
 import { Confirm } from '../shared/confirm';
 import { PaginationComponent } from '../shared/pagination';
+import { CUR } from '../shared/money';
 @Component({
   selector: 'app-plan-packages', imports: [EmptyState, Skeleton, FormsModule, DecimalPipe, PaginationComponent],
   template: `
@@ -17,8 +18,8 @@ import { PaginationComponent } from '../shared/pagination';
     <p class="hint">The membership plans you sell. Staff can only assign these to customers, at these prices.</p>
     <div class="wrap"><table><tr><th>Package</th><th>Gives</th><th class="num">Price</th><th>Valid for</th><th>Active</th><th></th></tr>
       @for (k of list().slice((page() - 1) * pageSize(), page() * pageSize()); track k.id) {
-        <tr><td><b>{{ k.name }}</b></td><td>{{ k.plan_type === 'hours' ? (k.amount | number: '1.0-2') + ' hours' : '₹' + (k.amount | number: '1.0-2') + ' wallet' }}</td>
-          <td class="num">₹{{ k.price | number: '1.0-2' }}</td><td>{{ k.validity_days ? k.validity_days + ' days' : 'No expiry' }}</td>
+        <tr><td><b>{{ k.name }}</b></td><td>{{ k.plan_type === 'hours' ? (k.amount | number: '1.0-2') + ' hours' : C.sym + (k.amount | number: '1.0-2') + ' wallet' }}</td>
+          <td class="num">{{ C.sym }}{{ k.price | number: '1.0-2' }}</td><td>{{ k.validity_days ? k.validity_days + ' days' : 'No expiry' }}</td>
           <td><input #kc type="checkbox" [checked]="k.is_active" (change)="toggle(k, kc)"></td>
           <td><button class="s" (click)="edit(k)">Edit</button></td></tr>
       } @empty { <tr><td colspan="6">@if (loading()) { <app-skeleton [rows]="4" [height]="40" /> } @else { <app-empty-state icon="▣" title="No packages yet" hint="Add your first one below." /> }</td></tr> }
@@ -28,8 +29,8 @@ import { PaginationComponent } from '../shared/pagination';
     <div class="row">
       <div><label>Name *</label><input [(ngModel)]="f.name" placeholder="e.g. 10 Hours Gold"></div>
       <div style="flex:0 0 150px"><label>Type</label><select [(ngModel)]="f.plan_type"><option value="hours">Hours</option><option value="rupees">Rupees wallet</option></select></div>
-      <div style="flex:0 0 130px"><label>{{ f.plan_type === 'hours' ? 'Hours' : 'Wallet ₹' }} *</label><input type="number" min="0.5" step="0.5" [(ngModel)]="f.amount"></div>
-      <div style="flex:0 0 130px"><label>Price ₹ *</label><input type="number" min="0" step="1" [(ngModel)]="f.price"></div>
+      <div style="flex:0 0 130px"><label>{{ f.plan_type === 'hours' ? 'Hours' : 'Wallet ' + C.sym }} *</label><input type="number" min="0.5" step="0.5" [(ngModel)]="f.amount"></div>
+      <div style="flex:0 0 130px"><label>Price {{ C.sym }} *</label><input type="number" min="0" step="1" [(ngModel)]="f.price"></div>
       <div style="flex:0 0 140px"><label>Valid for (days)</label><input type="number" min="1" [(ngModel)]="f.validity_days" placeholder="no expiry"></div>
     </div>
     <button class="p" (click)="save()">{{ id() ? 'Save membership plan' : 'Add membership plan' }}</button>
@@ -38,6 +39,7 @@ import { PaginationComponent } from '../shared/pagination';
   </div>`,
 })
 export class PlanPackages implements OnInit {
+  protected readonly C = CUR;
   private confirm = inject(Confirm);
   private api = inject(Api);
   list = signal<PlanPackage[]>([]); page = signal(1); pageSize = signal(10); id = signal<number | null>(null); msg = signal(''); loading = signal(true); err = signal(false);

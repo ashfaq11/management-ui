@@ -88,7 +88,7 @@ function cellVal(tr: HTMLTableRowElement, i: number): string | number {
     if (year < 100) year += year < 50 ? 2000 : 1900;
     return new Date(year, +localDate[2] - 1, +localDate[1]).getTime();
   }
-  const normalized = raw.replace(/[₹,$,%\s]|Rs\.?|hrs?|mins?/gi, '').replace(/,/g, '');
+  const normalized = raw.replace(/[₹$€£,%\s]|Rs\.?|AED|SAR|hrs?|mins?/gi, '').replace(/,/g, '');
   if (/^-?\d+(?:\.\d+)?$/.test(normalized)) return Number(normalized);
   const date = Date.parse(raw);
   if (/\d/.test(raw) && !Number.isNaN(date) && /\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b|\d{1,2}[/-]\d{1,2}[/-]\d{2,4}/i.test(raw)) return date;

@@ -1,14 +1,26 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
-/** The one place money is formatted: rupee sign, Indian (lakh/crore) grouping, sign before the symbol. */
-export const RUPEE = '₹';
+/** The business currency (display only; amounts are never converted). Set from the signed-in business. */
+export const CURRENCIES: Record<string, { sym: string; locale: string; name: string }> = {
+  INR: { sym: '₹', locale: 'en-IN', name: 'Indian rupee (₹)' }, USD: { sym: '$', locale: 'en-US', name: 'US dollar ($)' },
+  EUR: { sym: '€', locale: 'en-IE', name: 'Euro (€)' }, GBP: { sym: '£', locale: 'en-GB', name: 'British pound (£)' },
+  AED: { sym: 'AED ', locale: 'en-AE', name: 'UAE dirham (AED)' }, SAR: { sym: 'SAR ', locale: 'en-SA', name: 'Saudi riyal (SAR)' },
+  SGD: { sym: 'S$', locale: 'en-SG', name: 'Singapore dollar (S$)' }, AUD: { sym: 'A$', locale: 'en-AU', name: 'Australian dollar (A$)' },
+  CAD: { sym: 'C$', locale: 'en-CA', name: 'Canadian dollar (C$)' },
+};
+/** The one place money is formatted: the business's symbol and digit grouping, sign before the symbol. */
+export const CUR = { code: 'INR', sym: '₹', locale: 'en-IN' };
+export function setCurrency(code: string | null | undefined) {
+  const key = code && CURRENCIES[code] ? code : 'INR';
+  CUR.code = key; CUR.sym = CURRENCIES[key].sym; CUR.locale = CURRENCIES[key].locale;
+}
 
 function fmt(v: number | string | null | undefined, min: number, max: number): string {
   const n = Number(v ?? 0) || 0;
-  const body = Math.abs(n).toLocaleString('en-IN', { minimumFractionDigits: min, maximumFractionDigits: max });
+  const body = Math.abs(n).toLocaleString(CUR.locale, { minimumFractionDigits: min, maximumFractionDigits: max });
   // never show "-₹0.00" for a value that rounds to zero
   const zero = Number(body.replace(/,/g, '')) === 0;
-  return (n < 0 && !zero ? '−' : '') + RUPEE + body;
+  return (n < 0 && !zero ? '−' : '') + CUR.sym + body;
 }
 
 /** 5900 -> "₹5,900"; 1234.5 -> "₹1,234.50"; -5900 -> "−₹5,900". Whole amounts drop the decimals. */

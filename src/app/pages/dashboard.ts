@@ -10,6 +10,7 @@ import { Skeleton } from '../shared/skeleton';
 import { Sparkline } from '../shared/sparkline';
 import { Comparison, TrendMetric, compareWindows, hasComparison, lastDays, series } from '../shared/trends';
 
+import { CUR } from '../shared/money';
 interface OperationsAlerts {
   low_stock: number;
   appointment_dues: { count: number; amount: number };
@@ -217,12 +218,12 @@ interface OperationsAlerts {
           <strong>{{ d.today.total }}</strong><small>{{ d.today.booked }} booked · {{ d.today.completed }} completed</small>@if (delta(d.today.total, d.yesterday?.total); as dl) { <small class="delta" [class.up]="dl.up" [class.down]="!dl.up">{{ dl.text }}</small> }
           @if (week().length) { <app-sparkline class="spark" [values]="spark('appointments')" label="Appointments" /> }</article>
         @if (auth.isAdmin()) {
-        <article class="metric green"><div class="metric-top"><span class="metric-label">Collections</span><span class="metric-icon">₹</span></div>
-          <strong>₹{{ d.collections.net | number:'1.0-0' }}</strong><small>₹{{ d.collections.gross | number:'1.0-0' }} received · ₹{{ d.collections.refunds | number:'1.0-0' }} refunded</small>@if (delta(d.collections.net, d.yesterday?.collections_net); as dl) { <small class="delta" [class.up]="dl.up" [class.down]="!dl.up">{{ dl.text }}</small> }
-          @if (week().length) { <app-sparkline class="spark" [values]="spark('collections')" label="Collections" unit="₹" /> }</article>
+        <article class="metric green"><div class="metric-top"><span class="metric-label">Collections</span><span class="metric-icon">{{ C.sym }}</span></div>
+          <strong>{{ C.sym }}{{ d.collections.net | number:'1.0-0' }}</strong><small>{{ C.sym }}{{ d.collections.gross | number:'1.0-0' }} received · {{ C.sym }}{{ d.collections.refunds | number:'1.0-0' }} refunded</small>@if (delta(d.collections.net, d.yesterday?.collections_net); as dl) { <small class="delta" [class.up]="dl.up" [class.down]="!dl.up">{{ dl.text }}</small> }
+          @if (week().length) { <app-sparkline class="spark" [values]="spark('collections')" label="Collections" unit="{{ C.sym }}" /> }</article>
         <article class="metric blue"><div class="metric-top"><span class="metric-label">Service value</span><span class="metric-icon">✦</span></div>
-          <strong>₹{{ d.today.completed_value | number:'1.0-0' }}</strong><small>From {{ d.today.completed }} completed visits</small>@if (delta(d.today.completed_value, d.yesterday?.completed_value); as dl) { <small class="delta" [class.up]="dl.up" [class.down]="!dl.up">{{ dl.text }}</small> }
-          @if (week().length) { <app-sparkline class="spark" [values]="spark('service_value')" label="Service value" unit="₹" /> }</article>
+          <strong>{{ C.sym }}{{ d.today.completed_value | number:'1.0-0' }}</strong><small>From {{ d.today.completed }} completed visits</small>@if (delta(d.today.completed_value, d.yesterday?.completed_value); as dl) { <small class="delta" [class.up]="dl.up" [class.down]="!dl.up">{{ dl.text }}</small> }
+          @if (week().length) { <app-sparkline class="spark" [values]="spark('service_value')" label="Service value" unit="{{ C.sym }}" /> }</article>
         }
         <article class="metric violet"><div class="metric-top"><span class="metric-label">Customers</span><span class="metric-icon">♙</span></div>
           <strong>{{ d.total_customers }}</strong><small>{{ d.customers_today }} new customers today</small>@if (delta(d.customers_today, d.yesterday?.new_customers); as dl) { <small class="delta" [class.up]="dl.up" [class.down]="!dl.up">{{ dl.text }}</small> }
@@ -250,11 +251,11 @@ interface OperationsAlerts {
             @for (c of comparisons(); track c.key) {
               <article class="cmp-item">
                 <span class="cmp-label">{{ c.label }}</span>
-                <strong>{{ c.money ? '₹' : '' }}{{ c.cmp.current | number:'1.0-0' }}</strong>
-                <small>Previous 7 days: {{ c.money ? '₹' : '' }}{{ c.cmp.previous | number:'1.0-0' }}</small>
+                <strong>{{ c.money ? C.sym + '' : '' }}{{ c.cmp.current | number:'1.0-0' }}</strong>
+                <small>Previous 7 days: {{ c.money ? C.sym + '' : '' }}{{ c.cmp.previous | number:'1.0-0' }}</small>
                 <span class="cmp-delta" [class.up]="c.cmp.direction === 'up'" [class.down]="c.cmp.direction === 'down'">
                   <span aria-hidden="true">{{ c.cmp.direction === 'up' ? '▲' : c.cmp.direction === 'down' ? '▼' : '–' }}
-                    {{ c.cmp.change > 0 ? '+' : c.cmp.change < 0 ? '−' : '' }}{{ c.money ? '₹' : '' }}{{ abs(c.cmp.change) | number:'1.0-0' }}
+                    {{ c.cmp.change > 0 ? '+' : c.cmp.change < 0 ? '−' : '' }}{{ c.money ? C.sym + '' : '' }}{{ abs(c.cmp.change) | number:'1.0-0' }}
                     ({{ c.cmp.pct === null ? 'n/a' : (c.cmp.pct > 0 ? '+' : c.cmp.pct < 0 ? '−' : '') + (abs(c.cmp.pct) | number:'1.0-1') + '%' }})</span>
                   <span class="sr">{{ deltaLabel(c) }}</span>
                 </span>
@@ -272,10 +273,10 @@ interface OperationsAlerts {
           </div>
           <div class="ops-grid">
             <a class="ops-item" routerLink="/products" [queryParams]="{ stock: 'low' }" [class.alert]="alerts.low_stock > 0"><span>Low-stock products</span><strong>{{ alerts.low_stock }}</strong><small>At or below reorder level</small></a>
-            <a class="ops-item" routerLink="/dues" [class.alert]="alerts.appointment_dues.count > 0"><span>Appointment dues</span><strong>{{ alerts.appointment_dues.count }}</strong><small>₹{{ alerts.appointment_dues.amount | number:'1.0-0' }} outstanding</small></a>
-            <a class="ops-item" routerLink="/dues" [class.alert]="alerts.membership_dues.count > 0"><span>Membership dues</span><strong>{{ alerts.membership_dues.count }}</strong><small>₹{{ alerts.membership_dues.amount | number:'1.0-0' }} pending</small></a>
+            <a class="ops-item" routerLink="/dues" [class.alert]="alerts.appointment_dues.count > 0"><span>Appointment dues</span><strong>{{ alerts.appointment_dues.count }}</strong><small>{{ C.sym }}{{ alerts.appointment_dues.amount | number:'1.0-0' }} outstanding</small></a>
+            <a class="ops-item" routerLink="/dues" [class.alert]="alerts.membership_dues.count > 0"><span>Membership dues</span><strong>{{ alerts.membership_dues.count }}</strong><small>{{ C.sym }}{{ alerts.membership_dues.amount | number:'1.0-0' }} pending</small></a>
             <a class="ops-item" routerLink="/members" [queryParams]="{ show: 'expiring' }" [class.alert]="alerts.expiring_memberships > 0"><span>Memberships expiring</span><strong>{{ alerts.expiring_memberships }}</strong><small>Within 7 days · with balance</small></a>
-            <a class="ops-item" routerLink="/pos" [class.alert]="alerts.invoice_mismatches.count > 0"><span>POS mismatches</span><strong>{{ alerts.invoice_mismatches.count }}</strong><small>₹{{ alerts.invoice_mismatches.difference | number:'1.0-2' }} gross difference</small></a>
+            <a class="ops-item" routerLink="/pos" [class.alert]="alerts.invoice_mismatches.count > 0"><span>POS mismatches</span><strong>{{ alerts.invoice_mismatches.count }}</strong><small>{{ C.sym }}{{ alerts.invoice_mismatches.difference | number:'1.0-2' }} gross difference</small></a>
             <a class="ops-item" routerLink="/payments" [class.alert]="alerts.refund_exceptions > 0"><span>Refund exceptions</span><strong>{{ alerts.refund_exceptions }}</strong><small>Refunds exceed original payment</small></a>
             <a class="ops-item" routerLink="/support" [queryParams]="{ status: 'open' }" [class.alert]="alerts.open_support_tickets > 0"><span>Open support tickets</span><strong>{{ alerts.open_support_tickets }}</strong><small>Awaiting resolution</small></a>
           </div>
@@ -292,7 +293,7 @@ interface OperationsAlerts {
               <button type="button" [class.active]="period() === 6" (click)="period.set(6)">6 months</button>
             </div>
           </div>
-          <div class="chart-summary"><strong>₹{{ periodRevenue() | number:'1.0-0' }}</strong><span>total service value · selected period</span></div>
+          <div class="chart-summary"><strong>{{ C.sym }}{{ periodRevenue() | number:'1.0-0' }}</strong><span>total service value · selected period</span></div>
           @if (visibleMonths().length) {
             <div class="chart" role="img" [style.grid-template-columns]="'repeat(' + visibleMonths().length + ',minmax(0,1fr))'" [attr.aria-label]="'Monthly completed service value: ' + chartDescription()">
               @for (m of visibleMonths(); track m.month) {
@@ -311,7 +312,7 @@ interface OperationsAlerts {
                 <thead><tr><th>Month</th><th class="num">Visits</th><th class="num">New customers</th><th class="num">Service value</th></tr></thead>
                 <tbody>
                   @for (m of visibleMonths(); track m.month) {
-                    <tr><td>{{ monthName(m.month) }}</td><td class="num">{{ m.completed }}</td><td class="num">{{ m.new_customers }}</td><td class="num">₹{{ m.revenue | number:'1.0-0' }}</td></tr>
+                    <tr><td>{{ monthName(m.month) }}</td><td class="num">{{ m.completed }}</td><td class="num">{{ m.new_customers }}</td><td class="num">{{ C.sym }}{{ m.revenue | number:'1.0-0' }}</td></tr>
                   }
                 </tbody>
               </table>
@@ -352,16 +353,16 @@ interface OperationsAlerts {
         <div class="panel-head"><div><h2>Team performance</h2><p>Completed appointment revenue by therapist · Today</p></div><a class="panel-link" routerLink="/reports">Full performance report →</a></div>
         @if (d.team_performance?.length) {
           <div class="team-kpis">
-            <div class="team-kpi"><span>Team appointment revenue</span><strong>₹{{ teamRevenue(d.team_performance) | number:'1.0-0' }}</strong></div>
+            <div class="team-kpi"><span>Team appointment revenue</span><strong>{{ C.sym }}{{ teamRevenue(d.team_performance) | number:'1.0-0' }}</strong></div>
             <div class="team-kpi"><span>Completed appointments</span><strong>{{ teamCompleted(d.team_performance) }}</strong></div>
-            <div class="team-kpi"><span>Top revenue contributor</span><strong>{{ topTeamMember(d.team_performance)?.therapist || '—' }}</strong><small class="team-sub">₹{{ topTeamMember(d.team_performance)?.revenue || 0 | number:'1.0-0' }} completed service value</small></div>
+            <div class="team-kpi"><span>Top revenue contributor</span><strong>{{ topTeamMember(d.team_performance)?.therapist || '—' }}</strong><small class="team-sub">{{ C.sym }}{{ topTeamMember(d.team_performance)?.revenue || 0 | number:'1.0-0' }} completed service value</small></div>
           </div>
           <div class="wrap">
             <table class="team-table">
               <thead><tr><th>Team member</th><th>Booked</th><th>Completed</th><th>Cancelled</th><th>No-show</th><th>Avg. per completed</th><th>Revenue</th></tr></thead>
               <tbody>
                 @for (member of d.team_performance; track member.therapist_id) {
-                  <tr><td><span class="team-person">{{ member.therapist }}</span></td><td>{{ member.booked }}</td><td>{{ member.completed }}</td><td>{{ member.cancelled }}</td><td>{{ member.no_show }}</td><td>₹{{ averageAppointmentRevenue(member.revenue,member.completed) | number:'1.0-0' }}</td><td class="team-revenue">₹{{ member.revenue | number:'1.0-0' }}</td></tr>
+                  <tr><td><span class="team-person">{{ member.therapist }}</span></td><td>{{ member.booked }}</td><td>{{ member.completed }}</td><td>{{ member.cancelled }}</td><td>{{ member.no_show }}</td><td>{{ C.sym }}{{ averageAppointmentRevenue(member.revenue,member.completed) | number:'1.0-0' }}</td><td class="team-revenue">{{ C.sym }}{{ member.revenue | number:'1.0-0' }}</td></tr>
                 }
               </tbody>
             </table>
@@ -381,7 +382,7 @@ interface OperationsAlerts {
                 <div class="appt">
                   <span class="appt-time">{{ a.start_at | dt: 't' }}</span>
                   <div class="appt-main"><b>{{ a.customer }}</b><small>{{ a.service }} · {{ a.therapist }} · {{ a.duration_min }} min</small></div>
-                  <span class="payment-pill" [class.due]="(a.balance_due ?? 0) > 0">{{ (a.balance_due ?? 0) > 0 ? ('Due ₹' + (a.balance_due | number:'1.0-0')) : 'Settled' }}</span>
+                  <span class="payment-pill" [class.due]="(a.balance_due ?? 0) > 0">{{ (a.balance_due ?? 0) > 0 ? ('Due ' + C.sym + (a.balance_due | number:'1.0-0')) : 'Settled' }}</span>
                 </div>
               }
             </div>
@@ -395,7 +396,7 @@ interface OperationsAlerts {
             <a class="quick-link" routerLink="/appointments"><span class="quick-icon">＋</span>Book visit</a>
             <a class="quick-link" routerLink="/onboarding"><span class="quick-icon">♙</span>New customer</a>
             <a class="quick-link" routerLink="/customers"><span class="quick-icon">⌕</span>Find customer</a>
-            <a class="quick-link" routerLink="/payments"><span class="quick-icon">₹</span>Collect payment</a>
+            <a class="quick-link" routerLink="/payments"><span class="quick-icon">{{ C.sym }}</span>Collect payment</a>
             @if (auth.isAdmin()) {
               <a class="quick-link" routerLink="/reports"><span class="quick-icon">▥</span>Business reports</a>
               <a class="quick-link" routerLink="/staff"><span class="quick-icon">♧</span>Team & shifts</a>
@@ -414,6 +415,7 @@ interface OperationsAlerts {
   `,
 })
 export class Dashboard implements OnInit {
+  protected readonly C = CUR;
   private api = inject(Api);
   auth = inject(Auth);
   data = signal<DashboardData | null>(null);
@@ -454,7 +456,7 @@ export class Dashboard implements OnInit {
   spark(key: TrendMetric) { return series(this.week(), key); }
   abs(n: number) { return Math.abs(n); }
   deltaLabel(c: { label: string; money: boolean; cmp: Comparison }) {
-    const u = c.money ? '₹' : '';
+    const u = c.money ? CUR.sym + '' : '';
     const dir = c.cmp.direction === 'up' ? 'up' : c.cmp.direction === 'down' ? 'down' : 'unchanged';
     const pct = c.cmp.pct === null ? 'percentage not available' : Math.abs(c.cmp.pct).toFixed(1) + ' percent';
     return `${c.label}: ${dir} ${u}${Math.abs(Math.round(c.cmp.change))}, ${pct}, versus the previous 7 days`;
@@ -483,9 +485,9 @@ export class Dashboard implements OnInit {
   }
   compactCurrency(value: number) {
     const amount = Number(value || 0);
-    if (amount >= 100000) return '₹' + (amount / 100000).toFixed(1) + 'L';
-    if (amount >= 1000) return '₹' + (amount / 1000).toFixed(1) + 'k';
-    return '₹' + amount.toFixed(0);
+    if (amount >= 100000) return CUR.sym + (amount / 100000).toFixed(1) + 'L';
+    if (amount >= 1000) return CUR.sym + (amount / 1000).toFixed(1) + 'k';
+    return CUR.sym + amount.toFixed(0);
   }
   teamRevenue(rows: NonNullable<DashboardData['team_performance']>) {
     return rows.reduce((sum, row) => sum + Number(row.revenue || 0), 0);
@@ -509,7 +511,7 @@ export class Dashboard implements OnInit {
     return total > 0 ? Math.max(0, Math.min(100, Number(value || 0) / total * 100)) : 0;
   }
   chartDescription() {
-    return this.visibleMonths().map(m => this.monthName(m.month) + ': ₹' + Number(m.revenue || 0).toFixed(0)).join(', ');
+    return this.visibleMonths().map(m => this.monthName(m.month) + ': ' + CUR.sym + Number(m.revenue || 0).toFixed(0)).join(', ');
   }
 
   async load() {

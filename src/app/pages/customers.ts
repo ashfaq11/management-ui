@@ -16,6 +16,7 @@ import { Confirm } from '../shared/confirm';
 import { Done } from '../shared/done-dialog';
 import { Toast } from '../shared/toast';
 import { exportTable } from '../shared/export';
+import { CUR } from '../shared/money';
 type PastRow = { used_on: string; amount: number | null; note: string; time: string; therapist_id: number | null; service_id: number | null };
 type PastVisitDraft = { on_date: string; time: string; therapist_id: number | null; service_id: number | null; duration_min: number | null; price: number | null; notes: string };
 type Hist = { id: number; created_at: string; plan: string; service: string; amount: number; unit: string; covered: number | null; reversed_at: string | null; done_by: string | null };
@@ -25,6 +26,7 @@ type Hist = { id: number; created_at: string; plan: string; service: string; amo
   templateUrl: './customers.html',
 })
 export class Customers implements OnInit {
+  protected readonly C = CUR;
   private confirm = inject(Confirm);
   private toast = inject(Toast);
   private done = inject(Done);
@@ -46,8 +48,8 @@ export class Customers implements OnInit {
   packages = signal<PlanPackage[]>([]);
   assign = { package_id: null as number | null, paid: 'cash' };
   pkgLabel(k: PlanPackage) {
-    const gives = k.plan_type === 'hours' ? `${+k.amount} hrs` : `₹${(+k.amount).toLocaleString('en-IN')} wallet`;
-    return `${k.name} · ${gives} · ₹${(+k.price).toLocaleString('en-IN')}${k.validity_days ? ' · ' + k.validity_days + ' days' : ''}`;
+    const gives = k.plan_type === 'hours' ? `${+k.amount} hrs` : `${CUR.sym}${(+k.amount).toLocaleString('en-IN')} wallet`;
+    return `${k.name} · ${gives} · ${CUR.sym}${(+k.price).toLocaleString('en-IN')}${k.validity_days ? ' · ' + k.validity_days + ' days' : ''}`;
   }
   /** The "done" popup for a membership sale or top-up: what was bought, how it was paid, and the receipt to print or share. */
   private planDone(cid: number, planId: number, kind: 'plan' | 'topup', title: string, amount: number | null,
@@ -73,7 +75,7 @@ export class Customers implements OnInit {
       await this.open(cid);
       if (pkg) this.planDone(cid, result.id, 'plan', 'Membership assigned', +pkg.price, [
         { k: 'Plan', v: pkg.name },
-        { k: 'Includes', v: pkg.plan_type === 'hours' ? `${+pkg.amount} hours` : `₹${(+pkg.amount).toLocaleString('en-IN')} wallet` },
+        { k: 'Includes', v: pkg.plan_type === 'hours' ? `${+pkg.amount} hours` : `${CUR.sym}${(+pkg.amount).toLocaleString('en-IN')} wallet` },
         ...(pkg.validity_days ? [{ k: 'Valid for', v: `${pkg.validity_days} days` }] : []),
         { k: 'Payment', v: paidNow ? 'Paid · ' + via.replace('_', ' ') : 'Pending' },
       ], undefined, paidNow);
@@ -222,7 +224,7 @@ export class Customers implements OnInit {
       this.planErr.set(false); this.planEdit = null; await this.open(cid);
       if (e.mode === 'topup' && topupReceiptId) {
         const plan = (this.sel()?.plans ?? []).find((x) => x.id === e.id);
-        const added = e.plan_type === 'hours' ? `${+(e.amount ?? 0)} hours` : `₹${(+(e.amount ?? 0)).toLocaleString('en-IN')}`;
+        const added = e.plan_type === 'hours' ? `${+(e.amount ?? 0)} hours` : `${CUR.sym}${(+(e.amount ?? 0)).toLocaleString('en-IN')}`;
         const price = e.price_paid === null || String(e.price_paid) === '' ? (e.plan_type === 'rupees' ? Number(e.amount) : null) : Number(e.price_paid);
         this.planDone(cid, e.id, 'topup', 'Top-up added', price,
           [{ k: 'Plan', v: plan?.name ?? e.name }, { k: 'Added', v: added }, ...(plan ? [{ k: 'New balance', v: `${+plan.balance} ${e.plan_type === 'hours' ? 'hours' : 'rupees'}` }] : []),
@@ -379,8 +381,8 @@ export class Customers implements OnInit {
     if (!p.name.trim() || !(Number(p.amount) > 0)) {
       this.planErr.set(true); this.planMsg.set('Enter a plan name and an amount greater than zero.'); return;
     }
-    const unit = p.plan_type === 'hours' ? `${Number(p.amount)} hours` : `₹${Number(p.amount)}`;
-    const paid = p.price_paid === null || String(p.price_paid) === '' ? '' : ` · price ₹${Number(p.price_paid)}`;
+    const unit = p.plan_type === 'hours' ? `${Number(p.amount)} hours` : `${CUR.sym}${Number(p.amount)}`;
+    const paid = p.price_paid === null || String(p.price_paid) === '' ? '' : ` · price ${CUR.sym}${Number(p.price_paid)}`;
     if (!(await this.confirm.ask(`Add membership "${p.name.trim()}"?`, `${unit}${paid}`, 'Add membership', false))) return;
     try {
       await this.api.post('/customers/' + id + '/plans', {

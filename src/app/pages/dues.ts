@@ -5,6 +5,7 @@ import { Auth } from '../core/auth';
 import { Wa } from '../shared/wa';
 import { DtPipe } from '../shared/dt.pipe';
 
+import { CUR } from '../shared/money';
 export interface DueItem { type: 'appointment' | 'membership' | 'topup'; ref: string | number; label: string; amount: number; on: string }
 export interface DueCustomer {
   customer_id: number; customer: string; phone: string | null;
@@ -14,7 +15,7 @@ export interface DueCustomer {
 export interface DuesResponse { customers: DueCustomer[]; totals: { customers: number; total_due: number; appointment_due: number; membership_due: number } }
 export type DuesFilter = 'all' | 'appointments' | 'memberships' | 'overdue';
 
-export const inr = (n: number | null | undefined) => '₹' + Math.round(Number(n ?? 0)).toLocaleString('en-IN');
+export const inr = (n: number | null | undefined) => CUR.sym + Math.round(Number(n ?? 0)).toLocaleString('en-IN');
 
 export function filterDues(rows: DueCustomer[], f: DuesFilter): DueCustomer[] {
   return rows.filter((r) => f === 'all' || (f === 'appointments' ? r.appointment_due > 0 : f === 'memberships' ? r.membership_due > 0 : r.days_overdue >= 30));

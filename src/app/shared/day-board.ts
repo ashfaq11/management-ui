@@ -2,6 +2,7 @@ import { DecimalPipe } from '@angular/common';
 import { DtPipe } from './dt.pipe';
 import { Component, computed, input, output } from '@angular/core';
 
+import { CUR } from './money';
 interface Appt { id: number; start_at: string; duration_min: number; customer: string; service: string; therapist: string; therapist_id: number; status: string; balance_due?: number; }
 
 /** One day as a grid: a column per therapist, 9:00–21:00, each booking drawn at its time and length. */
@@ -35,7 +36,7 @@ interface Appt { id: number; start_at: string; duration_min: number; customer: s
             [attr.aria-label]="'Edit appointment for ' + a.customer + ', ' + a.service + ', ' + (a.start_at | dt: 't') + (hasConflict(a) ? ', scheduling conflict' : '')">
             <b>{{ a.start_at | dt: 't' }} · {{ a.customer }}</b>
             <span class="meta">{{ a.service }} · {{ a.duration_min }} min</span>
-            @if ((a.balance_due ?? 0) > 0) { <span class="meta">₹{{ a.balance_due | number:'1.0-0' }} due</span> }
+            @if ((a.balance_due ?? 0) > 0) { <span class="meta">{{ C.sym }}{{ a.balance_due | number:'1.0-0' }} due</span> }
             @if (hasConflict(a)) { <span class="conflict-flag">Time conflict</span> }
           </button>
         }
@@ -44,6 +45,7 @@ interface Appt { id: number; start_at: string; duration_min: number; customer: s
   </div>`,
 })
 export class DayBoard {
+  protected readonly C = CUR;
   appointments = input<Appt[]>([]);
   allAppointments = input<Appt[]>([]);
   therapists = input<{ id: number; name: string; is_active?: boolean }[]>([]);

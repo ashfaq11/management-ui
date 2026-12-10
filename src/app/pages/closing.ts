@@ -2,6 +2,7 @@ import { Component, Input, OnChanges, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, errorText } from '../core/api';
 
+import { CUR } from '../shared/money';
 interface Closing {
   title: string; period: string; rows: (string | number)[][]; counts: { done: number; open: number; cancelled: number; no_show: number; total: number };
   by_method: { method: string; services: number; plans: number }[]; revenue: number; collected: number | null; expenses: number;
@@ -50,7 +51,7 @@ export class ClosingSummary implements OnChanges {
   private q() { return this.mode === 'daily' ? { day: this.day } : { month: this.month }; }
   label(m: string) { return M[m] ?? m; }
   received(d: Closing) { return d.by_method.reduce((a, m) => a + m.services + m.plans, 0); }
-  inr(v: number | null | undefined) { const n = Number(v ?? 0); return (n < 0 ? '−' : '') + '₹' + Math.abs(n).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
+  inr(v: number | null | undefined) { const n = Number(v ?? 0); return (n < 0 ? '−' : '') + CUR.sym + Math.abs(n).toLocaleString(CUR.locale, { maximumFractionDigits: 2 }); }
   fmt(k: unknown, v: unknown) {
     const key = String(k);
     if (typeof v !== 'number') return v;

@@ -12,6 +12,7 @@ interface Bonus { id: number; therapist_id: number; therapist: string; on_date: 
 /** Extra incentives (bonus, extra hours, ...) for a therapist on a date; they are added to that month's payslip. */
 import { Confirm } from '../shared/confirm';
 import { PaginationComponent } from '../shared/pagination';
+import { CUR } from '../shared/money';
 @Component({
   selector: 'app-bonuses', imports: [DtPipe, SearchSelect, FormsModule, DecimalPipe, PaginationComponent],
   template: `
@@ -63,17 +64,17 @@ export class Bonuses implements OnInit {
     if (!tid) { this.say('Pick a therapist', true); return; }
     if (!this.f.amount || this.f.amount <= 0) { this.say('Enter an amount', true); return; }
     const who = this.therapists().find((t) => t.id === tid)?.name ?? 'therapist';
-    if (!(await this.confirm.ask('Add this extra incentive?', `₹${this.f.amount} for ${who} on ${fmtDt(this.f.on_date, 'd')}`, 'Add', false))) return;
+    if (!(await this.confirm.ask('Add this extra incentive?', `${CUR.sym}${this.f.amount} for ${who} on ${fmtDt(this.f.on_date, 'd')}`, 'Add', false))) return;
     try {
       await this.api.post('/bonuses', { therapist_id: tid, on_date: this.f.on_date, amount: this.f.amount, note: this.f.note || null });
-      this.say(`Added ₹${this.f.amount} incentive for ${who}`); this.month = this.f.on_date.slice(0, 7); this.f = { ...this.f, amount: null, note: '' };
+      this.say(`Added ${CUR.sym}${this.f.amount} incentive for ${who}`); this.month = this.f.on_date.slice(0, 7); this.f = { ...this.f, amount: null, note: '' };
       await this.load();
     } catch (e) { this.say(errorText(e), true); }
   }
 
   async remove(b: Bonus) {
-    if (!(await this.confirm.ask('Delete this extra incentive?', `₹${b.amount} for ${b.therapist} on ${fmtDt(b.on_date, 'd')}`, 'Delete', true))) return;
-    try { await this.api.delete(`/bonuses/${b.id}`); this.say(`Deleted ₹${b.amount} incentive for ${b.therapist}`); await this.load(); } catch (e) { this.say(errorText(e), true); }
+    if (!(await this.confirm.ask('Delete this extra incentive?', `${CUR.sym}${b.amount} for ${b.therapist} on ${fmtDt(b.on_date, 'd')}`, 'Delete', true))) return;
+    try { await this.api.delete(`/bonuses/${b.id}`); this.say(`Deleted ${CUR.sym}${b.amount} incentive for ${b.therapist}`); await this.load(); } catch (e) { this.say(errorText(e), true); }
   }
 
   private say(t: string, err = false) { this.msg.set(t); this.isErr.set(err); }

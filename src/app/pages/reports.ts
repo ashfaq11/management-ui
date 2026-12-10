@@ -1,5 +1,5 @@
 import { DtPipe, fmtDt } from '../shared/dt.pipe';
-import { inr, inr2 } from '../shared/money';
+import { inr, inr2, CUR } from '../shared/money';
 import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -203,7 +203,7 @@ interface ShiftReport {
       <div class="wrap"><table><tr><th>Date</th><th>Customer</th><th>Plan</th><th>Kind</th><th class="num">Amount</th><th class="num">Paid</th></tr>
       @for (x of s.plan_lines.slice((planLinesPage() - 1) * pageSize(), planLinesPage() * pageSize()); track $index) {
         <tr><td>{{ when(x.at) }}</td><td>{{ x.customer }}</td><td>{{ x.plan }}</td><td>{{ x.kind === 'topup' ? 'Top-up' : 'New' }}</td>
-          <td class="num">{{ x.amount | number: '1.0-2' }} {{ x.plan_type === 'hours' ? 'hrs' : '₹' }}</td><td class="num">{{ x.price_paid | number: '1.2-2' }}</td></tr>
+          <td class="num">{{ x.amount | number: '1.0-2' }} {{ x.plan_type === 'hours' ? 'hrs' : C.sym + '' }}</td><td class="num">{{ x.price_paid | number: '1.2-2' }}</td></tr>
       }
       <tr><th colspan="5">Total</th><th class="num">{{ s.plan_sales | number: '1.2-2' }}</th></tr></table></div>
       <app-pagination [total]="s.plan_lines.length" [page]="planLinesPage()" [pageSize]="pageSize()" (pageChange)="planLinesPage.set($event)" (sizeChange)="pageSize.set($event); resetPages()" />
@@ -379,6 +379,7 @@ interface ShiftReport {
   `],
 })
 export class Reports implements OnInit {
+  protected readonly C = CUR;
   tab = 'revenue';
   groups: { name: string; tabs: [string, string][] }[] = [
     { name: 'Overview', tabs: [['revenue', 'Summary'], ['daily', 'Daily closing'], ['monthly', 'Monthly closing']] },

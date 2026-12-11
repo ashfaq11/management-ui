@@ -78,9 +78,9 @@
               @if (planEdit!.mode === 'topup') {
                 <div class="row">
                   <div><label>Add {{ p.plan_type === 'hours' ? 'hours' : 'rupees' }} to "{{ p.name }}"</label>
-                    <input type="number" min="0.01" step="0.01" [(ngModel)]="planEdit!.amount"></div>
+                    <input type="number" min="0" step="any" [(ngModel)]="planEdit!.amount"></div>
                   <div><label>Cost (Rs, optional)</label>
-                    <input type="number" min="0" step="0.01" [(ngModel)]="planEdit!.price_paid" [placeholder]="p.plan_type === 'rupees' ? 'same as amount' : ''"></div>
+                    <input type="number" min="0" step="any" [(ngModel)]="planEdit!.price_paid" [placeholder]="p.plan_type === 'rupees' ? 'same as amount' : ''"></div>
                   <div style="flex:0 0 auto"><label>Payment</label><select [(ngModel)]="planEdit!.paid"><option value="cash">Paid · Cash</option><option value="upi">Paid · UPI</option><option value="card">Paid · Card</option><option value="bank_transfer">Paid · Bank transfer</option><option value="other">Paid · Other</option><option value="pending">Pending (pay later)</option></select></div>
                   <div><label>Note (optional)</label><input [(ngModel)]="planEdit!.note" placeholder="e.g. paid by UPI"></div>
                 </div>
@@ -217,7 +217,7 @@
               <div style="flex:1;min-width:150px"><label>Therapist *</label><select [(ngModel)]="v.therapist_id"><option [ngValue]="null">Choose therapist</option>@for (t of thList(); track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }</select></div>
               <div style="flex:1;min-width:150px"><label>Service *</label><select [(ngModel)]="v.service_id"><option [ngValue]="null">Choose service</option>@for (sv of svList(); track sv.id) { <option [ngValue]="sv.id">{{ sv.name }} · {{ sv.duration_min }} min</option> }</select></div>
               <div style="flex:0 0 115px"><label>Duration min</label><input type="number" min="1" max="720" [(ngModel)]="v.duration_min" placeholder="Service default"></div>
-              <div style="flex:0 0 125px"><label>Price {{ C.sym }}</label><input type="number" min="0" step="0.01" [(ngModel)]="v.price" placeholder="Service price"></div>
+              <div style="flex:0 0 125px"><label>Price {{ C.sym }}</label><input type="number" min="0" step="any" [(ngModel)]="v.price" placeholder="Service price"></div>
               <div style="flex:1;min-width:150px"><label>Note</label><input [(ngModel)]="v.notes" maxlength="500" placeholder="Optional"></div>
               <button class="s" type="button" (click)="removePastVisitRow($index)" [disabled]="pastVisitRows.length === 1" aria-label="Remove visit">✕</button>
             </div>

@@ -54,7 +54,7 @@ import { SpaProfile, SpaProfileForm, blankProfile, profileBody, profileMissing }
         <div><label for="set-tl">Tax name</label>
           <input id="set-tl" name="tax_label" [(ngModel)]="st.tax_label" maxlength="20" placeholder="GST, VAT or Tax"></div>
         <div><label for="set-tr">Default tax rate (%)</label>
-          <input id="set-tr" name="default_tax_rate" type="number" min="0" max="28" step="0.01" [(ngModel)]="st.default_tax_rate"></div>
+          <input id="set-tr" name="default_tax_rate" type="number" min="0" max="28" step="any" [(ngModel)]="st.default_tax_rate"></div>
       </div>
       <div style="display:flex;gap:8px;align-items:center;margin-top:10px">
         <button class="p" type="button" (click)="saveSettings()" [disabled]="currencyBusy()">Save settings</button>

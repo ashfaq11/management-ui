@@ -57,7 +57,7 @@
           @if (discType !== 'none' && discValue) { <small>Pay {{ C.sym }}{{ finalPrice() | number: '1.0-2' }} ({{ C.sym }}{{ listPrice() - finalPrice() | number: '1.0-2' }} off)</small> }</div>
         <div><label>{{ C.taxLabel }}</label><div class="disc">
           <label class="chk"><input type="checkbox" [(ngModel)]="taxOn"> Add {{ C.taxLabel }}</label>
-          @if (taxOn) { <input type="number" min="0" max="28" step="0.01" [(ngModel)]="taxRate" placeholder="e.g. 18"><span>%</span> }</div>
+          @if (taxOn) { <input type="number" min="0" max="28" step="any" [(ngModel)]="taxRate" placeholder="e.g. 18"><span>%</span> }</div>
           @if (taxOn) { <small>{{ C.taxLabel }} {{ C.sym }}{{ taxAmount() | number: '1.0-2' }} · Total {{ C.sym }}{{ finalPrice() + taxAmount() | number: '1.0-2' }}</small> } @else { <small>Optional</small> }</div>
         <div><label>Notes</label><input [(ngModel)]="f.notes" placeholder="Optional"></div>
       </div>
@@ -169,7 +169,7 @@
       @if (pending.status === 'booked') {
         <div class="disc" style="margin:8px 0">
           <label class="chk"><input type="checkbox" [(ngModel)]="compTaxOn" (ngModelChange)="onCompTax()"> Add {{ C.taxLabel }} (optional)</label>
-          @if (compTaxOn) { <input type="number" min="0" max="28" step="0.01" style="max-width:90px" [(ngModel)]="compTaxRate" (ngModelChange)="onCompTax()" placeholder="e.g. 18"><span>%</span>
+          @if (compTaxOn) { <input type="number" min="0" max="28" step="any" style="max-width:90px" [(ngModel)]="compTaxRate" (ngModelChange)="onCompTax()" placeholder="e.g. 18"><span>%</span>
             <small>{{ C.taxLabel }} {{ C.sym }}{{ compTaxAmount() | number: '1.2-2' }} · Total {{ C.sym }}{{ +pending.price + compTaxAmount() | number: '1.2-2' }}</small> }
         </div>
       }
@@ -179,7 +179,7 @@
             <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" style="width:auto" [(ngModel)]="collectOnCompletion"> Collect payment now (without membership)</label>
             @if (collectOnCompletion) {
               <div class="collection" style="margin-top:10px">
-                <div><label>Amount received ({{ C.sym }})</label><input type="number" min="0.01" step="0.01" [max]="balanceDue(pending)" [(ngModel)]="completionPaymentAmount"></div>
+                <div><label>Amount received ({{ C.sym }})</label><input type="number" min="0" step="any" [max]="balanceDue(pending)" [(ngModel)]="completionPaymentAmount"></div>
                 <div><label>Payment method *</label><select [(ngModel)]="completionPaymentMethod">
                   <option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option>
                   <option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select></div>
@@ -263,9 +263,9 @@
         @if (canChangePayTax()) {
         <div><label>{{ C.taxLabel }} (optional)</label><div class="disc">
           <label class="chk"><input type="checkbox" [(ngModel)]="payTaxOn" (ngModelChange)="onPayTax()"> Add {{ C.taxLabel }}</label>
-          @if (payTaxOn) { <input type="number" min="0" max="28" step="0.01" [(ngModel)]="payTaxRate" (ngModelChange)="onPayTax()" placeholder="e.g. 18"><span>%</span> }</div></div>
+          @if (payTaxOn) { <input type="number" min="0" max="28" step="any" [(ngModel)]="payTaxRate" (ngModelChange)="onPayTax()" placeholder="e.g. 18"><span>%</span> }</div></div>
         }
-        <div><label>Amount received (INR)</label><input type="number" min="0.01" step="0.01" [max]="payOutstanding()" [(ngModel)]="paymentAmount"></div>
+        <div><label>Amount received (INR)</label><input type="number" min="0" step="any" [max]="payOutstanding()" [(ngModel)]="paymentAmount"></div>
         <div><label>Payment method</label><select [(ngModel)]="paymentMethod">
           <option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option>
           <option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select></div>

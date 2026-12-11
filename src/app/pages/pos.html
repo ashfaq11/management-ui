@@ -82,7 +82,7 @@
                   <td><b>{{ line.label }}</b><br><small>{{ line.type === 'appointment' ? 'Appointment' : line.type === 'membership' ? 'Membership' : 'Retail' }}</small></td>
                   <td>
                     @if (line.type === 'product') {
-                      <input class="qty" type="number" min="0.001" step="0.001" [ngModel]="line.quantity" (ngModelChange)="setQuantity(line, $event)">
+                      <input class="qty" type="number" min="0" step="any" [ngModel]="line.quantity" (ngModelChange)="setQuantity(line, $event)">
                     } @else { {{ line.quantity }} }
                   </td>
                   <td class="num">{{ C.sym }}{{ line.unitPrice | number:'1.2-2' }}</td>
@@ -97,9 +97,9 @@
         <h3>Discount and tax</h3>
         <div class="pos-fields">
           <div><label for="pos-f5">Discount type</label><select id="pos-f5" [(ngModel)]="discountType" (ngModelChange)="syncSingleTender()"><option value="none">No discount</option><option value="amount">Amount off ({{ C.sym }})</option><option value="percent">Percentage off</option></select></div>
-          @if (discountType !== 'none') { <div><label for="pos-f6">{{ discountType === 'percent' ? 'Discount %' : 'Discount ' + C.sym }}</label><input id="pos-f6" type="number" min="0" [max]="discountType === 'percent' ? 100 : subtotal()" step="0.01" [(ngModel)]="discountValue" (ngModelChange)="syncSingleTender()"></div> }
-          <div><label for="pos-f7">{{ C.taxLabel }} rate (%)</label><input id="pos-f7" type="number" min="0" max="28" step="0.01" [(ngModel)]="taxRate" (ngModelChange)="syncSingleTender()"></div>
-          <div><label for="pos-f8">Tip / gratuity ({{ C.sym }})</label><input id="pos-f8" type="number" min="0" step="0.01" [(ngModel)]="tipAmount" (ngModelChange)="syncSingleTender()"></div>
+          @if (discountType !== 'none') { <div><label for="pos-f6">{{ discountType === 'percent' ? 'Discount %' : 'Discount ' + C.sym }}</label><input id="pos-f6" type="number" min="0" [max]="discountType === 'percent' ? 100 : subtotal()" step="any" [(ngModel)]="discountValue" (ngModelChange)="syncSingleTender()"></div> }
+          <div><label for="pos-f7">{{ C.taxLabel }} rate (%)</label><input id="pos-f7" type="number" min="0" max="28" step="any" [(ngModel)]="taxRate" (ngModelChange)="syncSingleTender()"></div>
+          <div><label for="pos-f8">Tip / gratuity ({{ C.sym }})</label><input id="pos-f8" type="number" min="0" step="any" [(ngModel)]="tipAmount" (ngModelChange)="syncSingleTender()"></div>
           <div style="grid-column:1/-1"><label for="pos-f9">Invoice note (optional)</label><input id="pos-f9" [(ngModel)]="notes" placeholder="Additional checkout note"></div>
         </div>
         @if (discountError()) { <div class="message err">{{ discountError() }}</div> }
@@ -117,7 +117,7 @@
         @for (tender of tenders; track $index; let i = $index) {
           <div class="tender">
             <div><label for="pos-f10">Method {{ i + 1 }}</label><select id="pos-f10" [(ngModel)]="tender.method"><option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option><option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select></div>
-            <div><label for="pos-f11">Amount ({{ C.sym }})</label><input id="pos-f11" type="number" min="0" step="0.01" [(ngModel)]="tender.amount"></div>
+            <div><label for="pos-f11">Amount ({{ C.sym }})</label><input id="pos-f11" type="number" min="0" step="any" [(ngModel)]="tender.amount"></div>
             <div><label for="pos-f12">Reference</label><input id="pos-f12" [(ngModel)]="tender.reference" placeholder="Optional"></div>
             <button class="s" title="Remove payment row" (click)="removeTender(i)" [disabled]="tenders.length === 1">×</button>
           </div>

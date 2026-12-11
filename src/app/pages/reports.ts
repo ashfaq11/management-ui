@@ -150,7 +150,7 @@ interface ShiftReport {
 
     @if (s.by_method?.length) {
       <div class="breakup">@for (m of s.by_method; track m.method) {
-        <span><em>{{ methodLabel(m.method) }}</em> {{ inr(m.services + m.plans) }}</span> }
+        <span><em>{{ methodLabel(m.method) }}</em> {{ inr(m.services + (m.pos ?? 0) + m.plans) }}</span> }
         <span class="tot"><em>Total</em> {{ inr(sumIn(s.by_method)) }}</span>
         @if (s.paid_by_plan) { <span class="mute"><em>From plans</em> {{ inr(s.paid_by_plan) }}</span> }
       </div>
@@ -166,19 +166,20 @@ interface ShiftReport {
           @if (s.retail_sales) { <div class="step plus"><span>+ Product Revenue</span><b>{{ inr(s.retail_sales) }}</b></div> }
           @if (s.pos_tax) { <div class="step"><span>Tax collected</span><b>{{ inr(s.pos_tax) }}</b></div> }
           @if (s.tips) { <div class="step"><span>Tips / gratuity</span><b>{{ inr(s.tips) }}</b></div> }
-          <div class="step sum"><span>= Money collected</span><b>{{ inr(s.collected) }}</b></div>
+          <div class="step sum"><span>= Billed</span><b>{{ inr(s.billed ?? s.collected) }}</b></div>
+          <div class="step"><span>Money received (after refunds)</span><b>{{ inr(s.collected) }}</b></div>
           @if (s.retail_cost) { <div class="step minus"><span>&minus; Retail product cost</span><b>{{ inr(-(s.retail_cost ?? 0)) }}</b></div> }
           @if (s.profit != null) { <div class="step minus"><span>&minus; Payroll</span><b>{{ inr(-(s.payroll ?? 0)) }}</b></div> }
           <div class="step minus"><span>&minus; Expenses</span><b>{{ inr(-(s.expenses ?? 0)) }}</b></div>
         </div>
         @if (s.profit != null) {
           <div class="net" [class.neg]="s.profit < 0"><span>Net profit</span><b>{{ inr(s.profit) }}</b>
-            <small>{{ s.collected ? (s.profit / s.collected * 100 | number: '1.0-0') + '% of money collected' : '' }}</small></div>
-          @if (s.collected > 0) {
+            <small>{{ (s.billed ?? s.collected) ? (s.profit / (s.billed ?? s.collected) * 100 | number: '1.0-0') + '% of billed' : '' }}</small></div>
+          @if ((s.billed ?? s.collected) > 0) {
             <div class="bar">
-              <i [style.width.%]="pct(s.payroll ?? 0, s.collected)" style="background:var(--violet)"></i>
-              <i [style.width.%]="pct(s.expenses ?? 0, s.collected)" style="background:var(--gold)"></i>
-              <i [style.width.%]="pct(s.profit > 0 ? s.profit : 0, s.collected)" style="background:var(--ok)"></i>
+              <i [style.width.%]="pct(s.payroll ?? 0, s.billed ?? s.collected)" style="background:var(--violet)"></i>
+              <i [style.width.%]="pct(s.expenses ?? 0, s.billed ?? s.collected)" style="background:var(--gold)"></i>
+              <i [style.width.%]="pct(s.profit > 0 ? s.profit : 0, s.billed ?? s.collected)" style="background:var(--ok)"></i>
             </div>
             <div class="legend"><span><em style="background:var(--violet)"></em>Payroll</span>
               <span><em style="background:var(--gold)"></em>Expenses</span><span><em style="background:var(--ok)"></em>Profit</span></div>
@@ -188,12 +189,12 @@ interface ShiftReport {
     }
     @if (s.by_method?.length) {
       <h3>Money by payment source</h3>
-      <div class="wrap"><table><tr><th>Source</th><th class="num">Services</th><th class="num">Plan sales</th><th class="num">Expenses</th><th class="num">Net</th></tr>
+      <div class="wrap"><table><tr><th>Source</th><th class="num">Services</th><th class="num">POS</th><th class="num">Plan sales</th><th class="num">Expenses</th><th class="num">Net</th></tr>
         @for (m of s.by_method; track m.method) {
-          <tr><td><b>{{ methodLabel(m.method) }}</b></td><td class="num">{{ inr(m.services) }}</td><td class="num">{{ inr(m.plans) }}</td>
+          <tr><td><b>{{ methodLabel(m.method) }}</b></td><td class="num">{{ inr(m.services) }}</td><td class="num">{{ inr(m.pos ?? 0) }}</td><td class="num">{{ inr(m.plans) }}</td>
             <td class="num">{{ m.expenses ? inr(-m.expenses) : '—' }}</td><td class="num"><b>{{ inr(m.net) }}</b></td></tr>
         }
-        @if (s.paid_by_plan) { <tr><td>Membership plan (no new money)</td><td class="num">{{ inr(s.paid_by_plan) }}</td><td></td><td></td><td class="num">—</td></tr> }
+        @if (s.paid_by_plan) { <tr><td>Membership plan (no new money)</td><td class="num">{{ inr(s.paid_by_plan) }}</td><td></td><td></td><td></td><td class="num">—</td></tr> }
       </table></div>
     }
     @if (tab === 'visits') {
@@ -538,7 +539,7 @@ export class Reports implements OnInit {
   method: string | null = null;
   filtered() { return this.therapistId != null || this.customerId != null || this.serviceId != null || this.method != null; }
   clear() { this.therapistId = this.customerId = this.serviceId = null; this.method = null; void this.load(); }
-  sumIn(rows: { services: number; plans: number }[]) { return rows.reduce((a, m) => a + m.services + m.plans, 0); }
+  sumIn(rows: { services: number; pos?: number; plans: number }[]) { return rows.reduce((a, m) => a + m.services + (m.pos ?? 0) + m.plans, 0); }
   productQuantity(rows: { quantity: number }[]) { return rows.reduce((a, x) => a + Number(x.quantity || 0), 0); }
   via(v?: string | null) {
     if (!v) return '—'; if (v === 'plan') return 'Plan'; if (v === 'unpaid') return 'Unpaid';

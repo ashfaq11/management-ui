@@ -1,3 +1,4 @@
+import { autoRefresh } from '../shared/auto-refresh';
 import { DtPipe, fmtDt } from '../shared/dt.pipe';
 import { WA_PICKER, Wa, WaPickerId } from '../shared/wa';
 import { CalBook, CalMove, CalendarGrid, CalShift, findConflicts, minutesOf, toIso } from '../shared/calendar-grid';
@@ -128,6 +129,9 @@ export class Appointments implements OnInit {
   completionPlans = signal<CustomerPlan[]>([]);
   f: { customer_id?: number; therapist_id?: number; service_id?: number; start_at: string; price: number | null; duration_min: number | null; notes: string | null } =
     { start_at: '', price: null, duration_min: null, notes: null };
+
+  /** Calendar and list keep up with bookings made on other devices (the booking and edit forms are left alone). */
+  readonly autoRefreshing = autoRefresh(() => this.mode() === 'calendar' || this.mode() === 'list' ? this.load() : undefined);
 
   async ngOnInit() {
     const [c, t, s] = await Promise.all([this.api.get<Customer[]>('/customers'),

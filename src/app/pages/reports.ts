@@ -7,6 +7,7 @@ import { DurationPipe } from '../shared/duration.pipe';
 import { Insights } from './insights';
 import { ClosingSummary } from './closing';
 import { PaginationComponent } from '../shared/pagination';
+import { SearchSelect } from '../shared/search-select';
 import { Api, errorText } from '../core/api';
 import { Customer, IncentiveReport, Service, Summary, Therapist } from '../core/models';
 import { thisMonth, today } from '../core/util';
@@ -45,7 +46,7 @@ interface ShiftReport {
 }
 
 @Component({
-  selector: 'app-reports', imports: [DtPipe, DurationPipe, FormsModule, DecimalPipe, Insights, ClosingSummary, PaginationComponent],
+  selector: 'app-reports', imports: [DtPipe, DurationPipe, FormsModule, DecimalPipe, Insights, ClosingSummary, PaginationComponent, SearchSelect],
   template: `
   <nav class="rtabs">@for (g of groups; track g.name) { <button [class.on]="group().name === g.name" (click)="tab = g.tabs[0][0]">{{ g.name }}</button> }</nav>
   <nav class="rsub">@for (t of group().tabs; track t[0]) { <button [class.on]="tab === t[0]" (click)="tab = t[0]">{{ t[1] }}</button> }</nav>
@@ -85,10 +86,8 @@ interface ShiftReport {
         @for (t of therapists(); track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }
       </select></div>
     <div><label>Customer</label>
-      <select [ngModel]="customerId" (ngModelChange)="customerId = $event; load()">
-        <option [ngValue]="null">All customers</option>
-        @for (c of customers(); track c.id) { <option [ngValue]="c.id">{{ c.name }} - {{ c.phone }}</option> }
-      </select></div>
+      <app-search-select [options]="cOpts()" [remote]="true" placeholder="All customers · type a name or phone" [value]="customerId"
+        (valueChange)="pickCustomer($event)" (queryChange)="searchCustomers($event)" /></div>
     <div><label>Service</label>
       <select [ngModel]="serviceId" (ngModelChange)="serviceId = $event; load()">
         <option [ngValue]="null">All services</option>
@@ -433,6 +432,26 @@ export class Reports implements OnInit {
   yearly = signal<any>(null); priorYearly = signal<any>(null); therapistId: number | null = null;
   therapists = signal<Therapist[]>([]); customers = signal<Customer[]>([]); services = signal<Service[]>([]);
   customerId: number | null = null; serviceId: number | null = null;
+  /** Customers matching what was typed (the server returns at most 200), so any customer can be chosen, not only the first 200. */
+  private customerSearchSeq = 0;
+  private pickedCustomer = signal<Customer | null>(null);
+  cOpts = computed(() => {
+    const all = this.customers(); const p = this.pickedCustomer();
+    const list = p && !all.some((c) => c.id === p.id) ? [p, ...all] : all;
+    return list.map((c) => ({ id: c.id, label: c.name, hint: c.phone }));
+  });
+  async searchCustomers(q: string) {
+    const seq = ++this.customerSearchSeq;
+    try {
+      const found = await this.api.get<Customer[]>('/customers', { q: q.trim() });
+      if (seq === this.customerSearchSeq) this.customers.set(found);
+    } catch { /* keep the last list */ }
+  }
+  pickCustomer(id: number | null | undefined) {
+    this.customerId = id ?? null;
+    this.pickedCustomer.set(this.customers().find((c) => c.id === id) ?? null);
+    void this.load();
+  }
   busy = signal(false); pageSize = signal(10); planLinesPage = signal(1); productsPage = signal(1); plansPage = signal(1); redemptionsPage = signal(1); serviceLinesPage = signal(1); sum = signal<Summary | null>(null); inc = signal<IncentiveReport | null>(null);
   planReport = signal<PlanReport | null>(null); shiftReport = signal<ShiftReport | null>(null);
   shiftErr = signal(''); err = signal('');

@@ -1,3 +1,4 @@
+import { autoRefresh } from './auto-refresh';
 import { DtPipe } from './dt.pipe';
 import { Wa } from './wa';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -135,6 +136,7 @@ export class TodayBookings implements OnInit {
     return this.waT.link(a.phone, 'reminder', { name: a.customer, service: a.service, when: 'today at ' + a.start_at.slice(11, 16),
       therapist: a.therapist, spa: 'us', date: a.start_at.slice(0, 10), time: a.start_at.slice(11, 16) });
   }
+  readonly autoRefreshing = autoRefresh(() => this.sel() ? undefined : this.ngOnInit());
   async ngOnInit() {
     try { this.rows.set(await this.api.get<Appointment[]>('/appointments', { from: this.today, to: this.today })); } catch { /* dashboard still loads */ }
   }

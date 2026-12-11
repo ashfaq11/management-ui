@@ -12,6 +12,11 @@ const has = (q: string, ...parts: (string | number | null | undefined)[]) => {
   return q.split(/\s+/).every((t) => hay.includes(t));
 };
 
+/** The word sent to the server: the longest one, since it narrows the most (the server matches one phrase). */
+export function serverTerm(term: string): string {
+  return term.trim().split(/\s+/).reduce((best, w) => (w.length > best.length ? w : best), '');
+}
+
 /** Pure matching so it can be unit tested. */
 export function matchAppointments(list: Appointment[], term: string, limit = 5): SearchHit[] {
   const q = term.trim().toLowerCase();
@@ -27,6 +32,7 @@ export function matchPayments(list: Payment[], term: string, limit = 5): SearchH
   return list.filter((p) => has(q, p.invoice_number, p.customer, p.phone, p.reference, p.amount, p.method)).slice(0, limit).map((p) => ({
     group: 'Payments' as const, id: 'p' + p.id, title: `${p.invoice_number ?? 'Payment #' + p.id} · ${p.customer ?? ''}`.replace(/ · $/, ''),
     sub: `${CUR.sym}${p.amount} · ${p.method} · ${(p.received_at ?? '').replace('T', ' ').slice(0, 16)}`, url: '/payments',
+    query: p.received_at ? { day: p.received_at.slice(0, 10) } : undefined,
   }));
 }
 
@@ -81,7 +87,7 @@ export class GlobalSearch {
   q = signal(''); active = signal(0); loading = signal(false); failed = signal(false);
   private customers = signal<SearchHit[]>([]); private appts = signal<Appointment[]>([]); private pays = signal<Payment[]>([]);
   private term = signal('');
-  private timer: ReturnType<typeof setTimeout> | undefined; private seq = 0; private opener: HTMLElement | null = null; private loaded = false;
+  private timer: ReturnType<typeof setTimeout> | undefined; private seq = 0; private opener: HTMLElement | null = null;
 
   hits = computed(() => {
     const t = this.term();
@@ -129,13 +135,14 @@ export class GlobalSearch {
     try {
       const [c, a, p] = await Promise.all([
         this.api.get<CustomerPage>('/customers/page', { q: term, page: 1, page_size: 5 }),
-        this.loaded ? Promise.resolve(null) : this.api.get<Appointment[]>('/appointments').catch(() => [] as Appointment[]),
-        this.loaded ? Promise.resolve(null) : this.api.get<Payment[]>('/payments').catch(() => [] as Payment[]),
+        // Ask the server, newest first, so recent bookings and payments on any day are found (not only the oldest
+        // 1,500 bookings or today's payments). It matches one word; the other words are matched here.
+        this.api.get<Appointment[]>('/appointments', { q: serverTerm(term), newest_first: 'true', limit: 50 }).catch(() => [] as Appointment[]),
+        this.api.get<Payment[]>('/payments/search', { q: serverTerm(term), limit: 25 }).catch(() => [] as Payment[]),
       ]);
       if (my !== this.seq) return;
-      if (a) this.appts.set(Array.isArray(a) ? a : []);
-      if (p) this.pays.set(Array.isArray(p) ? p : []);
-      this.loaded = true;
+      this.appts.set(Array.isArray(a) ? a : []);
+      this.pays.set(Array.isArray(p) ? p : []);
       this.customers.set((c?.items ?? []).map((x: Customer) => ({ group: 'Customers' as const, id: 'c' + x.id, title: x.name, sub: x.phone, url: '/customers', query: { q: x.name } })));
       this.term.set(term);
     } catch { if (my === this.seq) { this.failed.set(true); this.term.set(term); this.customers.set([]); } }

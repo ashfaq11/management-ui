@@ -6,6 +6,13 @@ import { setCurrency } from '../shared/money';
 
 const KEY = 'spa.token';
 const PICK = 'spa.pick';
+/**
+ * The sign-in is kept in localStorage so a receipt or customer opened in a new tab stays signed in. The server still
+ * ends idle sessions, and signing out in one tab signs out every tab. The business a superadmin is working in is kept
+ * per tab (sessionStorage) and copied to localStorage, so a new tab opens in the business last picked.
+ */
+const store = (): Storage | null => { try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; } };
+const tab = (): Storage | null => { try { return typeof sessionStorage === 'undefined' ? null : sessionStorage; } catch { return null; } };
 
 @Injectable({ providedIn: 'root' })
 export class Auth {
@@ -22,7 +29,7 @@ export class Auth {
   readonly hasSpa = computed(() => !this.isSuper() || !!this.pick());
 
   private readPick() {
-    try { return JSON.parse(sessionStorage.getItem(PICK) ?? 'null'); } catch { return null; }
+    try { return JSON.parse(tab()?.getItem(PICK) ?? store()?.getItem(PICK) ?? 'null'); } catch { return null; }
   }
   /** Keep the money format in step with the business being worked in. */
   private setMe(m: Me | null) { setCurrency(m?.currency); this.me.set(m); }
@@ -30,11 +37,14 @@ export class Auth {
     this.pick.set(spa);
     if (spa) this.api.get<{ currency: string }>('/spa/currency').then((r) => setCurrency(r.currency)).catch(() => undefined);
     else setCurrency(this.me()?.currency);
-    try { if (spa) sessionStorage.setItem(PICK, JSON.stringify(spa)); else sessionStorage.removeItem(PICK); } catch { /* ignore */ }
+    try {
+      for (const s of [tab(), store()]) { if (spa) s?.setItem(PICK, JSON.stringify(spa)); else s?.removeItem(PICK); }
+    } catch { /* ignore */ }
   }
 
   private read(): string | null {
-    try { return sessionStorage.getItem(KEY); } catch { return null; }
+    // sessionStorage: sign-ins made before tabs shared them
+    try { return store()?.getItem(KEY) ?? tab()?.getItem(KEY) ?? null; } catch { return null; }
   }
 
   async login(username: string, password: string) { await this.useToken((await this.api.post<{ token: string }>('/auth/login', { username, password })).token); }
@@ -45,7 +55,7 @@ export class Auth {
   private async useToken(token: string) {
     const r = { token };
     this.token.set(r.token);
-    try { sessionStorage.setItem(KEY, r.token); } catch { /* storage blocked: stay in memory */ }
+    try { store()?.setItem(KEY, r.token); tab()?.removeItem(KEY); } catch { /* storage blocked: stay in memory */ }
     this.setMe(await this.api.get<Me>('/auth/me'));
   }
 
@@ -64,6 +74,16 @@ export class Auth {
 
   clear() {
     this.token.set(null); this.setMe(null); this.pick.set(null);
-    try { sessionStorage.removeItem(KEY); sessionStorage.removeItem(PICK); } catch { /* ignore */ }
+    try { for (const s of [store(), tab()]) { s?.removeItem(KEY); s?.removeItem(PICK); } } catch { /* ignore */ }
+  }
+
+  /** Another tab signed out (or in as someone else): follow it, so no tab keeps working on a stale sign-in. */
+  constructor() {
+    if (typeof window === 'undefined') return;
+    window.addEventListener('storage', (e) => {
+      if (e.key !== KEY || e.newValue === this.token()) return;
+      if (!e.newValue) { this.token.set(null); this.setMe(null); void this.router.navigateByUrl('/login'); }
+      else { this.token.set(e.newValue); this.setMe(null); void this.restore().then(() => this.router.navigateByUrl('/')); }
+    });
   }
 }

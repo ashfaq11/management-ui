@@ -1,3 +1,4 @@
+import { autoRefresh } from '../shared/auto-refresh';
 import { DecimalPipe } from '@angular/common';
 import { DtPipe } from '../shared/dt.pipe';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -443,6 +444,7 @@ export class Dashboard implements OnInit {
     return rows.map(r => ({ ...r, cmp: compareWindows(daily, r.key) }));
   });
 
+  readonly autoRefreshing = autoRefresh(() => this.load());
   ngOnInit() { return this.load(); }
 
   /** 'vs yesterday' change; null when there is nothing to compare against. */

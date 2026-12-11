@@ -9,7 +9,15 @@ export const CURRENCIES: Record<string, { sym: string; locale: string; name: str
   CAD: { sym: 'C$', locale: 'en-CA', name: 'Canadian dollar (C$)' },
 };
 /** The one place money is formatted: the business's symbol and digit grouping, sign before the symbol. */
-export const CUR = { code: 'INR', sym: '₹', locale: 'en-IN' };
+export const CUR = { code: 'INR', sym: '₹', locale: 'en-IN',
+  timezone: 'Asia/Kolkata', phoneCode: '91', taxLabel: 'Tax', taxRate: 18, dateFormat: 'd MMM yyyy' };
+/** Apply a business's regional settings (from /auth/me or /spa/settings); anything missing keeps the India defaults. */
+export function setSettings(s: { currency?: string | null; timezone?: string | null; phone_code?: string | null; tax_label?: string | null;
+    default_tax_rate?: number | string | null; date_format?: string | null } | null | undefined) {
+  setCurrency(s?.currency);
+  CUR.timezone = s?.timezone || 'Asia/Kolkata'; CUR.phoneCode = s?.phone_code || '91'; CUR.taxLabel = s?.tax_label || 'Tax';
+  CUR.taxRate = s?.default_tax_rate != null ? Number(s.default_tax_rate) : 18; CUR.dateFormat = s?.date_format || 'd MMM yyyy';
+}
 export function setCurrency(code: string | null | undefined) {
   const key = code && CURRENCIES[code] ? code : 'INR';
   CUR.code = key; CUR.sym = CURRENCIES[key].sym; CUR.locale = CURRENCIES[key].locale;

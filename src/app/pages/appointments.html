@@ -55,10 +55,10 @@
           <select [(ngModel)]="discType"><option value="none">None</option><option value="amount">{{ C.sym }} off</option><option value="percent">% off</option></select>
           @if (discType !== 'none') { <input type="number" min="0" [max]="discType === 'percent' ? 100 : null" [(ngModel)]="discValue" [placeholder]="discType === 'percent' ? 'e.g. 10' : 'e.g. 200'"> }</div>
           @if (discType !== 'none' && discValue) { <small>Pay {{ C.sym }}{{ finalPrice() | number: '1.0-2' }} ({{ C.sym }}{{ listPrice() - finalPrice() | number: '1.0-2' }} off)</small> }</div>
-        <div><label>Tax</label><div class="disc">
-          <label class="chk"><input type="checkbox" [(ngModel)]="taxOn"> Add tax</label>
+        <div><label>{{ C.taxLabel }}</label><div class="disc">
+          <label class="chk"><input type="checkbox" [(ngModel)]="taxOn"> Add {{ C.taxLabel }}</label>
           @if (taxOn) { <input type="number" min="0" max="28" step="any" [(ngModel)]="taxRate" placeholder="e.g. 18"><span>%</span> }</div>
-          @if (taxOn) { <small>Tax {{ C.sym }}{{ taxAmount() | number: '1.0-2' }} · Total {{ C.sym }}{{ finalPrice() + taxAmount() | number: '1.0-2' }}</small> } @else { <small>Optional</small> }</div>
+          @if (taxOn) { <small>{{ C.taxLabel }} {{ C.sym }}{{ taxAmount() | number: '1.0-2' }} · Total {{ C.sym }}{{ finalPrice() + taxAmount() | number: '1.0-2' }}</small> } @else { <small>Optional</small> }</div>
         <div><label>Notes</label><input [(ngModel)]="f.notes" placeholder="Optional"></div>
       </div>
     </section>
@@ -168,9 +168,9 @@
       <p>{{ pending.customer }} · {{ pending.service }} · {{ pending.duration_min }} min · {{ C.sym }}{{ pending.price | number: '1.2-2' }}</p>
       @if (pending.status === 'booked') {
         <div class="disc" style="margin:8px 0">
-          <label class="chk"><input type="checkbox" [(ngModel)]="compTaxOn" (ngModelChange)="onCompTax()"> Add tax (optional)</label>
+          <label class="chk"><input type="checkbox" [(ngModel)]="compTaxOn" (ngModelChange)="onCompTax()"> Add {{ C.taxLabel }} (optional)</label>
           @if (compTaxOn) { <input type="number" min="0" max="28" step="any" style="max-width:90px" [(ngModel)]="compTaxRate" (ngModelChange)="onCompTax()" placeholder="e.g. 18"><span>%</span>
-            <small>Tax {{ C.sym }}{{ compTaxAmount() | number: '1.2-2' }} · Total {{ C.sym }}{{ +pending.price + compTaxAmount() | number: '1.2-2' }}</small> }
+            <small>{{ C.taxLabel }} {{ C.sym }}{{ compTaxAmount() | number: '1.2-2' }} · Total {{ C.sym }}{{ +pending.price + compTaxAmount() | number: '1.2-2' }}</small> }
         </div>
       }
       @if (!planOnly()) {
@@ -258,11 +258,11 @@
     <div class="card">
       <div class="row" style="justify-content:space-between;align-items:center"><h2>Collect payment · Appointment #{{ a.id }}</h2>
         <button class="s" (click)="cancelPayment()">Close</button></div>
-      <p>{{ a.customer }} · {{ a.service }} · Outstanding {{ C.sym }}{{ payOutstanding() | number:'1.2-2' }}@if (payTaxAmount()) { <small> (incl. tax {{ C.sym }}{{ payTaxAmount() | number:'1.2-2' }})</small> }</p>
+      <p>{{ a.customer }} · {{ a.service }} · Outstanding {{ C.sym }}{{ payOutstanding() | number:'1.2-2' }}@if (payTaxAmount()) { <small> (incl. {{ C.taxLabel }} {{ C.sym }}{{ payTaxAmount() | number:'1.2-2' }})</small> }</p>
       <div class="collection">
         @if (canChangePayTax()) {
-        <div><label>Tax (optional)</label><div class="disc">
-          <label class="chk"><input type="checkbox" [(ngModel)]="payTaxOn" (ngModelChange)="onPayTax()"> Add tax</label>
+        <div><label>{{ C.taxLabel }} (optional)</label><div class="disc">
+          <label class="chk"><input type="checkbox" [(ngModel)]="payTaxOn" (ngModelChange)="onPayTax()"> Add {{ C.taxLabel }}</label>
           @if (payTaxOn) { <input type="number" min="0" max="28" step="any" [(ngModel)]="payTaxRate" (ngModelChange)="onPayTax()" placeholder="e.g. 18"><span>%</span> }</div></div>
         }
         <div><label>Amount received (INR)</label><input type="number" min="0" step="any" [max]="payOutstanding()" [(ngModel)]="paymentAmount"></div>

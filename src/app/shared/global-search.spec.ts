@@ -1,4 +1,4 @@
-import { matchAppointments, matchPayments } from './global-search';
+import { matchAppointments, matchPayments, serverTerm } from './global-search';
 import type { Appointment, Payment } from '../core/models';
 
 describe('global search matching', () => {
@@ -11,5 +11,9 @@ describe('global search matching', () => {
   });
   it('matches payments by invoice', () => {
     expect(matchPayments(pays, 'inv-77')[0].url).toBe('/payments');
+  });
+  it('sends the longest word to the server', () => {
+    expect(serverTerm('  asha  massage ')).toBe('massage');
+    expect(serverTerm('9845011122')).toBe('9845011122');
   });
 });

@@ -105,7 +105,12 @@ export class Payments implements OnInit {
     return { date:this.day, gross, refunds, net:gross-refunds, methods:[] as PaymentReport['methods'] };
   }
 
-  ngOnInit() { return this.load(); }
+  ngOnInit() {
+    // opened from search: show the day the payment was received
+    const d = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('day');
+    if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) this.day = d;
+    return this.load();
+  }
 
   async settlementPdf() {
     try {

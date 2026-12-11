@@ -10,7 +10,7 @@ import { SpaProfileForm, blankProfile, profileBody, profileMissing } from '../sh
 
 import { Confirm } from '../shared/confirm';
 import { PaginationComponent } from '../shared/pagination';
-import { CUR } from '../shared/money';
+import { CUR, CURRENCIES } from '../shared/money';
 @Component({
   selector: 'app-spas', imports: [SpaProfileForm, FormsModule, DecimalPipe, DtPipe, PaginationComponent],
   styles: [`
@@ -34,7 +34,8 @@ import { CUR } from '../shared/money';
     <div class="kpi"><span>Accounts</span><b>{{ active() }}<small> / {{ spas().length }}</small></b></div>
     <div class="kpi"><span>Customers</span><b>{{ totals().customers | number }}</b></div>
     <div class="kpi"><span>Staff logins</span><b>{{ totals().people | number }}</b></div>
-    <div class="kpi"><span>Revenue this month</span><b>&#8377;{{ totals().revenue | number: '1.0-0' }}</b></div>
+    <div class="kpi"><span>Revenue this month</span><b>@for (r of revenueByCurrency(); track r.code) { <span style="display:block">{{ symOf(r.code) }}{{ r.total | number: '1.0-0' }}</span> } @empty { 0 }</b>
+      @if (revenueByCurrency().length > 1) { <small style="color:var(--mut)">Separate totals per currency (not converted)</small> }</div>
   </div>
 
   @if (showNew()) {
@@ -80,7 +81,7 @@ import { CUR } from '../shared/money';
         <div class="facts">
           <div><b>{{ s.customers }}</b><span>customers</span></div>
           <div><b>{{ s.admins }}/{{ s.staff }}</b><span>admins/staff</span></div>
-          <div><b>&#8377;{{ s.revenue_this_month | number: '1.0-0' }}</b><span>this month</span></div>
+          <div><b>{{ symOf(s.currency) }}{{ s.revenue_this_month | number: '1.0-0' }}</b><span>this month{{ (s.currency || 'INR') !== 'INR' ? ' · ' + s.currency : '' }}</span></div>
         </div>
         <div class="acts">
           <button class="p" (click)="open(s)" [disabled]="!s.is_active">Open</button>
@@ -148,6 +149,13 @@ export class Spas implements OnInit {
     catch (e) { this.say(errorText(e), true); }
   }
   active = computed(() => this.spas().filter((s) => s.is_active).length);
+  /** Each business keeps its own currency, so revenue is totalled per currency and never mixed. */
+  revenueByCurrency = computed(() => {
+    const m = new Map<string, number>();
+    for (const s of this.spas()) m.set(s.currency || 'INR', (m.get(s.currency || 'INR') ?? 0) + Number(s.revenue_this_month || 0));
+    return [...m].map(([code, total]) => ({ code, total })).sort((a, b) => b.total - a.total);
+  });
+  symOf(code: string | null | undefined) { return (CURRENCIES[code || 'INR'] ?? CURRENCIES['INR']).sym; }
   totals = computed(() => this.spas().reduce((a, s) => ({
     customers: a.customers + +s.customers, people: a.people + +s.admins + +s.staff, revenue: a.revenue + +s.revenue_this_month,
   }), { customers: 0, people: 0, revenue: 0 }));

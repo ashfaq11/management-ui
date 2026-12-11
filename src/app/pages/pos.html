@@ -98,7 +98,7 @@
         <div class="pos-fields">
           <div><label for="pos-f5">Discount type</label><select id="pos-f5" [(ngModel)]="discountType" (ngModelChange)="syncSingleTender()"><option value="none">No discount</option><option value="amount">Amount off ({{ C.sym }})</option><option value="percent">Percentage off</option></select></div>
           @if (discountType !== 'none') { <div><label for="pos-f6">{{ discountType === 'percent' ? 'Discount %' : 'Discount ' + C.sym }}</label><input id="pos-f6" type="number" min="0" [max]="discountType === 'percent' ? 100 : subtotal()" step="any" [(ngModel)]="discountValue" (ngModelChange)="syncSingleTender()"></div> }
-          <div><label for="pos-f7">Tax rate (%)</label><input id="pos-f7" type="number" min="0" max="28" step="any" [(ngModel)]="taxRate" (ngModelChange)="syncSingleTender()"></div>
+          <div><label for="pos-f7">{{ C.taxLabel }} rate (%)</label><input id="pos-f7" type="number" min="0" max="28" step="any" [(ngModel)]="taxRate" (ngModelChange)="syncSingleTender()"></div>
           <div><label for="pos-f8">Tip / gratuity ({{ C.sym }})</label><input id="pos-f8" type="number" min="0" step="any" [(ngModel)]="tipAmount" (ngModelChange)="syncSingleTender()"></div>
           <div style="grid-column:1/-1"><label for="pos-f9">Invoice note (optional)</label><input id="pos-f9" [(ngModel)]="notes" placeholder="Additional checkout note"></div>
         </div>
@@ -106,7 +106,7 @@
         <div class="totals">
           <div class="total-row"><span>Subtotal</span><b>{{ C.sym }}{{ subtotal() | number:'1.2-2' }}</b></div>
           <div class="total-row"><span>Discount</span><b>− {{ C.sym }}{{ discountAmount() | number:'1.2-2' }}</b></div>
-          <div class="total-row"><span>Tax · {{ taxRate | number:'1.0-2' }}%</span><b>{{ C.sym }}{{ taxAmount() | number:'1.2-2' }}</b></div>
+          <div class="total-row"><span>{{ C.taxLabel }} · {{ taxRate | number:'1.0-2' }}%</span><b>{{ C.sym }}{{ taxAmount() | number:'1.2-2' }}</b></div>
           <div class="total-row"><span>Tip</span><b>{{ C.sym }}{{ money(tipAmount) | number:'1.2-2' }}</b></div>
           <div class="total-row grand"><span>Total due</span><span>{{ C.sym }}{{ total() | number:'1.2-2' }}</span></div>
         </div>
@@ -184,7 +184,7 @@
           <table class="sum" style="margin-top:8px;border-top:1px solid var(--line)">
             <tr><td>Subtotal</td><td class="r">{{ C.sym }}{{ r.subtotal | number:'1.2-2' }}</td></tr>
             @if (r.discount) { <tr><td>Discount</td><td class="r">− {{ C.sym }}{{ r.discount | number:'1.2-2' }}</td></tr> }
-            @if (r.tax) { <tr><td>Tax ({{ r.taxRate }}%)</td><td class="r">{{ C.sym }}{{ r.tax | number:'1.2-2' }}</td></tr> }
+            @if (r.tax) { <tr><td>{{ C.taxLabel }} ({{ r.taxRate }}%)</td><td class="r">{{ C.sym }}{{ r.tax | number:'1.2-2' }}</td></tr> }
             @if (r.tip) { <tr><td>Tip</td><td class="r">{{ C.sym }}{{ r.tip | number:'1.2-2' }}</td></tr> }
             <tr class="grand-row"><td>Total</td><td class="r">{{ C.sym }}{{ r.total | number:'1.2-2' }}</td></tr>
           </table>

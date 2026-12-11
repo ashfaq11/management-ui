@@ -124,7 +124,7 @@ interface ShiftReport {
   @if ((tab === 'revenue' || tab === 'visits') && sum(); as s) {
     @if (tab === 'revenue') {
     <div class="figs">
-      <div class="fig teal"><i class="ic">&#8377;</i><span>Service revenue</span><b>{{ inr(s.revenue) }}</b>
+      <div class="fig teal"><i class="ic">{{ C.sym }}</i><span>Service revenue</span><b>{{ inr(s.revenue) }}</b>
         <small>completed services</small></div>
       <div class="fig blue"><i class="ic">&#128722;</i><span>Product Revenue</span><b>{{ inr(s.retail_sales ?? 0) }}</b>
         <small>retail products sold · gross margin {{ inr(s.retail_gross_margin ?? 0) }}</small></div>

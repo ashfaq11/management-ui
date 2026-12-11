@@ -2,7 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Api } from './api';
 import { Me } from './models';
-import { setCurrency } from '../shared/money';
+import { setSettings } from '../shared/money';
 
 const KEY = 'spa.token';
 const PICK = 'spa.pick';
@@ -32,11 +32,11 @@ export class Auth {
     try { return JSON.parse(tab()?.getItem(PICK) ?? store()?.getItem(PICK) ?? 'null'); } catch { return null; }
   }
   /** Keep the money format in step with the business being worked in. */
-  private setMe(m: Me | null) { setCurrency(m?.currency); this.me.set(m); }
+  private setMe(m: Me | null) { setSettings(m); this.me.set(m); }
   choose(spa: { id: number; name: string } | null) {
     this.pick.set(spa);
-    if (spa) this.api.get<{ currency: string }>('/spa/currency').then((r) => setCurrency(r.currency)).catch(() => undefined);
-    else setCurrency(this.me()?.currency);
+    if (spa) this.api.get<Parameters<typeof setSettings>[0]>('/spa/settings').then((r) => setSettings(r)).catch(() => undefined);
+    else setSettings(this.me());
     try {
       for (const s of [tab(), store()]) { if (spa) s?.setItem(PICK, JSON.stringify(spa)); else s?.removeItem(PICK); }
     } catch { /* ignore */ }

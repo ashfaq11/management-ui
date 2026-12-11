@@ -1,4 +1,6 @@
-import { inr, inr2, InrPipe, setCurrency, CUR } from './money';
+import { inr, inr2, InrPipe, setCurrency, setSettings, CUR } from './money';
+import { fmtDt } from './dt.pipe';
+import { waNumber } from './wa';
 
 describe('money', () => {
   it('uses the rupee sign with Indian grouping', () => {
@@ -28,5 +30,15 @@ describe('money', () => {
     setCurrency('nonsense');
     expect(CUR.code).toBe('INR');
     expect(inr(123456)).toBe('₹1,23,456');
+  });
+
+  it('applies regional settings and falls back to India defaults', () => {
+    setSettings({ currency: 'AED', phone_code: '971', tax_label: 'VAT', default_tax_rate: 5, date_format: 'dd/MM/yyyy', timezone: 'Asia/Dubai' });
+    expect(inr(10)).toBe('AED 10');
+    expect(waNumber('5012345678')).toBe('9715012345678');
+    expect(fmtDt('2026-11-27T15:41', 'd')).toBe('27/11/2026');
+    expect(CUR.taxLabel).toBe('VAT');
+    setSettings(null);
+    expect([CUR.code, CUR.phoneCode, CUR.taxLabel, CUR.taxRate, CUR.dateFormat]).toEqual(['INR', '91', 'Tax', 18, 'd MMM yyyy']);
   });
 });

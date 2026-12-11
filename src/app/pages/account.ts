@@ -4,7 +4,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, errorText } from '../core/api';
 import { Auth } from '../core/auth';
-import { CUR, CURRENCIES, setCurrency } from '../shared/money';
+import { CUR, CURRENCIES, setSettings } from '../shared/money';
 import { AiStore } from '../core/ai-store';
 
 import { SpaProfile, SpaProfileForm, blankProfile, profileBody, profileMissing } from '../shared/spa-profile-form';
@@ -32,15 +32,32 @@ import { SpaProfile, SpaProfileForm, blankProfile, profileBody, profileMissing }
     </section>
   }
   @if (auth.isAdmin() && auth.hasSpa()) {
-    <section class="card" style="max-width:520px;margin-bottom:16px">
-      <h2>Currency</h2>
-      <p style="margin:0 0 12px;color:var(--mut)">The currency shown on every screen, receipt, report and WhatsApp message. Amounts are not converted.</p>
-      <label for="spa-currency">Currency</label>
-      <select id="spa-currency" name="currency" [(ngModel)]="currency">
-        @for (c of currencyCodes; track c) { <option [value]="c">{{ currencies[c].name }}</option> }
-      </select>
+    <section class="card" style="max-width:620px;margin-bottom:16px">
+      <h2>Business settings</h2>
+      <p style="margin:0 0 12px;color:var(--mut)">Used on every screen, receipt, report and WhatsApp message. Amounts are never converted. Language stays English.</p>
+      <div class="grid2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+        <div><label for="set-cur">Currency</label>
+          <select id="set-cur" name="currency" [(ngModel)]="st.currency">
+            @for (c of currencyCodes; track c) { <option [value]="c">{{ currencies[c].name }}</option> }
+          </select></div>
+        <div><label for="set-tz">Time zone</label>
+          <select id="set-tz" name="timezone" [(ngModel)]="st.timezone">
+            @for (z of zones; track z) { <option [value]="z">{{ z }}</option> }
+          </select></div>
+        <div><label for="set-pc">WhatsApp country code</label>
+          <input id="set-pc" name="phone_code" [(ngModel)]="st.phone_code" inputmode="numeric" maxlength="4" placeholder="91"></div>
+        <div><label for="set-date">Date format</label>
+          <select id="set-date" name="date_format" [(ngModel)]="st.date_format">
+            <option value="d MMM yyyy">27 Nov 2026</option><option value="dd/MM/yyyy">27/11/2026</option>
+            <option value="MM/dd/yyyy">11/27/2026</option><option value="yyyy-MM-dd">2026-11-27</option>
+          </select></div>
+        <div><label for="set-tl">Tax name</label>
+          <input id="set-tl" name="tax_label" [(ngModel)]="st.tax_label" maxlength="20" placeholder="GST, VAT or Tax"></div>
+        <div><label for="set-tr">Default tax rate (%)</label>
+          <input id="set-tr" name="default_tax_rate" type="number" min="0" max="28" step="0.01" [(ngModel)]="st.default_tax_rate"></div>
+      </div>
       <div style="display:flex;gap:8px;align-items:center;margin-top:10px">
-        <button class="p" type="button" (click)="saveCurrency()" [disabled]="currencyBusy() || currency === savedCurrency">Save currency</button>
+        <button class="p" type="button" (click)="saveSettings()" [disabled]="currencyBusy()">Save settings</button>
         @if (currencyMsg()) { <small [style.color]="currencyErr() ? 'var(--danger)' : 'var(--mut)'">{{ currencyMsg() }}</small> }
       </div>
     </section>
@@ -107,20 +124,22 @@ import { SpaProfile, SpaProfileForm, blankProfile, profileBody, profileMissing }
 })
 export class Account implements OnInit {
   readonly currencies = CURRENCIES; readonly currencyCodes = Object.keys(CURRENCIES);
-  currency = CUR.code; savedCurrency = CUR.code;
+  readonly zones = (() => { try { return (Intl as unknown as { supportedValuesOf(k: string): string[] }).supportedValuesOf('timeZone'); } catch { return ['Asia/Kolkata', 'Asia/Dubai', 'Asia/Riyadh', 'Asia/Singapore', 'Europe/London', 'America/New_York', 'Australia/Sydney']; } })();
+  st = { currency: CUR.code, timezone: CUR.timezone, phone_code: CUR.phoneCode, tax_label: CUR.taxLabel, default_tax_rate: CUR.taxRate as number | null, date_format: CUR.dateFormat };
   currencyBusy = signal(false); currencyMsg = signal(''); currencyErr = signal(false);
-  async saveCurrency() {
-    const pick = this.currency;
-    if (!(await this.confirm.ask('Change the currency?', `Every screen, receipt and report will show ${CURRENCIES[pick].name}. Amounts are not converted.`, 'Change currency', false))) {
-      this.currency = this.savedCurrency; return;
-    }
+  async saveSettings() {
+    const rate = Number(this.st.default_tax_rate);
+    if (!/^[0-9]{1,4}$/.test(String(this.st.phone_code ?? '').replace(/^\+/, ''))) { this.currencyErr.set(true); this.currencyMsg.set('Country code must be 1 to 4 digits, e.g. 91.'); return; }
+    if (!(rate >= 0 && rate <= 28)) { this.currencyErr.set(true); this.currencyMsg.set('Default tax rate must be between 0% and 28%.'); return; }
+    if (!(await this.confirm.ask('Save business settings?', `Amounts will show in ${CURRENCIES[this.st.currency].name}. Amounts are not converted.`, 'Save', false))) return;
     this.currencyBusy.set(true); this.currencyErr.set(false); this.currencyMsg.set('');
     try {
-      const r = await this.api.put<{ currency: string }>('/spa/currency', { currency: pick });
-      setCurrency(r.currency); this.savedCurrency = r.currency;
+      const r = await this.api.put<Parameters<typeof setSettings>[0]>('/spa/settings', { ...this.st,
+        phone_code: String(this.st.phone_code).replace(/^\+/, ''), tax_label: (this.st.tax_label || 'Tax').trim(), default_tax_rate: rate });
+      setSettings(r);
       this.currencyMsg.set('Saved. Reloading to apply everywhere…');
       setTimeout(() => location.reload(), 800);
-    } catch (e) { this.currencyErr.set(true); this.currencyMsg.set(errorText(e)); this.currency = this.savedCurrency; }
+    } catch (e) { this.currencyErr.set(true); this.currencyMsg.set(errorText(e)); }
     finally { this.currencyBusy.set(false); }
   }
   private api = inject(Api);
@@ -185,7 +204,8 @@ export class Account implements OnInit {
     void this.loadAiSettings();
     this.api.get<Record<string, string>>('/spa/templates').then((t) => (this.tpl = { ...t })).catch(() => undefined);
     void this.loadProfile().catch(() => undefined);
-    this.api.get<{ currency: string }>('/spa/currency').then((r) => { setCurrency(r.currency); this.currency = this.savedCurrency = r.currency; }).catch(() => undefined);
+    this.api.get<Parameters<typeof setSettings>[0] & { default_tax_rate: number }>('/spa/settings').then((r) => { setSettings(r);
+      this.st = { currency: CUR.code, timezone: CUR.timezone, phone_code: CUR.phoneCode, tax_label: CUR.taxLabel, default_tax_rate: CUR.taxRate, date_format: CUR.dateFormat }; }).catch(() => undefined);
     try {
       const [logo, details] = await Promise.all([
         this.api.get<{ logo_data_url: string | null }>('/spa/logo'),

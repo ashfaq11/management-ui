@@ -44,13 +44,13 @@ import { Auth } from '../core/auth';
     .submit:disabled{opacity:.62;cursor:wait}
     .spinner{width:15px;height:15px;border:2px solid rgba(255,255,255,.4);border-top-color:var(--on-acc);border-radius:50%;animation:spin .7s linear infinite}
     @keyframes spin{to{transform:rotate(360deg)}}
-    .secure-note{display:flex;align-items:center;justify-content:center;gap:7px;margin:18px 0 0;color:var(--mut);font-size:10px}
+    .secure-note{display:flex;align-items:center;justify-content:center;gap:7px;margin:18px 0 0;color:var(--mut);font-size:11px}
     .secure-note span{color:var(--ok);font-size:13px}
     .error-box{display:flex;gap:9px;align-items:flex-start;padding:11px 12px;margin-top:15px;border:1px solid color-mix(in srgb,var(--bad) 35%,transparent);border-radius:11px;background:var(--bad-soft);color:var(--bad);font-size:12px;line-height:1.5}
     .signup{margin:25px 0 0;text-align:center;color:var(--mut);font-size:12px}
     .signup a{font-weight:800;text-decoration:none}
     .signup a:hover{text-decoration:underline}
-    .legal{margin:24px 0 0;padding-top:17px;border-top:1px solid var(--line);text-align:center;color:var(--mut);font-size:10px}
+    .legal{margin:24px 0 0;padding-top:17px;border-top:1px solid var(--line);text-align:center;color:var(--mut);font-size:11px}
     .legal a{color:inherit;text-decoration:none}.legal a:hover{color:var(--acc);text-decoration:underline}
     @media(max-width:850px){.login-page{grid-template-columns:1fr}.story{display:none}.form-side{min-height:100dvh;padding:24px 18px}.login-card{max-width:440px}.mobile-brand{display:flex}}
     @media(max-width:420px){.form-side{padding:16px 12px}.login-card{padding:24px 20px;border-radius:20px}.login-card h2{font-size:26px}}

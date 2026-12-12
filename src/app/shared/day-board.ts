@@ -22,7 +22,7 @@ interface Appt { id: number; start_at: string; duration_min: number; customer: s
     .b.conflict{border:1px solid var(--bad);border-left:4px solid var(--bad);z-index:2}
     .b b{display:block;font-size:12px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
     .b .meta{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-    .conflict-flag{display:inline-block;margin-top:2px;padding:1px 5px;border-radius:5px;background:var(--bad-soft);color:var(--bad);font-size:10px;font-weight:750}`],
+    .conflict-flag{display:inline-block;margin-top:2px;padding:1px 5px;border-radius:5px;background:var(--bad-soft);color:var(--bad);font-size:11px;font-weight:750}`],
   template: `
   <div class="board" [style.grid-template-columns]="'56px repeat(' + cols().length + ', minmax(150px, 1fr))'">
     <div class="hours"><div class="head"></div>@for (h of hours; track h) { <div class="h">{{ h }}:00</div> }</div>

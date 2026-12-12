@@ -47,7 +47,7 @@ export function matchPayments(list: Payment[], term: string, limit = 5): SearchH
     .field input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;padding:6px 0;box-shadow:none}
     .field kbd{font:inherit;font-size:11px;border:1px solid var(--line);border-radius:6px;padding:2px 6px;color:var(--mut)}
     .list{overflow-y:auto;padding:6px 8px 10px;margin:0;list-style:none}
-    .grp{margin:10px 8px 4px;font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+    .grp{margin:10px 8px 4px;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
     .hit{display:block;width:100%;text-align:left;border:0;background:transparent;color:var(--ink);font:inherit;padding:9px 10px;border-radius:9px;cursor:pointer}
     .hit strong{display:block;font-size:14px;font-weight:600}.hit small{display:block;font-size:12px;color:var(--mut);margin-top:2px}
     .hit.act,.hit:hover{background:var(--acc-soft);color:var(--acc)}

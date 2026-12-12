@@ -65,7 +65,7 @@ const PROMPTS = [
     :host { position: relative; z-index: 80; }
     .ai-launch { position:fixed;right:20px;bottom:20px;z-index:80;display:flex;align-items:center;gap:9px;
       border:0;border-radius:999px;padding:12px 17px;background:linear-gradient(135deg,#176f69,#2456a6);
-      color:#fff;font:700 14px system-ui,sans-serif;box-shadow:0 8px 28px #102c3c38;cursor:pointer }
+      color:#fff;font:inherit;font-size:14px;font-weight:700;box-shadow:0 8px 28px #102c3c38;cursor:pointer }
     .ai-launch svg { width:20px;height:20px;fill:currentColor }
     .ai-panel { position:fixed;right:18px;bottom:18px;z-index:90;width:min(390px,calc(100vw - 24px));
       height:min(590px,calc(100dvh - 90px));display:flex;flex-direction:column;gap:10px;padding:0 14px 12px;
@@ -85,7 +85,7 @@ const PROMPTS = [
     .prompt:hover,.more:hover{border-color:var(--acc);color:var(--acc)}.more{color:var(--acc);font-weight:700}
     form { display:flex;gap:7px;align-items:center } input { flex:1;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px }
     .send { width:40px;height:40px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-size:18px;cursor:pointer }
-    .send:disabled,.prompt:disabled{opacity:.45;cursor:not-allowed}.note{margin:0;text-align:center;color:var(--mut);font-size:10px}
+    .send:disabled,.prompt:disabled{opacity:.45;cursor:not-allowed}.note{margin:0;text-align:center;color:var(--mut);font-size:11px}
     @media(max-width:600px){.ai-launch{right:14px;bottom:14px}.ai-panel{left:8px;right:8px;bottom:8px;width:auto;height:min(620px,calc(100dvh - 78px));padding-inline:12px}}
   `],
 })

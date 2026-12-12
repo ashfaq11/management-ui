@@ -36,12 +36,12 @@ type StockMovement = {
     .table-wrap{overflow:auto}
     table{width:100%;border-collapse:collapse;min-width:760px}
     th,td{padding:11px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;font-size:12px}
-    th{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);font-weight:700;white-space:nowrap}
+    th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);font-weight:700;white-space:nowrap}
     td small{display:block;color:var(--mut);font-size:11px;margin-top:3px}
     .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     .product-name{font-weight:700;color:var(--ink)}
     .stock-low{color:var(--bad)!important;font-weight:700}
-    .badge{display:inline-flex;align-items:center;padding:4px 8px;border-radius:99px;font-size:10px;font-weight:700;white-space:nowrap}
+    .badge{display:inline-flex;align-items:center;padding:4px 8px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap}
     .good{background:var(--acc-soft);color:var(--acc)}
     .warn{background:var(--bad-soft);color:var(--bad)}
     .muted{background:var(--bg);color:var(--mut)}

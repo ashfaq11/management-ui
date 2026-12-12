@@ -43,7 +43,7 @@ import { BottomNav } from '../shared/bottom-nav';
     .tour-target{outline:2px solid #7de2d0!important;outline-offset:3px;border-radius:12px}
     .tour-card{position:relative;width:min(760px,100%);margin:0 auto 18px;box-sizing:border-box;padding:18px 20px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 26px rgba(0,0,0,.12)}
     .tour-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-    .tour-kicker{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
+    .tour-kicker{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
     .tour-count{font-size:11px;color:var(--mut);font-weight:700}
     .tour-progress{height:5px;background:var(--bg);border-radius:99px;overflow:hidden;margin:12px 0 16px}
     .tour-progress span{display:block;height:100%;background:var(--acc);transition:width .2s}
@@ -73,7 +73,7 @@ import { BottomNav } from '../shared/bottom-nav';
     .side-footer a:hover,.side-footer button:hover{background:var(--bg)}
     .side-footer button.logout{color:var(--bad)}
     .side-footer button.logout:hover{background:var(--bad-soft)}
-    aside .grp{margin:14px 10px 4px;padding:0 10px;border-radius:12px;font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+    aside .grp{margin:14px 10px 4px;padding:0 10px;border-radius:12px;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
     aside .grp:first-child{margin-top:4px}
     aside a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;color:var(--ink);text-decoration:none;
       font-size:14px;transition:background .15s,color .15s,transform .15s}

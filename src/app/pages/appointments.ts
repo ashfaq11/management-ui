@@ -27,6 +27,9 @@ export const LIST_RANGES: { id: ListRange; label: string }[] = [
   { id: 'last7', label: 'Last 7 days' }, { id: 'last30', label: 'Last 30 days' }, { id: 'month', label: 'This month' }];
 /** The [from, to] dates (inclusive) of a list preset, counted from `base` (YYYY-MM-DD). */
 /** The server refuses a deduction when the membership is short and says to use what is left and collect the rest. */
+/** What a membership pays of a visit's price: all of it when the balance covers the need, else its share (as the server works it out). */
+export const membershipShare = (price: number, balance: number, need: number) =>
+  balance >= need ? price : Math.round((need ? price * balance / need : 0) * 100) / 100;
 export const isShortBalance = (e: unknown) => /use what is left and collect the rest/i.test(errorText(e));
 export const shortBalanceTitle = (e: unknown) => errorText(e).replace(/;?\s*use what is left and collect the rest\.?$/i, '') + '. Use what is left and collect the rest?';
 
@@ -125,7 +128,13 @@ export class Appointments implements OnInit {
   pendingLoading = signal(false);
   collectOnCompletion = true;
   completionPaymentAmount: number | null = null;
-  completionPaymentMethod: PaymentMethod = 'cash';
+  completionPaymentMethod: PaymentMethod | '' = 'cash';
+  /** Checkout: the membership picked for this visit (nothing is deducted until Complete). */
+  coPlan: { type: 'hours' | 'rupees'; planId?: number } | null = null;
+  coWaive = false; coWaiveReason = '';
+  readonly payMethods: { v: PaymentMethod; label: string }[] = [
+    { v: 'cash', label: 'Cash' }, { v: 'upi', label: 'UPI' }, { v: 'card', label: 'Card' },
+    { v: 'bank_transfer', label: 'Bank' }, { v: 'other', label: 'Other' }];
   completionPlans = signal<CustomerPlan[]>([]);
   f: { customer_id?: number; therapist_id?: number; service_id?: number; start_at: string; price: number | null; duration_min: number | null; notes: string | null } =
     { start_at: '', price: null, duration_min: null, notes: null };
@@ -210,6 +219,7 @@ export class Appointments implements OnInit {
       const customer = await this.api.get<Customer>('/customers/' + id);
       if (sequence !== this.customerLoadSequence || this.f.customer_id !== id) return;
       this.custPlans.set(customer.plans ?? []);
+      if (!this.editId()) this.payBy = customer.preferred_payment_method ?? 'cash';
       const visits = [...(customer.appointments ?? [])].sort((a, b) => b.start_at.localeCompare(a.start_at));
       const last = visits.find((x) => x.status === 'completed') ?? visits[0];
       this.lastVisit.set(last ? `${last.service} with ${last.therapist}, ${last.start_at.slice(0, 10)}` : '');
@@ -402,6 +412,10 @@ export class Appointments implements OnInit {
   }
 
   bookPlan: 'hours' | 'rupees' | null = null; bookHours: number | null = null; bookPlanId: number | null = null;
+  /** How the customer will pay when the membership is not used; it is the default at checkout. */
+  payBy: PaymentMethod = 'cash';
+  /** True while the booking is paid from a membership (deducted now), so no money method is asked. */
+  paidByPlan() { return (!!this.bookPlan && !this.bookPreview().short) || (!!this.sellPkg && this.sellUse); }
   pickBookPlan(id: number | null) {
     this.bookPlanId = id;
     this.bookPlan = id ? (this.activePlans().find((p) => p.id === id)?.plan_type ?? null) : null;
@@ -445,9 +459,13 @@ export class Appointments implements OnInit {
         if (this.bookPreview().short || this.forcePartial) body['plan_partial'] = true;
         if (this.bookPlan === 'hours') body['deduct_amount'] = Number(this.bookHours || this.autoHours());
       }
+      if (!id && !this.paidByPlan()) body['pay_method'] = this.pastDone && this.payNow ? this.payNow : this.payBy;
       if (!id && this.pastDone) {
         body['complete_now'] = true;
         const amount = Number(this.payAmount ?? this.payDefault());
+        // a visit happening now is settled at checkout; only old records may be saved with money still due
+        if (!this.pastEntry && this.payDefault() > 0.005 && !this.paidByPlan() && (!this.payNow || this.payDefault() - amount > 0.005))
+          throw new Error(`Collect the full ${CUR.sym}${this.payDefault().toFixed(2)} to save this visit as completed, or book it and complete it from the appointment (part payment or write-off).`);
         if (this.payNow && !(this.sellPkg && this.sellUse) && (!this.bookPlan || this.bookPreview().short) && amount > 0) {
           body['collect_amount'] = amount;
           body['collect_method'] = this.payNow;
@@ -649,7 +667,108 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
     const x = this.pendingCompletion() as any; if (!x) return false;
     return this.compTaxOn !== !!x.tax_applied || (this.compTaxOn && Number(this.compTaxRate) !== Number(x.tax_rate));
   }
-  onCompTax() { const a = this.pendingCompletion(); if (a) { const due = this.balanceDue(a); this.completionPaymentAmount = due; if (due > 0.005) this.collectOnCompletion = true; } }
+  onCompTax() { const a = this.pendingCompletion(); if (a) { this.completionPaymentAmount = this.coDue(a); if (this.coDue(a) > 0.005) this.collectOnCompletion = true; } }
+
+  /** A membership already deducted at booking: checkout only collects what it left. */
+  planHeld(a: Appointment) { return a.payment_status === 'prepaid' || !!a.plan_unit; }
+  /** The plan checkout would deduct from: the one picked, or the fullest of the picked type. */
+  coPlanRow(): CustomerPlan | null {
+    const c = this.coPlan; if (!c) return null;
+    const rows = this.plansByType(c.type);
+    return (c.planId ? rows.find((p) => p.id === c.planId) : [...rows].sort((x, y) => +y.balance - +x.balance)[0]) ?? null;
+  }
+  /** Whether the picked membership is short for this visit (then it covers its share and money pays the rest). */
+  heldCovered(a: Appointment) {
+    return Math.max(0, Math.round((Number(a.price) + Number((a as any).tax_amount ?? 0) - Number(a.paid_amount ?? 0) - Number(a.balance_due ?? 0)) * 100) / 100);
+  }
+  coPartial(a: Appointment) { const p = this.coPlanRow(); return !!p && +p.balance < this.need(p, a); }
+  /** What the picked membership pays of the service price (the same share the server works out). */
+  coCovered(a: Appointment) {
+    const p = this.coPlanRow(); if (!p) return 0;
+    return membershipShare(Number(a.price), +p.balance, this.need(p, a));
+  }
+  /** Amount to collect at checkout: what is still due less what the picked membership pays. */
+  coDue(a: Appointment) { return Math.max(0, Math.round((this.balanceDue(a) - this.coCovered(a)) * 100) / 100); }
+  /** What would still be owed after the amount received: it has to be written off to complete. */
+  coRest(a: Appointment) { return Math.max(0, Math.round((this.coDue(a) - (Number(this.completionPaymentAmount) || 0)) * 100) / 100); }
+  pickPlan(type: 'hours' | 'rupees', planId?: number) {
+    const a = this.pendingCompletion(); if (!a) return;
+    const same = this.coPlan && this.coPlan.type === type && this.coPlan.planId === planId;
+    this.coPlan = same ? null : { type, planId };
+    this.completionPaymentAmount = this.coDue(a);
+    this.coWaive = false;
+  }
+  isPicked(type: 'hours' | 'rupees', planId?: number) { return !!this.coPlan && this.coPlan.type === type && this.coPlan.planId === planId; }
+  methodName(m: string) { return this.payMethods.find((x) => x.v === m)?.label ?? m; }
+  coButton(a: Appointment) {
+    const due = this.coDue(a), got = Math.min(Number(this.completionPaymentAmount) || 0, due), rest = this.coRest(a);
+    if (due <= 0.005) return 'Complete';
+    const parts = [got > 0.005 ? `collect ${CUR.sym}${got.toFixed(2)}${this.completionPaymentMethod ? ' by ' + this.methodName(this.completionPaymentMethod) : ''}` : '',
+      rest > 0.005 && this.coWaive ? `write off ${CUR.sym}${rest.toFixed(2)}` : ''].filter(Boolean);
+    return 'Complete · ' + (parts.join(' · ') || `collect ${CUR.sym}${due.toFixed(2)}`);
+  }
+
+  /** Checkout at completion: membership first, money for the rest, then an optional write-off. Nothing is left "for later". */
+  async checkout(): Promise<void> {
+    const a = this.pendingCompletion();
+    if (!a) return;
+    const due = this.coDue(a);
+    const amount = due > 0.005 ? Math.round((Number(this.completionPaymentAmount) || 0) * 100) / 100 : 0;
+    const rest = due > 0.005 ? this.coRest(a) : 0;
+    const plan = this.coPlanRow();
+    if (this.coPlan && !plan) { this.say('That membership has no balance left. Choose another one.', true); return; }
+    if (amount < 0 || amount - due > 0.005) { this.say(`Enter an amount between 0 and ${CUR.sym}${due.toFixed(2)}.`, true); return; }
+    if (amount > 0.005 && !this.completionPaymentMethod) { this.say('Choose how the customer paid: cash, UPI, card, bank or other.', true); return; }
+    if (rest > 0.005 && !this.coWaive) {
+      this.say(`${CUR.sym}${rest.toFixed(2)} is still due. Collect it, or tick “Write off” to waive it.`, true); return;
+    }
+    if (rest > 0.005 && this.coWaiveReason.trim().length < 2) { this.say('Give a short reason for the write-off.', true); return; }
+    const lines = [
+      plan ? `Membership: ${plan.name} pays ${CUR.sym}${this.coCovered(a).toFixed(2)}${this.coPartial(a) ? ' (all that is left)' : ''}` : '',
+      amount > 0.005 ? `Collect ${CUR.sym}${amount.toFixed(2)} by ${this.methodName(this.completionPaymentMethod)}` : '',
+      rest > 0.005 ? `Write off ${CUR.sym}${rest.toFixed(2)} (${this.coWaiveReason.trim()})` : '',
+      due <= 0.005 && !plan ? 'Nothing left to collect.' : '',
+    ].filter(Boolean).join(' · ');
+    if (!(await this.confirm.ask(amount > 0.005 ? `Collect ${CUR.sym}${amount.toFixed(2)} and complete?` : 'Complete this appointment?',
+      lines, 'Yes, complete', false))) return;
+    try {
+      if (a.status === 'booked' && this.compTaxChanged()) await this.saveTax(a, this.compTaxOn, this.compTaxRate);
+      const body: Record<string, unknown> = { status: 'completed' };
+      if (plan && this.coPlan) {
+        body['plan_type'] = this.coPlan.type; body['plan_id'] = plan.id;
+        if (this.coPartial(a)) body['partial'] = true;
+        if (this.coPlan.type === 'hours' && this.deductHours != null && !this.coPartial(a)) body['deduct_amount'] = Number(this.deductHours);
+      }
+      if (amount > 0.005) { body['collect_amount'] = amount; body['collect_method'] = this.completionPaymentMethod; }
+      if (rest > 0.005) { body['waive_amount'] = rest; body['waive_reason'] = this.coWaiveReason.trim(); }
+      type R = { plan_deduction: { plan_name: string; amount: number; unit: 'hours' | 'rupees'; remaining_balance: number; balance_due?: number } | null;
+        payment?: { id: number; receipt_number: string; balance_due: number } | null; waived?: number | null };
+      const result = await this.api.patch<R>('/appointments/' + a.id + '/status', body);
+      const d = result.plan_deduction, pay = result.payment;
+      this.deductHours = null;
+      this.say(['Appointment completed.', d ? `Deducted ${d.amount} ${d.unit} from ${d.plan_name} (${d.remaining_balance} left).` : '',
+        pay ? `${CUR.sym}${amount.toFixed(2)} received by ${this.methodName(String(body['collect_method']))} (receipt ${pay.receipt_number}).` : '',
+        result.waived ? `${CUR.sym}${result.waived.toFixed(2)} written off.` : ''].filter(Boolean).join(' '));
+      this.receipt.set(this.receiptFor(a, d ? { ...d, balance_due: 0 } : null));
+      const waLink = this.receipt() ? { label: 'Send WhatsApp receipt', href: this.receipt() } : undefined;
+      this.done.show({
+        title: 'Appointment completed', subtitle: pay ? 'Payment ' + pay.receipt_number : d ? d.plan_name : (a.service ?? ''),
+        ...(pay ? { amount, amountLabel: 'received' } : {}),
+        rows: [{ k: 'Customer', v: a.customer ?? '' }, { k: 'Service', v: a.service ?? '' },
+          ...(d ? [{ k: 'Membership', v: `${d.amount} ${d.unit} from ${d.plan_name} · ${d.remaining_balance} left` }] : []),
+          ...(pay ? [{ k: 'Paid by', v: this.methodName(String(body['collect_method'])) }] : []),
+          ...(result.waived ? [{ k: 'Written off', v: CUR.sym + result.waived.toFixed(2) + ' · ' + String(body['waive_reason']) }] : []),
+          { k: 'Balance due', v: CUR.sym + '0.00' }],
+        ...(pay ? { pdf: () => this.api.download('/payments/' + pay.id + '/receipt'), fileName: 'receipt_' + pay.receipt_number + '.pdf' } : {}),
+        link: waLink,
+      });
+      this.pendingCompletion.set(null);
+      this.completionPlans.set([]);
+      await this.load();
+    } catch (e) {
+      this.say(errorText(e), true);
+    }
+  }
   /** Save a changed tax choice on the appointment (only while booked) before completing or collecting. */
   private async saveTax(a: Appointment, on: boolean, rateIn: number | null) {
     const rate = Number(rateIn);
@@ -666,7 +785,9 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
     const due = this.balanceDue(a);
     this.collectOnCompletion = due > 0.005;
     this.completionPaymentAmount = due;
-    this.completionPaymentMethod = a.preferred_payment_method ?? 'cash';
+    // the method chosen at booking comes first, then the customer's usual one; otherwise staff must pick
+    this.completionPaymentMethod = a.pay_method ?? a.preferred_payment_method ?? '';
+    this.coPlan = null; this.coWaive = false; this.coWaiveReason = ''; this.deductHours = null;
     this.pendingLoading.set(true);
     try {
       const customer = await this.api.get<Customer>('/customers/' + a.customer_id);

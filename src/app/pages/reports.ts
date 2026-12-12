@@ -161,6 +161,7 @@ interface ShiftReport {
         <div class="steps">
           <div class="step"><span>Service revenue</span><b>{{ inr(s.revenue) }}</b></div>
           <div class="step minus"><span>&minus; Paid from plans</span><b>{{ inr(-(s.paid_by_plan ?? 0)) }}</b></div>
+          @if (s.waived) { <div class="step minus"><span>&minus; Written off at checkout</span><b>{{ inr(-s.waived) }}</b></div> }
           <div class="step plus"><span>+ Plan sales</span><b>{{ inr(s.plan_sales ?? 0) }}</b>
             @if (s.plan_dues) { <small style="color:var(--gold)">{{ inr(s.plan_dues) }} pending ({{ s.plan_dues_count }})</small> }</div>
           @if (s.retail_sales) { <div class="step plus"><span>+ Product Revenue</span><b>{{ inr(s.retail_sales) }}</b></div> }

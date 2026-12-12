@@ -78,7 +78,7 @@
       <div class="bk-grid">
         @if (activePlans().length) {
           <div><label>Pay from membership (optional) · {{ planSummary() }}</label>
-            <select [ngModel]="bookPlanId" (ngModelChange)="pickBookPlan($event)"><option [ngValue]="null">No — decide at completion</option>
+            <select [ngModel]="bookPlanId" (ngModelChange)="pickBookPlan($event)"><option [ngValue]="null">No — customer pays (cash, UPI…)</option>
               @for (p of activePlans(); track p.id) { <option [ngValue]="p.id">Deduct now from {{ p.name }} · {{ p.plan_type === 'hours' ? (+p.balance) + ' hrs' : C.sym + (+p.balance) }} left{{ p.expires_on ? ' · till ' + (p.expires_on | dt) : '' }}{{ p.paid_at ? '' : ' · payment pending' }}</option> }</select></div>
           @if (bookPlan === 'hours') {
             <div><label>Hours to deduct</label><input type="number" min="0.25" step="0.25" [ngModel]="bookHours ?? autoHours()" (ngModelChange)="bookHours = $event"></div>
@@ -102,9 +102,15 @@
         <div style="flex:0 0 200px"><label>Status</label><div class="chips" style="margin:0">
           <button type="button" [class.on]="!pastDone" (click)="pastDone = false">Booked</button>
           <button type="button" [class.on]="pastDone" (click)="pastDone = true">✓ Completed</button></div></div>
+        @if (!pastDone && !paidByPlan()) {
+          <div style="flex:0 0 190px"><label>Customer will pay by</label><select [(ngModel)]="payBy">
+            <option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option>
+            <option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select></div>
+          <small>{{ bookPlan && bookPreview().short ? 'The rest after the membership' : 'Collected at completion' }}: {{ C.sym }}{{ payDefault() | number:'1.0-2' }}</small>
+        }
         @if (pastDone && (!bookPlan || bookPreview().short) && !(sellPkg && sellUse)) {
           <div style="flex:0 0 190px"><label>Collect payment now</label><select [(ngModel)]="payNow">
-            <option value="">Not now (collect later)</option><option value="cash">Cash</option><option value="upi">UPI</option>
+            @if (pastEntry) { <option value="">Not now (old record, still due)</option> }<option value="cash">Cash</option><option value="upi">UPI</option>
             <option value="card">Card</option><option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select></div>
           @if (payNow) { <div style="flex:0 0 140px"><label>Amount ({{ C.sym }})</label><input type="number" min="1" [ngModel]="payAmount ?? payDefault()" (ngModelChange)="payAmount = $event"></div> }
         }
@@ -173,26 +179,10 @@
             <small>{{ C.taxLabel }} {{ C.sym }}{{ compTaxAmount() | number: '1.2-2' }} · Total {{ C.sym }}{{ +pending.price + compTaxAmount() | number: '1.2-2' }}</small> }
         </div>
       }
-      @if (!planOnly()) {
-        <div class="card" style="background:var(--bg);margin:10px 0">
-          @if (balanceDue(pending) > 0.005) {
-            <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" style="width:auto" [(ngModel)]="collectOnCompletion"> Collect payment now (without membership)</label>
-            @if (collectOnCompletion) {
-              <div class="collection" style="margin-top:10px">
-                <div><label>Amount received ({{ C.sym }})</label><input type="number" min="0" step="any" [max]="balanceDue(pending)" [(ngModel)]="completionPaymentAmount"></div>
-                <div><label>Payment method *</label><select [(ngModel)]="completionPaymentMethod">
-                  <option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option>
-                  <option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select></div>
-              </div>
-              <small>Only the outstanding balance can be collected. This will not create or change a membership.</small>
-            }
-          } @else {
-            <small class="pay-state pay-paid">Paid in full — no additional payment is required.</small>
-          }
-        </div>
-      }
       @if (pendingLoading()) {
         <p>Loading customer plan balances...</p>
+      } @else if (!planOnly() && planHeld(pending)) {
+        <small class="pay-state pay-prepaid">The membership was used at booking; only what it left is collected below.</small>
       } @else {
         @if (plansByType('hours').length + plansByType('rupees').length) {
           <label>Choose the membership to use</label>
@@ -203,7 +193,10 @@
                 <div class="mbal">{{ p.plan_type === 'hours' ? (+p.balance | number: '1.0-2') + ' hrs' : C.sym + (+p.balance | number: '1.0-2') }} <small>left of {{ p.plan_type === 'hours' ? (+p.purchased_amount) + ' hrs' : C.sym + (+p.purchased_amount) }}</small></div>
                 <small>{{ p.expires_on ? 'Valid till ' + (p.expires_on | dt) : 'No expiry' }} · bought {{ $any(p).created_at | dt: 'd' }}</small>
                 <small>This visit: {{ p.plan_type === 'hours' ? need(p, pending) + ' hrs' : C.sym + need(p, pending) }} · after: {{ p.plan_type === 'hours' ? (max0(+p.balance - need(p, pending)) | number: '1.0-2') + ' hrs' : C.sym + (max0(+p.balance - need(p, pending)) | number: '1.0-2') }}</small>
-                @if (+p.balance >= need(p, pending)) {
+                @if (!planOnly()) {
+                  <button [class.p]="isPicked(p.plan_type, p.id)" [class.s]="!isPicked(p.plan_type, p.id)" [disabled]="(pending.paid_amount ?? 0) > 0"
+                    (click)="pickPlan(p.plan_type, p.id)">{{ isPicked(p.plan_type, p.id) ? '✓ Using this membership' : +p.balance >= need(p, pending) ? 'Use this membership' : 'Use ' + (+p.balance) + ' left, pay the rest' }}</button>
+                } @else if (+p.balance >= need(p, pending)) {
                   <button class="p" [disabled]="(pending.paid_amount ?? 0) > 0" (click)="completeWith(p.plan_type, false, p.id)">Use this membership</button>
                 } @else {
                   <button class="s" [disabled]="(pending.paid_amount ?? 0) > 0" (click)="completeWith(p.plan_type, true, p.id)">Use {{ +p.balance }} left + collect the rest</button>
@@ -212,20 +205,20 @@
             }
           </div>
         }
-        <details class="sec" [open]="!(plansByType('hours').length + plansByType('rupees').length)"><summary>More options (by type, custom hours, no membership)</summary>
+        <details class="sec" [open]="!(plansByType('hours').length + plansByType('rupees').length)"><summary>More options (by type, custom hours)</summary>
         <div class="grid">
           <div>
             <label>Hours wallet balance</label>
             <h2>{{ availableBalance('hours') | number: '1.2-2' }} hrs</h2>
             <label style="margin-top:6px">Hours to deduct</label>
-            <input type="number" min="0.25" step="0.25" style="max-width:140px" [ngModel]="deductHours ?? hoursNeeded(pending)" (ngModelChange)="deductHours = $event">
+            <input type="number" min="0.25" step="0.25" style="max-width:140px" [ngModel]="deductHours ?? hoursNeeded(pending)" (ngModelChange)="deductHours = $event; completionPaymentAmount = coDue(pending)">
             <small style="display:block">Default {{ hoursNeeded(pending) | number: '1.0-2' }} hrs from the booking; change if needed.</small>
             @for (p of plansByType('hours'); track p.id) {
               <small>{{ p.name }}: {{ p.balance | number: '1.2-2' }} hrs</small><br>
             }
-            <button class="p" [disabled]="!canDeduct('hours', pending) || (pending.paid_amount ?? 0) > 0" (click)="completeWith('hours')">Deduct hours</button>
+            <button class="p" [disabled]="!canDeduct('hours', pending) || (pending.paid_amount ?? 0) > 0" (click)="planOnly() ? completeWith('hours') : pickPlan('hours')">{{ planOnly() ? 'Deduct hours' : 'Use hours' }}</button>
             @if (canDeduct('hours', pending)) { <small style="display:block">After: {{ maxBal('hours') - (deductHours ?? hoursNeeded(pending)) | number: '1.0-2' }} hrs left on that plan</small> }
-            @else if (maxBal('hours') > 0) { <button class="s" [disabled]="(pending.paid_amount ?? 0) > 0" (click)="completeWith('hours', true)">Use {{ maxBal('hours') | number: '1.0-2' }} hrs left + collect the rest</button> }
+            @else if (maxBal('hours') > 0) { <button class="s" [disabled]="(pending.paid_amount ?? 0) > 0" (click)="planOnly() ? completeWith('hours', true) : pickPlan('hours')">Use {{ maxBal('hours') | number: '1.0-2' }} hrs left + collect the rest</button> }
             @else { <small>No active hours balance.</small> }
           </div>
           <div>
@@ -235,9 +228,9 @@
             @for (p of plansByType('rupees'); track p.id) {
               <small>{{ p.name }}: {{ C.sym }}{{ p.balance | number: '1.2-2' }}</small><br>
             }
-            <button class="p" [disabled]="!canDeduct('rupees', pending) || (pending.paid_amount ?? 0) > 0" (click)="completeWith('rupees')">Deduct rupees</button>
+            <button class="p" [disabled]="!canDeduct('rupees', pending) || (pending.paid_amount ?? 0) > 0" (click)="planOnly() ? completeWith('rupees') : pickPlan('rupees')">{{ planOnly() ? 'Deduct rupees' : 'Use rupees' }}</button>
             @if (canDeduct('rupees', pending)) { <small style="display:block">After: {{ C.sym }}{{ maxBal('rupees') - rupeesNeeded(pending) | number: '1.0-2' }} left on that plan</small> }
-            @else if (maxBal('rupees') > 0) { <button class="s" [disabled]="(pending.paid_amount ?? 0) > 0" (click)="completeWith('rupees', true)">Use {{ C.sym }}{{ maxBal('rupees') | number: '1.0-2' }} left + collect the rest</button> }
+            @else if (maxBal('rupees') > 0) { <button class="s" [disabled]="(pending.paid_amount ?? 0) > 0" (click)="planOnly() ? completeWith('rupees', true) : pickPlan('rupees')">Use {{ C.sym }}{{ maxBal('rupees') | number: '1.0-2' }} left + collect the rest</button> }
             @else { <small>No active rupees balance.</small> }
           </div>
         </div>
@@ -246,10 +239,47 @@
         @for (p of expiredPlans(); track p.id) { <small class="shift-warn" style="display:block">⚠ {{ p.name }} expired on {{ p.expires_on | dt }} ({{ p.balance }} left, can't be used).</small> }
         </details>
         <small>The oldest eligible plan with enough balance will be used. Balances are not mixed between hours and rupees.</small>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-          @if (!planOnly()) { <button class="s" (click)="completeWith(null)">Complete without plan deduction</button> }
-          <button class="s" (click)="cancelCompletion()">Cancel</button>
-        </div>
+      }
+      @if (!planOnly() && !pendingLoading()) {
+        <section class="checkout" aria-label="Checkout">
+          <dl class="co-lines">
+            <dt>Service</dt><dd>{{ C.sym }}{{ +pending.price | number: '1.2-2' }}</dd>
+            @if (compTaxAmount() > 0) { <dt>{{ C.taxLabel }}</dt><dd>{{ C.sym }}{{ compTaxAmount() | number: '1.2-2' }}</dd> }
+            @if ((pending.paid_amount ?? 0) > 0) { <dt>Paid already</dt><dd>− {{ C.sym }}{{ +(pending.paid_amount ?? 0) | number: '1.2-2' }}</dd> }
+            @if (planHeld(pending)) { <dt>Membership (at booking)</dt><dd>− {{ C.sym }}{{ heldCovered(pending) | number: '1.2-2' }}</dd> }
+            @if (coPlanRow(); as p) { <dt>{{ p.name }}{{ coPartial(pending) ? ' (all that is left)' : '' }}</dt><dd>− {{ C.sym }}{{ coCovered(pending) | number: '1.2-2' }}</dd> }
+          </dl>
+          <div class="co-due"><span>Amount to collect</span><strong>{{ C.sym }}{{ coDue(pending) | number: '1.2-2' }}</strong></div>
+          @if (coDue(pending) > 0.005) {
+            <label>Payment method *</label>
+            <div class="chips" role="radiogroup" aria-label="Payment method">
+              @for (m of payMethods; track m.v) {
+                <button type="button" role="radio" [attr.aria-checked]="completionPaymentMethod === m.v" [class.on]="completionPaymentMethod === m.v"
+                  (click)="completionPaymentMethod = m.v">{{ m.label }}</button>
+              }
+            </div>
+            @if (pending.pay_method) { <small>Chosen at booking: {{ methodName(pending.pay_method) }}</small> }
+            <div class="co-amt"><label for="co-amount">Amount received ({{ C.sym }})</label>
+              <input id="co-amount" type="number" min="0" step="any" [max]="coDue(pending)" [(ngModel)]="completionPaymentAmount"></div>
+            @if (coRest(pending) > 0.005) {
+              <div class="co-rest">
+                <b>{{ C.sym }}{{ coRest(pending) | number: '1.2-2' }} left unpaid</b>
+                <label class="chk"><input type="checkbox" [(ngModel)]="coWaive"> Write off {{ C.sym }}{{ coRest(pending) | number: '1.2-2' }}</label>
+                @if (coWaive) { <input [(ngModel)]="coWaiveReason" maxlength="200" placeholder="Reason, e.g. rounded off, regular customer" aria-label="Reason for the write-off"> }
+                @else { <small>Collect the full amount, or write off the rest to complete.</small> }
+              </div>
+            }
+          } @else {
+            <small class="pay-state pay-paid">Nothing to collect{{ coPlanRow() || planHeld(pending) ? ': the membership covers this visit' : '' }}.</small>
+          }
+          <div class="co-actions">
+            <button class="p" type="button" (click)="checkout()">{{ coButton(pending) }}</button>
+            <button class="s" type="button" (click)="cancelCompletion()">Cancel</button>
+          </div>
+        </section>
+      }
+      @if (planOnly() && !pendingLoading()) {
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="s" (click)="cancelCompletion()">Cancel</button></div>
       }
       @if (msg()) { <div class="msg" [class.err]="isErr()">{{ msg() }}</div> }
     </div>

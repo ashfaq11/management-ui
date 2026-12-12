@@ -32,3 +32,15 @@ describe('short membership balance', () => {
     expect(shortBalanceTitle(e)).toBe('Only 2200 Rs left on Deep Tissue (needs 2600). Use what is left and collect the rest?');
   });
 });
+
+import { membershipShare } from './appointments';
+
+describe('membership share at checkout', () => {
+  it('a balance that covers the visit pays the whole price', () => {
+    expect(membershipShare(2000, 3, 1.5)).toBe(2000);
+  });
+  it('a short balance pays its share and money pays the rest', () => {
+    expect(membershipShare(2000, 1, 1.5)).toBe(1333.33);
+    expect(membershipShare(2000, 500, 2000)).toBe(500);
+  });
+});

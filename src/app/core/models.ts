@@ -83,6 +83,7 @@ export interface Appointment {
   duration_min: number; price: number; status: Status; notes?: string;
   customer?: string; phone?: string; therapist?: string; service?: string;
   preferred_payment_method?: PaymentMethod | null; paid_amount?: number; balance_due?: number;
+  pay_method?: PaymentMethod | null; waived_amount?: number | string; waived_reason?: string | null;
   payment_status?: 'pending' | 'partial' | 'paid' | 'prepaid';
   plan_name?: string | null; plan_deducted?: number | null; plan_unit?: 'hours' | 'rupees' | null;
   plan_deducted_at?: string | null; plan_reversed_at?: string | null;
@@ -98,7 +99,7 @@ export interface ServiceTotal { service: string; count: number; minutes: number;
 export interface Summary {
   month: string | null; from: string; to: string; therapist_id: number | null; revenue: number; services_count: number; minutes: number; new_customers: number;
   by_method?: { method: string; services: number; pos?: number; plans: number; expenses: number; net: number }[];
-  plan_sales?: number; plan_dues?: number; plan_dues_count?: number; paid_by_plan?: number;
+  plan_sales?: number; plan_dues?: number; plan_dues_count?: number; paid_by_plan?: number; waived?: number;
   retail_sales?: number; retail_cost?: number; retail_gross_margin?: number; pos_tax?: number; tips?: number;
   product_lines?: { product: string; quantity: number; revenue: number; cost: number; gross_margin: number }[];
   billed?: number; collected?: number; payroll?: number | null; profit?: number | null; expenses?: number;

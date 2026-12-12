@@ -33,7 +33,7 @@
     .cal-cell.selected{background:var(--acc-soft)}
     .cal-cell.muted{opacity:.48}
     .cal-date{font-weight:750;font-size:12px;display:flex;justify-content:space-between;gap:3px}
-    .cal-item{display:block;font-size:10px;line-height:1.3;margin-top:5px;padding:3px 5px;border-radius:5px;background:var(--acc-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .cal-item{display:block;font-size:11px;line-height:1.3;margin-top:5px;padding:3px 5px;border-radius:5px;background:var(--acc-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .pay-state{display:inline-flex;align-items:center;border-radius:99px;padding:3px 8px;font-size:11px;font-weight:700;white-space:nowrap}
     .pay-pending{background:#fff1df;color:#8a4b0a}.pay-partial{background:#fff8ce;color:#725a00}
     .pay-paid{background:#e3f5e9;color:#17643b}.pay-prepaid{background:#e9e6ff;color:#5141a0}
@@ -55,7 +55,7 @@
     .mobile-appt-status{display:flex;gap:8px;align-items:center;margin-top:10px}
     .mobile-appt-status select{max-width:160px}
     @media(max-width:760px){
-      .cal-cell{min-height:74px;padding:4px}.cal-item{font-size:9px}.cal-week{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .cal-cell{min-height:74px;padding:4px}.cal-item{font-size:11px}.cal-week{grid-template-columns:repeat(2,minmax(0,1fr))}
       .appointments-table{display:none}.appointments-board{display:none}.mobile-agenda{display:grid;gap:9px}
       .mobile-appt-actions .s{flex:1 1 auto}
     }
@@ -124,7 +124,7 @@
 .appointments-table td,.appointments-table th{white-space:nowrap}
 .appointments-table td:nth-child(2){white-space:normal;min-width:130px}
 @media(max-width:700px){
-  .appt-metric strong{font-size:17px}.appt-metric small{font-size:10.5px}
+  .appt-metric strong{font-size:17px}.appt-metric small{font-size:11px}
   .cal-toolbar>.mode-switch{flex:1 1 100%}
   .cal-toolbar>.mode-switch button{flex:1;min-height:38px}
   .cal-toolbar>strong{flex:1;text-align:center;font-size:14px}

@@ -35,7 +35,7 @@ function shift(iso: string, days: number): string {
       border:1px solid transparent;cursor:default;position:relative}
     .cell:focus-visible{outline:2px solid var(--ink);outline-offset:1px;z-index:2}
     .none{background:repeating-linear-gradient(45deg,var(--bg),var(--bg) 4px,var(--line) 4px,var(--line) 5px)!important;color:var(--mut)}
-    .cell.over{border:2px solid var(--bad)}.cell.over::after{content:'!';position:absolute;top:-2px;right:3px;font-size:10px;color:var(--bad);font-weight:800}
+    .cell.over{border:2px solid var(--bad)}.cell.over::after{content:'!';position:absolute;top:-2px;right:3px;font-size:11px;color:var(--bad);font-weight:800}
     .legend{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--mut)}
     .ramp{width:140px;height:12px;border-radius:6px;border:1px solid var(--line);
       background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 6%,var(--card)),color-mix(in srgb,var(--acc) 91%,var(--card)))}

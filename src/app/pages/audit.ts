@@ -14,7 +14,7 @@ import { exportTable } from '../shared/export';
 @Component({
   selector: 'app-audit', imports: [EmptyState, Skeleton, FormsModule],
   styles: [`.det{font-size:12px;color:var(--mut);max-width:420px;word-break:break-word}
-    .act{font-weight:600}.m{font-size:10.5px;padding:1px 6px;border-radius:6px;background:var(--bg);color:var(--mut);margin-left:6px}`],
+    .act{font-weight:600}.m{font-size:11px;padding:1px 6px;border-radius:6px;background:var(--bg);color:var(--mut);margin-left:6px}`],
   template: `
   <div class="page-head"><div><h1>Audit log</h1><p>Every change: who did it, what, and when. Passwords are never stored.</p></div></div>
   <div class="card">

@@ -145,7 +145,7 @@ export function buildColumns(appts: CalAppt[], dates: string[], therapists: { id
     .ev .main:focus-visible{outline:2px solid var(--acc);outline-offset:-2px;border-radius:8px}
     .ev b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:12px}
     .ev .meta{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:var(--mut)}
-    .ev .mv{all:unset;box-sizing:border-box;margin:0 6px 4px;padding:1px 6px;font-size:10.5px;font-weight:650;border-radius:5px;cursor:pointer;
+    .ev .mv{all:unset;box-sizing:border-box;margin:0 6px 4px;padding:1px 6px;font-size:11px;font-weight:650;border-radius:5px;cursor:pointer;
       background:var(--card);color:var(--acc);border:1px solid var(--line)}
     .ev .mv:focus-visible{outline:2px solid var(--acc)}
     .flag{color:var(--bad);font-weight:750}

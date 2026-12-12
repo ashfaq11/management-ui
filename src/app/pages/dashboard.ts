@@ -39,14 +39,14 @@ interface OperationsAlerts {
     .ops-item{display:block;text-decoration:none;color:inherit;transition:border-color .16s,box-shadow .16s;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-width:0}
     .ops-item:hover{border-color:var(--acc);box-shadow:var(--shadow)}
     .ops-item:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-    .ops-item span{display:block;font-size:10px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+    .ops-item span{display:block;font-size:11px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
     .ops-item strong{display:block;margin-top:5px;font-size:19px;font-variant-numeric:tabular-nums}
-    .ops-item small{display:block;margin-top:3px;color:var(--mut);font-size:10px}
+    .ops-item small{display:block;margin-top:3px;color:var(--mut);font-size:11px}
     .ops-item.alert strong{color:var(--bad)}
     .spark{margin-top:10px;--spark-h:30px}
     .cmp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:9px;margin-top:13px}
     .cmp-item{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-width:0}
-    .cmp-label{display:block;font-size:10px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+    .cmp-label{display:block;font-size:11px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
     .cmp-item strong{display:block;margin-top:5px;font-size:20px;font-variant-numeric:tabular-nums}
     .cmp-item small{display:block;margin-top:3px;color:var(--mut);font-size:11px;font-variant-numeric:tabular-nums}
     .cmp-delta{display:inline-block;margin-top:7px;font-size:12px;font-weight:750;color:var(--mut);font-variant-numeric:tabular-nums}
@@ -91,12 +91,12 @@ interface OperationsAlerts {
     .insight-label{font-size:11px;color:var(--mut);font-weight:650}
     .insight strong{display:block;margin-top:3px;font-size:18px;font-variant-numeric:tabular-nums}
     .insight-note{font-size:11px;color:var(--mut);text-align:right}
-    .chart-value{font-size:10px;color:var(--mut);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-    .chart-month{font-size:10px;color:var(--mut);white-space:nowrap}
+    .chart-value{font-size:11px;color:var(--mut);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .chart-month{font-size:11px;color:var(--mut);white-space:nowrap}
     .chart-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px}
     .chart-legend{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--mut)}
     .chart-legend i{width:8px;height:8px;border-radius:3px;background:var(--acc);display:inline-block}
-    .chart-note{font-size:10px;color:var(--mut)}
+    .chart-note{font-size:11px;color:var(--mut)}
     .panel-head p{font-size:12px;color:var(--mut);margin:3px 0 0}
     .periods{display:flex;gap:4px;padding:3px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
     .periods button{border:0;background:transparent;color:var(--mut);border-radius:7px;padding:5px 9px;font-size:11px;font-weight:700}
@@ -121,21 +121,21 @@ interface OperationsAlerts {
     .shift-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:9px;margin-top:13px}
     .team-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0}
     .team-kpi{padding:12px 14px;border:1px solid var(--line);border-radius:13px;background:var(--bg);min-width:0}
-    .team-kpi span{display:block;font-size:10px;color:var(--mut);font-weight:750;text-transform:uppercase;letter-spacing:.045em}
+    .team-kpi span{display:block;font-size:11px;color:var(--mut);font-weight:750;text-transform:uppercase;letter-spacing:.045em}
     .team-kpi strong{display:block;margin-top:5px;font-size:20px;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
     .team-table{width:100%;border-collapse:collapse;min-width:620px}
     .team-table th,.team-table td{padding:10px 9px;border-bottom:1px solid var(--line);text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
     .team-table th:first-child,.team-table td:first-child{text-align:left}
-    .team-table th{color:var(--mut);font-size:10px;text-transform:uppercase;letter-spacing:.045em}
+    .team-table th{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.045em}
     .team-person{font-weight:750;color:var(--ink)}
     .team-revenue{font-weight:800;color:var(--acc)}
-    .team-sub{display:block;font-size:10px;color:var(--mut);font-weight:500;margin-top:2px}
+    .team-sub{display:block;font-size:11px;color:var(--mut);font-weight:500;margin-top:2px}
     .shift-card{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid var(--line);border-radius:12px;min-width:0}
     .avatar{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;background:var(--acc-soft);color:var(--acc);font-weight:800}
     .shift-info{min-width:0;flex:1}
     .shift-info b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .shift-info small{display:block;font-size:11px;margin-top:2px}
-    .duty{font-size:10px;font-weight:750;border-radius:99px;padding:4px 8px;background:var(--ok-soft);color:var(--ok);white-space:nowrap}
+    .duty{font-size:11px;font-weight:750;border-radius:99px;padding:4px 8px;background:var(--ok-soft);color:var(--ok);white-space:nowrap}
     .duty.off{background:var(--bg);color:var(--mut)}
     .appointments{display:grid;gap:0;margin-top:8px}
     .appt:last-child{border-bottom:0}
@@ -143,7 +143,7 @@ interface OperationsAlerts {
     .appt-main{min-width:0}
     .appt-main b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .appt-main small{display:block;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
-    .payment-pill{font-size:10px;font-weight:750;padding:5px 8px;border-radius:99px;background:var(--ok-soft);color:var(--ok);white-space:nowrap}
+    .payment-pill{font-size:11px;font-weight:750;padding:5px 8px;border-radius:99px;background:var(--ok-soft);color:var(--ok);white-space:nowrap}
     .payment-pill.due{background:var(--gold-soft);color:var(--gold)}
     .panel-link{display:inline-flex;align-items:center;gap:6px;margin-top:10px;text-decoration:none;font-size:12px;font-weight:750;color:var(--acc)}
     .panel-link:hover{text-decoration:underline}
@@ -152,7 +152,7 @@ interface OperationsAlerts {
     .empty b{display:block;color:var(--ink);font-size:13px;margin-bottom:3px}
     .error{padding:12px 14px;border:1px solid var(--bad);border-radius:12px;background:var(--bad-soft);color:var(--bad);font-size:13px;margin-bottom:12px}
     .welcome-context{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:13px}
-    .welcome-context span{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid rgba(255,255,255,.2);border-radius:99px;background:rgba(255,255,255,.09);font-size:10px;font-weight:700;color:rgba(255,255,255,.88)}
+    .welcome-context span{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid rgba(255,255,255,.2);border-radius:99px;background:rgba(255,255,255,.09);font-size:11px;font-weight:700;color:rgba(255,255,255,.88)}
     .welcome-context i{width:6px;height:6px;border-radius:50%;background:#8de0b1;box-shadow:0 0 0 3px rgba(141,224,177,.14)}
     .welcome-actions a button{min-height:39px}
     .welcome-actions button:focus-visible{outline:3px solid rgba(255,255,255,.65);outline-offset:3px}
@@ -175,7 +175,7 @@ interface OperationsAlerts {
       .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
       .metric{padding:12px}
       .metric strong{font-size:21px}
-      .metric-label{font-size:10px}
+      .metric-label{font-size:11px}
       .metric-icon{width:27px;height:27px}
       .panel{padding:14px}
       .chart{gap:5px}

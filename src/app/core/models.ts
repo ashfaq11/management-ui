@@ -65,6 +65,7 @@ export interface PaymentReport {
 }
 export interface Therapist {
   id: number; name: string; phone?: string; fixed_salary: number; incentive_percent: number;
+  hourly_rate?: number; hourly_min_appointments?: number; hourly_min_hours?: number;
   is_active: boolean; joined_on?: string;
   email?: string; gender?: string; dob?: string; address?: string; specialities?: string; experience_years?: number;
   notes?: string; emergency_name?: string; emergency_phone?: string; id_proof_type?: string; id_proof_number?: string;
@@ -90,7 +91,7 @@ export interface Appointment {
 }
 export interface Payslip {
   therapist_id: number; therapist: string; month: string; fixed_salary: number; services_count: number;
-  service_revenue: number; incentive_percent: number; incentive: number; deductions_total?: number; extra_incentive: number; net_pay: number;
+  service_revenue: number; incentive_percent: number; incentive: number; hours?: number; hourly_rate?: number; hourly_min_appointments?: number; hourly_min_hours?: number; hourly_qualified?: boolean; hourly_incentive?: number; deductions_total?: number; extra_incentive: number; net_pay: number;
   /** Attendance for the month, shown for information only (leave never reduces pay). */
   present_days?: number; shift_days?: number; away_days?: number;
 }

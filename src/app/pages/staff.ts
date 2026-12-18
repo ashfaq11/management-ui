@@ -11,7 +11,7 @@ const DETAILS = ['email', 'gender', 'dob', 'address', 'specialities', 'experienc
   'emergency_phone', 'id_proof_type', 'id_proof_number', 'bank_name', 'bank_account_name', 'bank_account_number', 'bank_ifsc',
   'upi_id'] as const;
 type Detail = (typeof DETAILS)[number];
-const blankT = () => ({ name: '', phone: '', fixed_salary: 0, incentive_percent: 0, joined_on: '',
+const blankT = () => ({ name: '', phone: '', fixed_salary: 0, incentive_percent: 0, hourly_rate: 0, hourly_min_appointments: 0, hourly_min_hours: 0, joined_on: '',
   ...Object.fromEntries(DETAILS.map((k) => [k, ''])) as Record<Detail, string | number> });
 /** Show only the last 4 digits of an account or ID number in lists. */
 const mask = (v?: string) => (v ? (v.length > 4 ? '•••• ' + v.slice(-4) : v) : '');
@@ -55,6 +55,9 @@ import { PaginationComponent } from '../shared/pagination';
       <div><label for="staff-f2">Phone</label><input id="staff-f2" [(ngModel)]="t.phone"></div>
       <div><label for="staff-f3">Fixed salary / month</label><input id="staff-f3" type="number" min="0" [(ngModel)]="t.fixed_salary"></div>
       <div><label for="staff-f4">Incentive %</label><input id="staff-f4" type="number" min="0" max="100" step="0.5" [(ngModel)]="t.incentive_percent"></div>
+      <div><label for="staff-f4a">Hourly incentive (₹ per completed hour)</label><input id="staff-f4a" type="number" min="0" step="any" [(ngModel)]="t.hourly_rate"></div>
+      <div><label for="staff-f4b">Min. appointments in the month to earn it</label><input id="staff-f4b" type="number" min="0" step="1" [(ngModel)]="t.hourly_min_appointments"><small class="muted">0 = no minimum</small></div>
+      <div><label for="staff-f4c">Min. hours in the month to earn it</label><input id="staff-f4c" type="number" min="0" step="any" [(ngModel)]="t.hourly_min_hours"><small class="muted">0 = no minimum</small></div>
     </div>
     <details class="sec" [open]="tId() !== null"><summary>Personal <small>email, gender, birthday, address</small></summary><div class="grid">
       <div><label for="staff-f5">Email</label><input id="staff-f5" type="email" [(ngModel)]="t.email"></div>
@@ -212,6 +215,7 @@ export class Staff implements OnInit {
   editT(x: Therapist) {
     this.tId.set(x.id); this.tActive = !!x.is_active; this.tm.set('');
     this.t = { name: x.name, phone: x.phone ?? '', fixed_salary: x.fixed_salary, incentive_percent: x.incentive_percent,
+      hourly_rate: x.hourly_rate ?? 0, hourly_min_appointments: x.hourly_min_appointments ?? 0, hourly_min_hours: x.hourly_min_hours ?? 0,
       joined_on: x.joined_on ?? '', ...Object.fromEntries(DETAILS.map((k) => [k, x[k] ?? ''])) as Record<Detail, string | number> };
     setTimeout(() => document.getElementById('tform')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }

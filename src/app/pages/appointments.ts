@@ -835,7 +835,11 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
     ];
     if (payment) rows.push({ k: 'Paid by', v: ({ upi: 'UPI', cash: 'Cash', card: 'Card', bank_transfer: 'Bank transfer', other: 'Other' } as Record<string, string>)[method] ?? method }, { k: 'Balance due', v: CUR.sym + Number(payment.balance_due).toLocaleString(CUR.locale, { minimumFractionDigits: 2 }) });
     const unit = (n: number) => d?.unit === 'hours' ? `${n} hrs` : CUR.sym + n.toLocaleString('en-IN');
-    if (d) rows.push({ k: 'From membership', v: `${unit(d.amount)} · ${d.plan_name}` }, { k: 'Membership left', v: unit(d.remaining_balance) });
+    if (d) {
+      const sess = this.autoHours();
+      const short = d.unit === 'hours' && Math.abs(Number(d.amount) - sess) > 0.005;
+      rows.push({ k: 'From membership', v: `${unit(d.amount)} · ${d.plan_name}` + (short ? ` (session is ${sess} hrs)` : '') }, { k: 'Membership left', v: unit(d.remaining_balance) });
+    }
     if (!payment && !d && this.pastDone) rows.push({ k: 'Payment', v: 'Not collected yet' });
     const completed = this.pastDone;
     return {

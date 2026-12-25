@@ -25,7 +25,7 @@ import { SpaProfile, SpaProfileForm, blankProfile, profileBody, profileMissing }
       <h2>WhatsApp messages</h2>
       <p class="hint">Texts used by the WhatsApp buttons. Placeholders: {{ '{' }}name{{ '}' }}, {{ '{' }}service{{ '}' }}, {{ '{' }}when{{ '}' }}, {{ '{' }}date{{ '}' }}, {{ '{' }}time{{ '}' }}, {{ '{' }}therapist{{ '}' }}, {{ '{' }}business{{ '}' }}, {{ '{' }}plan{{ '}' }}, {{ '{' }}left{{ '}' }}, {{ '{' }}used{{ '}' }}, {{ '{' }}due{{ '}' }}. Leave blank for the default.</p>
       @for (k of waKeys; track k) {
-        <label for="account-f1">{{ waLabels[k] }}</label><textarea id="account-f1" rows="2" [(ngModel)]="tpl[k]" [placeholder]="waDefaults[k]"></textarea>
+        <label for="account-f1">{{ waLabels[k] }}</label><textarea id="account-f1" rows="7" [(ngModel)]="tpl[k]" [placeholder]="waDefaults[k]"></textarea>
       }
       <button class="p" (click)="saveTpl()">Save messages</button>
       @if (tmsg()) { <div class="msg" [class.err]="terr()">{{ tmsg() }}</div> }

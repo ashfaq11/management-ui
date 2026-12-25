@@ -88,6 +88,7 @@ export interface Appointment {
   payment_status?: 'pending' | 'partial' | 'paid' | 'prepaid';
   plan_name?: string | null; plan_deducted?: number | null; plan_unit?: 'hours' | 'rupees' | null;
   plan_deducted_at?: string | null; plan_reversed_at?: string | null;
+  membership_id?: number | null; membership_unit?: 'hours' | 'rupees' | null; membership_left?: number | string | null;
 }
 export interface Payslip {
   therapist_id: number; therapist: string; month: string; fixed_salary: number; services_count: number;

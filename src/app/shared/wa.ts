@@ -2,13 +2,16 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Api } from '../core/api';
 
 import { CUR } from './money';
-export const WA_KEYS = ['reminder', 'receipt', 'topup', 'renew', 'hello', 'dues'] as const;
+export const WA_KEYS = ['confirmation', 'reminder', 'thankyou', 'receipt', 'topup', 'renew', 'hello', 'dues'] as const;
 export type WaKey = typeof WA_KEYS[number];
 export const WA_LABELS: Record<WaKey, string> = {
+  confirmation: 'Appointment confirmation', thankyou: 'Thank-you (after the visit)',
   reminder: 'Appointment reminder', receipt: 'Visit receipt (after completing)', topup: 'Low balance · top up',
   renew: 'Membership ended · renew', hello: 'General message (customer list)', dues: 'Outstanding dues · payment reminder',
 };
 export const WA_DEFAULTS: Record<WaKey, string> = {
+  confirmation: 'Hello {name} 😊🙏\n\nYour appointment at *{business}* is confirmed!\n\n*📅 Appointment Details:*\n*Therapy:* {service}\n*Duration:* {duration}\n*Time:* {time_range}, {date}\n*Therapist:* {therapist}\n{membership}\nWe look forward to welcoming you and providing you with a relaxing and refreshing experience. 🌿✨\n\n*Warm regards,*\n*{business}*{signoff}',
+  thankyou: 'Dear {name},\n\nThank you for visiting *{business}* today. We hope you had a relaxing and refreshing experience with us.\n\n*Today\'s Session Details:*\nTherapy: {service}\nTherapist: {therapist}\nTime: {time_range} ({duration_hours})\n{membership}\nWe look forward to welcoming you again soon.\n\nWarm regards,\n*{business}*{signoff}',
   reminder: 'Hi {name}, a reminder of your {service} at {business} on {when} with {therapist}. See you soon!',
   receipt: 'Hi {name}, thank you for visiting {business}! {service} done.{used}{due}',
   topup: 'Hi {name}, your {plan} membership has only {left} left. Top up now and keep enjoying your sessions!',
@@ -23,11 +26,25 @@ export function renderTemplate(text: string, vars: Record<string, string | numbe
   return text.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''));
 }
 
-/** Templates offered by the appointment WhatsApp picker. Placeholders: {name} {service} {therapist} {date} {time} {when} {business}. */
+/** "60 Minutes", or with asHours "1 Hour" / "1.5 Hours": how long a session runs, in the words used in messages. */
+export function durationWords(min: number, asHours = false): string {
+  const m = Math.round(Number(min) || 0);
+  if (asHours) { const h = Math.round(m / 60 * 100) / 100; return `${h} ${h === 1 ? 'Hour' : 'Hours'}`; }
+  return `${m} Minutes`;
+}
+/** The membership lines for a message ('' when the customer has none): number and what is left. */
+export function membershipBlock(id: number | null | undefined, unit: string | null | undefined, left: number | string | null | undefined): string {
+  if (!id) return '';
+  const n = Math.round(Number(left) * 100) / 100;
+  const bal = unit === 'hours' ? `${n} ${n === 1 ? 'Hour' : 'Hours'}` : CUR.sym + n.toLocaleString(CUR.locale);
+  return `\n*🎫 Membership Details:*\n*Membership ID:* MH-${id}\n*Remaining Balance:* ${bal}\n`;
+}
+
+/** Templates offered by the appointment WhatsApp picker. Placeholders: {name} {service} {therapist} {date} {time} {time_range} {duration} {duration_hours} {when} {membership} {business} {signoff}. */
 export const WA_PICKER = [
-  { id: 'confirmation', label: 'Confirmation', saved: null, text: 'Hi {name}, your {service} at {business} is confirmed for {when} with {therapist}. See you then!' },
+  { id: 'confirmation', label: 'Confirmation', saved: 'confirmation', text: WA_DEFAULTS.confirmation },
   { id: 'reminder', label: 'Reminder', saved: 'reminder', text: WA_DEFAULTS.reminder },
-  { id: 'thankyou', label: 'Thank-you', saved: null, text: 'Hi {name}, thank you for visiting {business}! We hope you enjoyed your {service}. See you again soon!' },
+  { id: 'thankyou', label: 'Thank-you', saved: 'thankyou', text: WA_DEFAULTS.thankyou },
 ] as const;
 export type WaPickerId = typeof WA_PICKER[number]['id'];
 
@@ -43,11 +60,17 @@ export function waNumber(phone: string | null | undefined): string {
 export class Wa {
   private api = inject(Api);
   saved = signal<Partial<Record<WaKey, string>>>({});
+  /** '\n*Manager – Name*\n📞 phone' from the business profile, or ''. */
+  signoff = signal('');
   private loaded = false;
   load(force = false) {
     if (this.loaded && !force) return;
     this.loaded = true;
     this.api.get<Partial<Record<WaKey, string>>>('/spa/templates').then((t) => this.saved.set(t ?? {})).catch(() => (this.loaded = false));
+    this.api.get<{ manager_name?: string; manager_phone?: string; contact_phone?: string }>('/spa/profile').then((p) => {
+      const phone = p.manager_phone || p.contact_phone;
+      this.signoff.set((p.manager_name ? `\n*Manager – ${p.manager_name}*` : '') + (phone ? `\n📞 ${phone}` : ''));
+    }).catch(() => undefined);
   }
   text(key: WaKey, vars: Record<string, string | number | null | undefined>) {
     this.load();
@@ -58,7 +81,7 @@ export class Wa {
   pickerText(id: WaPickerId, vars: Record<string, string | number | null | undefined>) {
     this.load();
     const t = WA_PICKER.find((x) => x.id === id)!;
-    return renderTemplate((t.saved && this.saved()[t.saved]) || t.text, vars);
+    return renderTemplate((t.saved && this.saved()[t.saved]) || t.text, { signoff: this.signoff(), ...vars });
   }
   pickerLink(phone: string | null | undefined, id: WaPickerId, vars: Record<string, string | number | null | undefined>) {
     const n = waNumber(phone);

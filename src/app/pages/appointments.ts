@@ -1,6 +1,6 @@
 import { autoRefresh } from '../shared/auto-refresh';
 import { DtPipe, fmtDt } from '../shared/dt.pipe';
-import { WA_PICKER, Wa, WaPickerId } from '../shared/wa';
+import { WA_PICKER, Wa, WaPickerId, durationWords, membershipBlock } from '../shared/wa';
 import { CalBook, CalMove, CalendarGrid, CalShift, findConflicts, minutesOf, toIso } from '../shared/calendar-grid';
 import { Toast } from '../shared/toast';
 import { DecimalPipe } from '@angular/common';
@@ -641,8 +641,14 @@ Warning: this overlaps ${clash.map((c) => c.customer).join(', ')}. The server ma
     this.waTpl.set(a.status === 'completed' ? 'thankyou' : 'reminder');
   }
   private waVars(a: Appointment) {
+    const start = new Date(String(a.start_at).replace(' ', 'T').slice(0, 16));
+    const end = new Date(+start + Number(a.duration_min) * 60000);
+    const hm = (d: Date) => `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${d.getHours() < 12 ? 'AM' : 'PM'}`;
     return { name: a.customer, service: a.service, therapist: a.therapist, business: this.auth.spaName() ?? 'us',
-      date: fmtDt(a.start_at, 'd'), time: fmtDt(a.start_at, 't'), when: fmtDt(a.start_at) };
+      date: fmtDt(a.start_at, 'd'), time: fmtDt(a.start_at, 't'), when: fmtDt(a.start_at),
+      time_range: isNaN(+start) ? fmtDt(a.start_at, 't') : `${hm(start)} – ${hm(end)}`,
+      duration: durationWords(a.duration_min), duration_hours: durationWords(a.duration_min, true),
+      membership: membershipBlock(a.membership_id, a.membership_unit, a.membership_left) };
   }
   waPreview = computed(() => { const a = this.waAppt(); return a ? this.waT.pickerText(this.waTpl(), this.waVars(a)) : ''; });
   waHref = computed(() => { const a = this.waAppt(); return a ? this.waT.pickerLink(a.phone, this.waTpl(), this.waVars(a)) : ''; });
